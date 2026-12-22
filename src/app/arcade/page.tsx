@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getDb } from "@/db";
 import { formatScore, GAME_CATALOG, modesOf } from "@/games/catalog";
 import { requireUser } from "@/modules/auth/session";
-import { getBests } from "@/modules/runs/runs";
+import { getBests, getClosedGames } from "@/modules/runs/runs";
 import { isIconName, PixelIcon } from "@/ui/PixelIcon";
 import { SectionPage } from "@/ui/SectionPage";
 import styles from "./arcade.module.css";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "오락실" };
 
 export default async function ArcadePage() {
   const user = await requireUser();
-  const bests = await getBests(getDb(), user.id);
+  const [bests, closed] = await Promise.all([getBests(getDb(), user.id), getClosedGames(getDb())]);
   const live = GAME_CATALOG.filter((g) => g.status === "live");
   const planned = GAME_CATALOG.filter((g) => g.status === "planned");
   return (
@@ -28,16 +28,16 @@ export default async function ArcadePage() {
                 {isIconName(game.id) && <PixelIcon name={game.id} size={72} />}
                 <h2>{game.title}</h2>
                 <p>{game.tagline}</p>
-                <strong>{best ? `${game.modes ? `${mode!.title} ` : ""}최고 ${formatScore(game, best.score)}` : "첫 기록에 도전해 보세요"}</strong>
+                <strong>{closed.has(game.id) ? "잠시 쉬는 중이에요" : best ? `${game.modes ? `${mode!.title} ` : ""}최고 ${formatScore(game, best.score)}` : "첫 기록에 도전해 보세요"}</strong>
               </Link>
             </li>
           );
         })}
       </ul>
-      <section className={styles.planned}>
+      {planned.length > 0 && <section className={styles.planned}>
         <h2>준비 중인 게임</h2>
         <ul>{planned.map((game) => <li key={game.id}><b>{game.title}</b> {game.tagline}</li>)}</ul>
-      </section>
+      </section>}
     </SectionPage>
   );
 }

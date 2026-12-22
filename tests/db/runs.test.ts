@@ -162,7 +162,7 @@ describe("판의 생명주기", () => {
 
   it("없는 게임, 준비 중인 게임, 없는 난이도, 닫은 게임은 시작할 수 없다", async () => {
     const user = await newUser();
-    for (const [game, mode] of [["nope", "default"], ["tetris", "default"], ["minesweeper", "default"]] as const) {
+    for (const [game, mode] of [["nope", "default"], ["unknown", "default"], ["minesweeper", "default"]] as const) {
       await expect(startRun(db, user, game, mode, T0)).rejects.toMatchObject({ code: "unknown_game" });
     }
     await db.update(games).set({ enabled: false }).where(eq(games.id, "2048"));

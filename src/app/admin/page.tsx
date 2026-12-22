@@ -1,0 +1,165 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getDb } from "@/db";
+import { findGame, formatScore, GAME_CATALOG, modesOf } from "@/games/catalog";
+import { formatKst } from "@/lib/time";
+import { canManage, findMembers, getAuditLogs, getMember, getUnusualRuns } from "@/modules/admin/admin";
+import { hasRole, requireRole } from "@/modules/auth/session";
+import { getBalance } from "@/modules/points/ledger";
+import { getClosedGames, getRecentRuns } from "@/modules/runs/runs";
+import { SectionPage } from "@/ui/SectionPage";
+import ui from "@/ui/controls.module.css";
+import styles from "./admin.module.css";
+import { ReasonForm } from "./ReasonForm";
+
+export const metadata: Metadata = { title: "운영실" };
+
+const TABS = [["", "살펴볼 기록"], ["members", "회원"], ["games", "게임"], ["log", "운영 기록"]] as const;
+const ROLES = { member: "조직원", moderator: "운영자", admin: "관리자" } as const;
+const STATUS = { active: "활동 중", pending: "닉네임 정하기 전", suspended: "정지됨", deleted: "탈퇴" } as const;
+const ACTIONS: Record<string, string> = { "user.suspend": "회원 정지", "user.restore": "정지 해제", "user.withdraw": "탈퇴 처리", "user.role": "역할 변경", "run.revoke": "기록 취소", "game.open": "게임 열기", "game.close": "게임 닫기" };
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const DAY = 86_400_000;
+const REVOKE_NOTE = "순위를 다시 계산하고 이 판의 보상을 회수해요. 되돌릴 수 없어요.";
+
+const gameLabel = (gameId: string, mode?: string) => {
+  const game = findGame(gameId);
+  if (!game) return gameId;
+  return game.modes && mode ? `${game.title} ${modesOf(game).find((m) => m.id === mode)?.title ?? mode}` : game.title;
+};
+const scoreLabel = (gameId: string, score: number) => { const game = findGame(gameId); return game ? formatScore(game, score) : String(score); };
+const memberHref = (id: string) => `/admin?tab=members&user=${id}`;
+
+function AuditList({ rows }: { rows: Awaited<ReturnType<typeof getAuditLogs>>["rows"] }) {
+  if (!rows.length) return <p className={styles.empty}>아직 남은 기록이 없어요.</p>;
+  return (
+    <ul className={styles.log}>
+      {rows.map((r) => {
+        const detail = r.detail as { reason?: string; from?: keyof typeof ROLES; to?: keyof typeof ROLES; reward?: number; collected?: number };
+        return (
+          <li key={r.id}>
+            <time dateTime={r.createdAt.toISOString()}>{formatKst(r.createdAt)}</time>
+            <div>
+              <strong>{ACTIONS[r.action] ?? r.action}</strong> {r.targetType === "game" ? gameLabel(r.targetId) : (r.subject ?? "탈퇴한 회원")}
+              {r.gameId && ` · ${gameLabel(r.gameId)} ${scoreLabel(r.gameId, r.score ?? 0)}`}
+              {detail.from && detail.to && ` · ${ROLES[detail.from]}에서 ${ROLES[detail.to]}으로`}
+              {!!detail.reward && ` · ${detail.reward}포인트 중 ${detail.collected}포인트 회수`}
+              <p>{detail.reason}</p>
+            </div>
+            <span>{r.actorId ? (r.actor ?? "탈퇴한 운영자") : "서버 명령"}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+type Search = Record<"tab" | "q" | "user" | "page", string | string[] | undefined>;
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const actor = await requireRole("moderator");
+  const query = await searchParams, db = getDb();
+  const text = (key: keyof Search) => { const v = query[key]; return typeof v === "string" ? v : ""; };
+  const tab = TABS.find(([id]) => id === text("tab"))?.[0] ?? "";
+
+  const review = async () => {
+    // 운영 화면은 요청마다 새로 그리므로 지금 시각을 읽어도 된다.
+    // eslint-disable-next-line react-hooks/purity
+    const runs = await getUnusualRuns(db, new Date(Date.now() - 14 * DAY));
+    return (
+      <>
+        <p className={styles.note}>최근 2주 동안 자기 최고 기록을 두 배 넘게 뛰어넘었거나, 몇 판 하지 않고 1위에 오른 기록이에요. 실력이 갑자기 는 것일 수도 있으니 다른 판도 함께 보고 판단해 주세요.</p>
+        {runs.length ? (
+          <ul className={styles.rows}>
+            {runs.map((r) => (
+              <li key={r.runId}>
+                <div>
+                  <strong><Link href={memberHref(r.userId)}>{r.nickname}</Link></strong> {gameLabel(r.gameId, r.mode)} <b>{scoreLabel(r.gameId, r.score)}</b>
+                  <p>{r.runs >= 5 ? `앞선 ${r.runs}판의 최고 기록은 ${scoreLabel(r.gameId, r.previous!)}` : `${r.runs + 1}번째 판에 1위`} · {formatKst(new Date(r.endedAt))}</p>
+                </div>
+                {canManage(actor, { id: r.userId, role: r.role }) && <ReasonForm action="revoke" target={r.runId} name={`${r.nickname} ${gameLabel(r.gameId, r.mode)} ${scoreLabel(r.gameId, r.score)}`} label="취소하기" note={REVOKE_NOTE} />}
+              </li>
+            ))}
+          </ul>
+        ) : <p className={styles.empty}>지금은 살펴볼 기록이 없어요.</p>}
+      </>
+    );
+  };
+
+  const members = async () => {
+    const id = text("user"), q = text("q");
+    const member = UUID.test(id) ? await getMember(db, id) : null;
+    const [found, runs, balance, log] = await Promise.all([findMembers(db, q), member ? getRecentRuns(db, member.id, 30) : [], member ? getBalance(db, member.id) : 0, member ? getAuditLogs(db, { userId: member.id }) : null]);
+    const mayManage = !!member && canManage(actor, member), name = member?.nickname ?? "이름 없는 회원";
+    return (
+      <>
+        <form className={styles.search} role="search">
+          <input type="hidden" name="tab" value="members" />
+          <input type="search" name="q" defaultValue={q} aria-label="닉네임" placeholder="닉네임의 일부" autoComplete="off" />
+          <button type="submit" className={ui.primary}>찾기</button>
+        </form>
+        {q && (found.length ? (
+          <ul className={styles.rows}>{found.map((u) => <li key={u.id}><div><strong><Link href={memberHref(u.id)}>{u.nickname}</Link></strong><p>{ROLES[u.role]} · {STATUS[u.status]}</p></div></li>)}</ul>
+        ) : <p className={styles.empty}>찾는 회원이 없어요.</p>)}
+        {member && (
+          <section className={styles.member} aria-label={name}>
+            <div className={styles.head}>
+              <div><h2>{name}</h2><p>{ROLES[member.role]} · {STATUS[member.status]} · {balance.toLocaleString("ko-KR")}포인트 · {formatKst(member.createdAt)} 가입</p></div>
+              {mayManage ? <ReasonForm key={member.status} action={member.status === "suspended" ? "restore" : "suspend"} target={member.id} name={name} label={member.status === "suspended" ? "정지 풀기" : "정지하기"} note={member.status === "suspended" ? undefined : "모든 기기에서 바로 로그아웃되고 들어올 수 없어요. 기록과 아이템은 남아요."} /> : <p>{member.id === actor.id ? "내 계정은 여기서 바꿀 수 없어요." : "내 역할보다 낮은 회원만 다룰 수 있어요."}</p>}
+            </div>
+            <h3>최근 기록</h3>
+            {runs.length ? (
+              <ul className={styles.rows}>
+                {runs.map((r) => (
+                  <li key={r.id}>
+                    <div>{gameLabel(r.gameId, r.mode)} <b>{scoreLabel(r.gameId, r.score)}</b><p>{formatKst(r.endedAt)}</p></div>
+                    {mayManage && <ReasonForm action="revoke" target={r.id} name={`${gameLabel(r.gameId, r.mode)} ${scoreLabel(r.gameId, r.score)}`} label="취소하기" note={REVOKE_NOTE} />}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className={styles.empty}>아직 남긴 기록이 없어요.</p>}
+            <h3>이 회원에 관한 운영 기록</h3>
+            <AuditList rows={log!.rows} />
+          </section>
+        )}
+      </>
+    );
+  };
+
+  const gameList = async () => {
+    const closed = await getClosedGames(db), admin = hasRole(actor, "admin");
+    return (
+      <>
+        <p className={styles.note}>닫으면 새 판을 시작할 수 없어요. 이미 시작한 판과 지난 기록은 그대로 남아요.{!admin && " 열고 닫는 일은 관리자만 할 수 있어요."}</p>
+        <ul className={styles.rows}>
+          {GAME_CATALOG.filter((g) => g.status === "live").map((g) => (
+            <li key={g.id}>
+              <div><strong>{g.title}</strong><p>{closed.has(g.id) ? "닫힘" : "열림"}</p></div>
+              {admin && <ReasonForm key={String(closed.has(g.id))} action={closed.has(g.id) ? "open" : "close"} target={g.id} name={g.title} label={closed.has(g.id) ? "열기" : "닫기"} />}
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  };
+
+  const log = async () => {
+    const page = Math.min(10_000, Math.max(0, Math.floor(Number(text("page"))) || 0));
+    const { rows, pages } = await getAuditLogs(db, { page });
+    return (
+      <>
+        <AuditList rows={rows} />
+        {pages > 1 && <nav className={styles.pages} aria-label="쪽 이동">{page > 0 && <Link href={`/admin?tab=log&page=${page - 1}`}>더 새로운 기록</Link>}<span>{page + 1} / {pages}</span>{page + 1 < pages && <Link href={`/admin?tab=log&page=${page + 1}`}>더 오래된 기록</Link>}</nav>}
+      </>
+    );
+  };
+
+  return (
+    <SectionPage href="/" title="운영실" summary="기록과 회원, 게임을 돌보는 곳" icon="flag">
+      <nav className={styles.tabs} aria-label="운영 메뉴">
+        {TABS.map(([id, title]) => <Link key={id} href={id ? `/admin?tab=${id}` : "/admin"} aria-current={id === tab ? "page" : undefined}>{title}</Link>)}
+      </nav>
+      {await { "": review, members, games: gameList, log }[tab]()}
+    </SectionPage>
+  );
+}

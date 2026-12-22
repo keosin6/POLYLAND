@@ -26,6 +26,17 @@ export async function restoreUser(db: Db, userId: string, { actorId, reason }: A
   });
 }
 
+/** 역할을 바꾼다. 운영 화면에는 두지 않고 명령으로만 한다. */
+export async function setRole(db: Db, userId: string, role: typeof users.$inferSelect["role"], { actorId, reason }: Audit) {
+  await db.transaction(async (tx) => {
+    const [user] = await tx.select({ role: users.role, status: users.status }).from(users).where(eq(users.id, userId)).for("update");
+    if (!user || user.status === "deleted") throw new Error("역할을 바꿀 회원을 찾을 수 없습니다");
+    if (user.role === role) throw new Error("이미 그 역할입니다");
+    await tx.update(users).set({ role, updatedAt: sql`now()` }).where(eq(users.id, userId));
+    await tx.insert(auditLogs).values({ actorId, action: "user.role", targetType: "user", targetId: userId, detail: { reason, from: user.role, to: role } });
+  });
+}
+
 /** 개인정보와 로그인 정보를 지우고 기록은 익명으로 남긴다. 되돌릴 수 없다. */
 export async function withdrawUser(db: Db, userId: string, { actorId, reason }: Audit) {
   await db.transaction(async (tx) => {

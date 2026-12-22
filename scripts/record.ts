@@ -8,7 +8,7 @@ import { formatKst } from "@/lib/time";
 import { getRecentRuns } from "@/modules/runs/runs";
 import { revokeRun } from "@/modules/runs/revoke";
 
-// 운영 화면이 생기기 전까지 쓰는 기록 관리 도구.
+// 기록 관리 도구. 운영 화면에서도 같은 일을 할 수 있다.
 const [action, target, ...reason] = process.argv.slice(2);
 if (!target || !(action === "list" || (action === "revoke" && reason.length))) {
   console.error("사용법: pnpm record list <닉네임>\n        pnpm record revoke <판 ID> <사유>");

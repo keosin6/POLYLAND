@@ -186,9 +186,16 @@ export async function getRecentRuns(db: Db, userId: string, limit: number, gameI
   return rows as RecentRun[];
 }
 
+/** 운영자가 잠시 닫은 게임. */
+export async function getClosedGames(db: Db): Promise<Set<string>> {
+  const rows = await db.select({ id: games.id }).from(games).where(eq(games.enabled, false));
+  return new Set(rows.map((r) => r.id));
+}
+
 /** 아직 해 보지 않았거나 가장 오래 쉰 게임을 권한다. */
 export async function getSuggestedGame(db: Db, userId: string) {
-  const live = GAME_CATALOG.filter((g) => g.status === "live");
+  const closed = await getClosedGames(db);
+  const live = GAME_CATALOG.filter((g) => g.status === "live" && !closed.has(g.id));
   const rows = await db
     .select({ gameId: gameRuns.gameId, last: max(gameRuns.startedAt) })
     .from(gameRuns)

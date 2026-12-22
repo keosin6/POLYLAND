@@ -89,7 +89,7 @@ export default async function HallPage({ searchParams }: { searchParams: Promise
       ) : (
         <p className={styles.empty}>{byAchievement ? "아직 업적을 달성한 사람이 없어요." : period === "all" ? "아직 기록이 없어요." : `${PERIODS.find(([id]) => id === period)![1]}에는 아직 기록이 없어요.`} <Link href={game ? `/arcade/${game.id}` : "/arcade"}>첫 기록 남기러 가기</Link></p>
       )}
-      {!game && !byAchievement && <p className={styles.rule}>게임마다 순위에 따라 점수를 받아요. 1위 100점, 2위 90점, 3위 82점, 4위 75점, 5위 70점이고, 그 아래로는 2점씩 줄어 최소 10점이에요. 지뢰찾기는 가장 점수가 높은 난이도 하나만 더하고, 초급은 60%, 중급은 80%로 계산해요.</p>}
+      {!game && !byAchievement && <p className={styles.rule}>게임마다 순위에 따라 점수를 받아요. 1위 100점, 2위 90점, 3위 82점, 4위 75점, 5위 70점이고, 그 아래로는 2점씩 줄어 최소 10점이에요. 난이도가 있는 게임은 점수가 가장 높은 난이도 하나만 더하고, 쉬운 난이도는 60%나 80%로 계산해요.</p>}
       {!byAchievement && period !== "all" && <p className={styles.rule}>{period === "week" ? "주간 랭킹은 월요일 0시에 새로 시작해요." : "월간 랭킹은 매달 1일 0시에 새로 시작해요."}</p>}
     </SectionPage>
   );

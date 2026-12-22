@@ -47,7 +47,8 @@ test("바닥을 눌러 오락실 문 앞까지 걸어가 Enter로 들어간다",
   await page.mouse.click(box.x + box.width / 2, page.viewportSize()!.height * 0.63);
   await expect(sign).toHaveAttribute("data-near", "true", { timeout: 40_000 });
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/arcade$/);
+  // 3D를 소프트웨어로 그리는 동안에는 화면이 바뀌는 데에도 시간이 걸린다.
+  await expect(page).toHaveURL(/\/arcade$/, { timeout: 15_000 });
 });
 
 test("WebGL이 없어도 메뉴로 이동할 수 있다", async ({ page }) => {

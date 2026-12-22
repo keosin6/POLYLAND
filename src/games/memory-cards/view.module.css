@@ -1,0 +1,16 @@
+.table { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.table[data-width="6"] { grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.table button { appearance: none; border: 0; padding: 0; aspect-ratio: 1; display: grid; place-items: center; cursor: pointer; clip-path: var(--pixel-corner); color: #2b2330; background: #dccdb4; box-shadow: inset 0 -5px 0 #a3937d; animation: flip 0.16s ease-out; }
+/* 덮인 카드의 뒷면: 기와 무늬 */
+.table button:not([data-face]) { animation: none; background: #4a5a94 repeating-linear-gradient(90deg, #0000 0 9px, #3a477a 9px 12px); box-shadow: inset 0 0 0 4px #7382b8, inset 0 -8px 0 #35416f; }
+.table button:not([data-face]):hover { background-color: #5a6ba8; }
+.table button:focus-visible { outline: none; box-shadow: inset 0 0 0 4px var(--lamp); }
+.table svg { width: 66%; height: auto; --lamp: #c4694f; }
+.table [data-tint="1"] svg { --lamp: #a87423; }
+.table [data-tint="2"] svg { --lamp: #5d7a3a; }
+.table [data-tint="3"] svg { --lamp: #3f6d9a; }
+.table [data-tint="4"] svg { --lamp: #7a4f94; }
+.table [data-tint="5"] svg { --lamp: #a5486b; }
+.table button[data-matched] { background: #b5bf8e; box-shadow: inset 0 -5px 0 #87955f; cursor: default; }
+@keyframes flip { from { transform: scaleX(0.2); } }
+@media (prefers-reduced-motion: reduce) { .table button { animation: none; } }

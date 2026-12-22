@@ -1,0 +1,4 @@
+.table { display: grid; grid-template-columns: minmax(0, 120fr) minmax(0, 52fr); gap: 12px; align-items: start; }
+.side { display: grid; gap: 14px; }
+.slot { display: grid; gap: 6px; padding: 10px 8px; background: var(--ink-raised); clip-path: var(--pixel-corner); }
+.slot span { font: 15px/1 var(--font-pixel-15); color: var(--mist); }

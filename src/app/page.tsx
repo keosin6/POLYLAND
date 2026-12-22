@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/session";
+import { hasRole, requireUser } from "@/modules/auth/session";
 import { getBalance } from "@/modules/points/ledger";
 import { findGame, formatScore } from "@/games/catalog";
 import { getRecentRuns, getSuggestedGame } from "@/modules/runs/runs";
@@ -34,6 +34,7 @@ export default async function PlazaPage() {
             {suggested && <li>추천 게임 <Link href={`/arcade/${suggested.id}`}>{suggested.title}</Link></li>}
             {recentGame && <li>최근 기록 <Link href={`/arcade/${recentGame.id}`}>{recentGame.title} {formatScore(recentGame, recent.score)}</Link></li>}
             {daily.length > 0 && <li>오늘의 미션 <Link href="/missions">{daily.filter((m) => m.done).length} / {daily.length} 완료</Link></li>}
+            {hasRole(user, "moderator") && <li><Link href="/admin">운영실</Link></li>}
           </ul>
         </div>
         <div className={styles.player}>

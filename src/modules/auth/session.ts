@@ -7,13 +7,11 @@ import { users } from "@/db/schema";
 import { isAuthConfigured } from "@/lib/env";
 import { checkCurrentMembership, getAuth } from "./auth";
 import { ensureMembership } from "./membership";
+import { hasRole, type Role, type User } from "./roles";
 
-export type User = typeof users.$inferSelect;
 export type Member = User & { nickname: string; status: "active" };
-type Role = User["role"];
-
-const RANK: Record<Role, number> = { member: 0, moderator: 1, admin: 2 };
-export const hasRole = (user: Pick<User, "role">, required: Role) => RANK[user.role] >= RANK[required];
+export { hasRole };
+export type { User };
 
 /** 입장할 수 있는 로그인 사용자. 정지, 탈퇴, 조직 이탈이면 null. 한 요청에서 한 번만 조회한다. */
 export const getCurrentUser = cache(async (): Promise<User | null> => {

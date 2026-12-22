@@ -13,7 +13,7 @@ import { GAME_VIEWS, type GameViewProps } from "./views";
 type Phase = "ready" | "starting" | "playing" | "saving" | "done";
 
 /** 모든 게임의 공통 틀: 난이도, 시작, 기록 저장, 결과, 다시 하기. 게임 화면은 규칙과 조작만 맡는다. */
-export function GameShell({ gameId, howTo }: { gameId: string; howTo: readonly string[] }) {
+export function GameShell({ gameId, howTo, avatar }: { gameId: string; howTo: readonly string[]; avatar: readonly string[] }) {
   const game = findGame(gameId)!;
   const modes = modesOf(game);
   const router = useRouter();
@@ -113,7 +113,7 @@ export function GameShell({ gameId, howTo }: { gameId: string; howTo: readonly s
       {phase === "playing" && error && <p className={ui.error} role="alert">{error.message}</p>}
       {run && (
         <div ref={board} className={styles.board} data-playing={phase === "playing" || undefined} inert={phase !== "playing"}>
-          <run.View key={run.started.runId} mode={run.mode} seed={run.started.seed} initial={run.started.view} send={send} finish={save} />
+          <run.View key={run.started.runId} mode={run.mode} avatar={avatar} seed={run.started.seed} initial={run.started.view} send={send} finish={save} />
         </div>
       )}
     </div>
@@ -123,7 +123,7 @@ export function GameShell({ gameId, howTo }: { gameId: string; howTo: readonly s
 function Outcome({ gameId, result }: { gameId: string; result: RunResult }) {
   const game = findGame(gameId)!;
   if (result.status === "rejected") return <p className={styles.outcome} role="status">이 판은 확인을 통과하지 못해 기록하지 않았어요.</p>;
-  if (result.status === "failed") return <p className={styles.outcome} role="status">이번에는 끝까지 못 갔어요. 기록은 이긴 판만 남아요.</p>;
+  if (result.status === "failed") return <p className={styles.outcome} role="status">{game.scoreOrder === "asc" ? "이번에는 끝까지 못 갔어요. 기록은 이긴 판만 남아요." : "이번에는 점수를 얻지 못해 기록이 남지 않았어요."}</p>;
   return (
     <div className={styles.outcome} role="status">
       <strong>{formatScore(game, result.score)}</strong>

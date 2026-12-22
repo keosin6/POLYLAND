@@ -30,3 +30,15 @@ export function createRandom(seed: string) {
   };
   return { next, int: (maxExclusive: number) => Math.floor(next() * maxExclusive) };
 }
+
+/** 섞은 사본과 다음 난수 상태. */
+export function shuffle<T>(items: readonly T[], rng: number): { items: T[]; rng: number } {
+  const next = [...items];
+  for (let i = next.length - 1; i > 0; i--) {
+    const r = nextRandom(rng);
+    rng = r.state;
+    const j = Math.floor(r.value * (i + 1));
+    [next[i], next[j]] = [next[j]!, next[i]!];
+  }
+  return { items: next, rng };
+}

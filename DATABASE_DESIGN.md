@@ -19,7 +19,7 @@ users ─┬─ sessions, accounts            로그인
 | --- | --- | --- |
 | `users` | 회원. 역할(member, moderator, admin)과 상태(pending, active, suspended, deleted), 조직원 확인 시각 | 닉네임 2~12자, 대소문자 무시하고 유일. active면 닉네임 필수 |
 | `sessions`, `accounts`, `verifications` | Better Auth 기본 구조 | 회원 삭제 시 함께 삭제 |
-| `audit_logs` | 운영자 조치 기록 | 추가만 가능 |
+| `audit_logs` | 운영자 조치 기록. 회원 정지·해제·탈퇴·역할, 기록 취소, 게임 열고 닫기 | 추가만 가능 |
 | `games` | 게임 목록 사본. `enabled`로 긴급 중단 | 원본은 `catalog.ts`, `db:seed`로 동기화 |
 | `game_runs` | 게임 한 판. 시드, 상태, 점수, 지급한 보상, 입력 기록 | 게임마다 진행 중인 판은 하나, 끝난 판은 수정 불가 |
 | `game_bests` | 개인 최고 기록 | 근거가 된 판을 참조. 언제든 다시 계산 가능 |

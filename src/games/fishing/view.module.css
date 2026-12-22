@@ -1,0 +1,4 @@
+.hint { margin-top: 10px; font: 15px/1.5 var(--font-pixel-15); color: var(--lamp); }
+.catches { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.catches li { padding: 7px 10px; font-size: 14px; color: var(--mist); background: var(--ink-raised); clip-path: var(--pixel-corner); }
+.catches li[data-got="true"] { color: var(--parchment); }
