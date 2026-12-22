@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/ui/Link";
 import { getDb } from "@/db";
 import { findGame } from "@/games/catalog";
 import { formatKst } from "@/lib/time";

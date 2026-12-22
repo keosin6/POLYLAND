@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/ui/Link";
 import { getDb } from "@/db";
 import { formatScore, GAME_CATALOG, modesOf } from "@/games/catalog";
 import { requireUser } from "@/modules/auth/session";

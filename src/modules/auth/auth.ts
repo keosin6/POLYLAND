@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { accounts, sessions, users, verifications } from "@/db/schema";
+import { accounts, rateLimits, sessions, users, verifications } from "@/db/schema";
 import { authEnv } from "@/lib/env";
 import { fetchDiscordUser, fetchMembership, type GuildAccess, type Membership } from "./discord";
 
@@ -20,7 +20,7 @@ function create() {
     appName: "폴리랜드",
     baseURL: env.APP_URL,
     secret: env.AUTH_SECRET,
-    database: drizzleAdapter(db, { provider: "pg", transaction: true, schema: { user: users, session: sessions, account: accounts, verification: verifications } }),
+    database: drizzleAdapter(db, { provider: "pg", transaction: true, schema: { user: users, session: sessions, account: accounts, verification: verifications, rateLimit: rateLimits } }),
     advanced: { database: { generateId: "uuid" }, cookiePrefix: "polyland" },
     telemetry: { enabled: false },
     // 로그인한 때부터 30일. 서버 컴포넌트는 쿠키를 갱신할 수 없으므로 연장하지 않는다.
@@ -28,7 +28,7 @@ function create() {
     // 재로그인 때도 토큰을 저장하지 않는다. 가입 때는 아래 account.create 훅이 지운다.
     account: { updateAccountOnSignIn: false, accountLinking: { enabled: false } },
     onAPIError: { errorURL: "/login" },
-    rateLimit: { enabled: process.env.NODE_ENV === "production", window: 60, max: 60, customRules: { "/sign-in/social": { window: 60, max: 10 } } },
+    rateLimit: { enabled: process.env.NODE_ENV === "production", storage: "database", window: 60, max: 60, customRules: { "/sign-in/social": { window: 60, max: 10 } } },
     socialProviders: {
       discord: {
         clientId: env.DISCORD_CLIENT_ID,

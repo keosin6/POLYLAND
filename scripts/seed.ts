@@ -1,15 +1,15 @@
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
 import { achievements, games, items, missions } from "@/db/schema";
 import { GAME_CATALOG } from "@/games/catalog";
+import { connect } from "@/db/connect";
 import { serverEnv } from "@/lib/env";
 import { ACHIEVEMENTS } from "@/modules/achievements/catalog";
 import { MISSIONS } from "@/modules/missions/catalog";
 import { ITEMS } from "@/modules/avatar/catalog";
 
 // 여러 번 실행해도 안전하다. 운영자가 바꾼 게임과 미션의 공개 여부, 판매 기간, 한정 수량은 덮어쓰지 않는다.
-const client = postgres(serverEnv().DATABASE_URL, { max: 1 });
+const client = connect(serverEnv().DATABASE_URL, { max: 1 });
 try {
   const rows = GAME_CATALOG.map(({ id, title, scoreOrder }) => ({ id, title, scoreOrder }));
   const db = drizzle(client);

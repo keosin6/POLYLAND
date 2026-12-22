@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/ui/Link";
 import { getDb } from "@/db";
 import { findGame, formatScore, GAME_CATALOG, modesOf } from "@/games/catalog";
 import { formatKst } from "@/lib/time";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "운영실" };
 const TABS = [["", "살펴볼 기록"], ["members", "회원"], ["games", "게임"], ["log", "운영 기록"]] as const;
 const ROLES = { member: "조직원", moderator: "운영자", admin: "관리자" } as const;
 const STATUS = { active: "활동 중", pending: "닉네임 정하기 전", suspended: "정지됨", deleted: "탈퇴" } as const;
-const ACTIONS: Record<string, string> = { "user.suspend": "회원 정지", "user.restore": "정지 해제", "user.withdraw": "탈퇴 처리", "user.role": "역할 변경", "run.revoke": "기록 취소", "game.open": "게임 열기", "game.close": "게임 닫기" };
+const ACTIONS: Record<string, string> = { "user.suspend": "회원 정지", "user.restore": "정지 해제", "user.withdraw": "탈퇴 처리", "user.role": "역할 변경", "run.revoke": "기록 취소", "game.open": "게임 열기", "game.close": "게임 닫기", "points.mismatch": "포인트 검사 경고" };
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const DAY = 86_400_000;
 const REVOKE_NOTE = "순위를 다시 계산하고 이 판의 보상을 회수해요. 되돌릴 수 없어요.";
@@ -40,13 +40,13 @@ function AuditList({ rows }: { rows: Awaited<ReturnType<typeof getAuditLogs>>["r
           <li key={r.id}>
             <time dateTime={r.createdAt.toISOString()}>{formatKst(r.createdAt)}</time>
             <div>
-              <strong>{ACTIONS[r.action] ?? r.action}</strong> {r.targetType === "game" ? gameLabel(r.targetId) : (r.subject ?? "탈퇴한 회원")}
+              <strong>{ACTIONS[r.action] ?? r.action}</strong> {r.targetType === "system" ? "" : r.targetType === "game" ? gameLabel(r.targetId) : (r.subject ?? "탈퇴한 회원")}
               {r.gameId && ` · ${gameLabel(r.gameId)} ${scoreLabel(r.gameId, r.score ?? 0)}`}
               {detail.from && detail.to && ` · ${ROLES[detail.from]}에서 ${ROLES[detail.to]}으로`}
               {!!detail.reward && ` · ${detail.reward}포인트 중 ${detail.collected}포인트 회수`}
               <p>{detail.reason}</p>
             </div>
-            <span>{r.actorId ? (r.actor ?? "탈퇴한 운영자") : "서버 명령"}</span>
+            <span>{r.actorId ? (r.actor ?? "탈퇴한 운영자") : r.targetType === "system" ? "자동 검사" : "서버 명령"}</span>
           </li>
         );
       })}

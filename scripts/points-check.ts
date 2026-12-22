@@ -1,11 +1,11 @@
 import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { connect } from "@/db/connect";
 import * as schema from "@/db/schema";
 import { serverEnv } from "@/lib/env";
 import { auditPoints } from "@/modules/points/audit";
 
 // 매일 한 번 실행한다. 어긋난 것이 있으면 종료 코드 1로 끝나 예약 작업이 실패로 표시된다.
-const client = postgres(serverEnv().DATABASE_URL, { max: 1 });
+const client = connect(serverEnv().DATABASE_URL, { max: 1 });
 try {
   const { problems, issued, spent, held } = await auditPoints(drizzle(client, { schema }));
   const n = (v: number) => v.toLocaleString("ko-KR");

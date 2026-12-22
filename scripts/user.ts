@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { connect } from "@/db/connect";
 import * as schema from "@/db/schema";
 import { serverEnv } from "@/lib/env";
 import { restoreUser, setRole, suspendUser, withdrawUser } from "@/modules/auth/lifecycle";
@@ -16,7 +16,7 @@ if (!action || !(action in actions || role) || !nickname || !reason) {
   process.exit(1);
 }
 
-const client = postgres(serverEnv().DATABASE_URL, { max: 1 });
+const client = connect(serverEnv().DATABASE_URL, { max: 1 });
 try {
   const db = drizzle(client, { schema });
   const [user] = await db.select().from(schema.users).where(eq(sql`lower(${schema.users.nickname})`, nickname.toLowerCase()));

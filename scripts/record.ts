@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { connect } from "@/db/connect";
 import * as schema from "@/db/schema";
 import { findGame, formatScore } from "@/games/catalog";
 import { serverEnv } from "@/lib/env";
@@ -14,7 +14,7 @@ if (!target || !(action === "list" || (action === "revoke" && reason.length))) {
   console.error("사용법: pnpm record list <닉네임>\n        pnpm record revoke <판 ID> <사유>");
   process.exit(1);
 }
-const client = postgres(serverEnv().DATABASE_URL, { max: 1 });
+const client = connect(serverEnv().DATABASE_URL, { max: 1 });
 try {
   const db = drizzle(client, { schema });
   if (action === "list") {

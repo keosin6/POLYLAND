@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db";
 import { avatarEquips, gameRuns, games, items, pointAccounts, pointTransactions, userItems } from "@/db/schema";
+import { queryRows } from "@/db/rows";
 import { applyPoints, InsufficientPointsError } from "@/modules/points/ledger";
 import { createTestDb, createUser, pgErrorCode } from "./helpers";
 
@@ -86,5 +87,17 @@ describe("아바타 장착", () => {
     ]);
     expect(await pgErrorCode(db.insert(avatarEquips).values({ userId, slot: "hat", itemId: "hair-a" }))).toBe(FK);
     await db.insert(avatarEquips).values({ userId, slot: "hat", itemId: "hat-a" });
+  });
+});
+
+describe("행 보안", () => {
+  it("모든 테이블에 켜져 있어 Supabase의 웹 API로는 읽을 수 없다", async () => {
+    expect(await queryRows(db, sql`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)).toEqual([]);
+    await db.execute(sql`create role web_visitor`);
+    await db.execute(sql`grant select on all tables in schema public to web_visitor`);
+    await db.execute(sql`set role web_visitor`);
+    const seen = await queryRows(db, sql`select id from items`);
+    await db.execute(sql`reset role`);
+    expect(seen).toEqual([]);
   });
 });

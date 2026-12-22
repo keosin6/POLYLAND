@@ -36,6 +36,20 @@
       "when": 1797910711042,
       "tag": "0004_run_reward",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797915380526,
+      "tag": "0005_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797915381387,
+      "tag": "0006_row_security",
+      "breakpoints": true
     }
   ]
 }

@@ -21,5 +21,6 @@ export default defineConfig([
     ["@/db/*", "@/db"],
     "화면 코드는 DB에 직접 접근하지 않습니다. src/modules의 서비스를 거치세요.",
   ),
+  forbid(["src/app/**/*.{ts,tsx}"], ["next/link"], "@/ui/Link를 쓰세요. 미리 읽기를 꺼서 서버 요청을 줄입니다."),
   globalIgnores([".next/**", "node_modules/**", "next-env.d.ts", "drizzle/**", "playwright-report/**", "test-results/**"]),
 ]);

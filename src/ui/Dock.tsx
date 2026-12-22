@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/ui/Link";
 import { DESTINATIONS } from "./navigation";
 import { PixelIcon, type IconName } from "./PixelIcon";
 import styles from "./dock.module.css";

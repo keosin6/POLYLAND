@@ -1,3 +1,4 @@
+import { serverEnv } from "./support/env";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import * as schema from "@/db/schema";
@@ -118,4 +119,11 @@ test("쓰지 않는 인증 경로는 닫혀 있고, 로그인 시도는 1분에 
   }
   expect(statuses.filter((s) => s === 429)).toHaveLength(2);
   expect((await request.post("/api/auth/sign-in/social", { data: { provider: "discord", callbackURL: "https://evil.example" }, headers: { "x-forwarded-for": "10.9.9.9" } })).status()).toBe(403);
+});
+
+test("매일 점검은 비밀 값을 아는 예약 작업만 실행할 수 있다", async ({ request }) => {
+  expect((await request.get("/api/cron/daily")).status()).toBe(401);
+  expect((await request.get("/api/cron/daily", { headers: { authorization: "Bearer wrong" } })).status()).toBe(401);
+  const ok = await request.get("/api/cron/daily", { headers: { authorization: `Bearer ${serverEnv.CRON_SECRET}` } });
+  expect(await ok.json()).toEqual({ problems: expect.any(Number) });
 });

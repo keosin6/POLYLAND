@@ -11,3 +11,8 @@ next-env.d.ts
 !.env.example
 .DS_Store
 *.log
+
+# 운영 DB 백업. 회원 정보가 들어 있다.
+backups/
+*.dump
+.vercel

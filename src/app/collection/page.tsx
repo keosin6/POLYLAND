@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/ui/Link";
 import { getDb } from "@/db";
 import { findGame, GAME_CATALOG } from "@/games/catalog";
 import { getAchievements, type AchievementStatus } from "@/modules/achievements/achievements";

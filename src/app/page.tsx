@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/ui/Link";
 import { getDb } from "@/db";
 import { hasRole, requireUser } from "@/modules/auth/session";
 import { getBalance } from "@/modules/points/ledger";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/ui/Link";
 import { useState, useTransition } from "react";
 import { saveMyLook } from "@/app/avatar/actions";
 import { findItem, wearItem } from "@/modules/avatar/catalog";
