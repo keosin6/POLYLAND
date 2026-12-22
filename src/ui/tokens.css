@@ -1,0 +1,26 @@
+/* 값의 의미와 사용 규칙은 DESIGN_GUIDE.md 참고 */
+:root {
+  --ink: #171c30;
+  --ink-raised: #222a45;
+  --ink-glass: rgb(23 28 48 / 0.86);
+  --line: #56608a;
+  --parchment: #f6ead2;
+  --mist: #aeb4d0;
+  --lamp: #f0b95f;
+  --brick: #c4694f;
+  --moss: #9ab46c;
+  --plum: #6a5684;
+
+  --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  /* 픽셀 글꼴은 기준 크기의 정수배에서만 또렷하다. pixel: 12/24/36px, pixel-15: 15/30px */
+  --font-pixel: var(--font-galmuri), "Pretendard Variable", sans-serif;
+  --font-pixel-15: var(--font-galmuri-14), "Pretendard Variable", sans-serif;
+
+  --step: 3px;
+  --pixel-corner: polygon(
+    0 calc(var(--step) * 2), var(--step) calc(var(--step) * 2), var(--step) var(--step), calc(var(--step) * 2) var(--step), calc(var(--step) * 2) 0,
+    calc(100% - var(--step) * 2) 0, calc(100% - var(--step) * 2) var(--step), calc(100% - var(--step)) var(--step), calc(100% - var(--step)) calc(var(--step) * 2), 100% calc(var(--step) * 2),
+    100% calc(100% - var(--step) * 2), calc(100% - var(--step)) calc(100% - var(--step) * 2), calc(100% - var(--step)) calc(100% - var(--step)), calc(100% - var(--step) * 2) calc(100% - var(--step)), calc(100% - var(--step) * 2) 100%,
+    calc(var(--step) * 2) 100%, calc(var(--step) * 2) calc(100% - var(--step)), var(--step) calc(100% - var(--step)), var(--step) calc(100% - var(--step) * 2), 0 calc(100% - var(--step) * 2)
+  );
+}

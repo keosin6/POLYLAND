@@ -1,0 +1,13 @@
+.dock { max-width: 100%; background: var(--ink-glass); clip-path: var(--pixel-corner); padding: 6px; }
+.dock ul { display: flex; gap: 2px; }
+.dock a { display: grid; justify-items: center; gap: 5px; min-width: 88px; padding: 9px 8px 8px; font-family: var(--font-pixel); font-size: 12px; line-height: 1; white-space: nowrap; text-decoration: none; color: var(--mist); clip-path: var(--pixel-corner); }
+.dock a:hover { color: var(--parchment); background: var(--ink-raised); }
+.dock a[aria-current="page"] { color: var(--parchment); background: #39446d; }
+.dock a:focus-visible { outline: none; color: var(--ink); background: var(--parchment); --lamp: #a0502f; }
+
+@media (max-width: 720px) {
+  .dock { width: 100%; }
+  .dock ul { justify-content: space-between; gap: 0; }
+  .dock li { flex: 1 1 0; min-width: 0; }
+  .dock a { min-width: 0; padding: 9px 1px 8px;  }
+}

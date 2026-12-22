@@ -1,0 +1,10 @@
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+@import "../ui/tokens.css";
+
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; background: var(--ink); }
+body { margin: 0; min-height: 100dvh; color: var(--parchment); background: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
