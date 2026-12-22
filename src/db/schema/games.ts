@@ -3,7 +3,8 @@ import { bigint, boolean, check, index, integer, jsonb, pgEnum, pgTable, primary
 import { at, users } from "./identity";
 
 export const scoreOrder = pgEnum("score_order", ["desc", "asc"]);
-export const runStatus = pgEnum("run_status", ["active", "verified", "rejected", "abandoned", "revoked"]);
+/** failed는 정상적으로 끝났지만 기록이 없는 판(예: 지뢰를 밟음). */
+export const runStatus = pgEnum("run_status", ["active", "verified", "rejected", "abandoned", "revoked", "failed"]);
 
 /** src/games/catalog.ts를 시드로 동기화한 사본. enabled만 운영자가 DB에서 바꾼다. */
 export const games = pgTable("games", {

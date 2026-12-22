@@ -1,0 +1,173 @@
+import { randomBytes } from "node:crypto";
+import { and, count, desc, eq, gt, inArray, max, sql } from "drizzle-orm";
+import type { Db } from "@/db";
+import { gameBests, gameRuns, games, users } from "@/db/schema";
+import { findGame, GAME_CATALOG, modesOf } from "@/games/catalog";
+import { GAME_CORES } from "@/games/cores";
+import { verifyReplay } from "@/games/sdk/replay";
+import type { ReplayLog } from "@/games/sdk/types";
+
+const HOUR = 3_600_000;
+const LIFETIME = 6 * HOUR;
+const STARTS_PER_MINUTE = 20;
+export const REPLAY_LIMITS = { maxEvents: 20_000, maxTicks: 60 * 60 * 60 * 2 };
+
+type Run = typeof gameRuns.$inferSelect;
+export type RunErrorCode = "unknown_game" | "closed" | "too_many" | "not_found" | "ended" | "illegal_input";
+
+/** 사용자가 이해할 수 있는 이유로 요청을 거부할 때 던진다. */
+export class RunError extends Error {
+  constructor(readonly code: RunErrorCode) {
+    super(code);
+    this.name = "RunError";
+  }
+}
+
+export type RunResult =
+  | { status: "verified"; score: number; isBest: boolean; previousBest: number | null }
+  | { status: "failed" }
+  | { status: "rejected" };
+
+export interface StartedRun { runId: string; seed: string | null; view: unknown }
+
+/** server 방식의 진행 상태. evidence 열에 저장한다. */
+interface ServerProgress { state: unknown; firstInputAt: number | null; inputs: number }
+
+export async function startRun(db: Db, userId: string, gameId: string, mode: string, now = new Date()): Promise<StartedRun> {
+  const game = findGame(gameId);
+  const core = GAME_CORES[gameId];
+  if (!game || game.status !== "live" || !core || !modesOf(game).some((m) => m.id === mode)) throw new RunError("unknown_game");
+
+  return db.transaction(async (tx) => {
+    // 같은 사람이 동시에 누른 시작 요청을 차례로 처리한다.
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("no key update");
+    const [row] = await tx.select({ enabled: games.enabled }).from(games).where(eq(games.id, gameId));
+    if (!row?.enabled) throw new RunError("closed");
+    const [recent] = await tx.select({ n: count() }).from(gameRuns).where(and(eq(gameRuns.userId, userId), gt(gameRuns.startedAt, new Date(now.getTime() - 60_000))));
+    if (recent!.n >= STARTS_PER_MINUTE) throw new RunError("too_many");
+
+    await tx.update(gameRuns).set({ status: "abandoned", endedAt: now }).where(and(eq(gameRuns.userId, userId), eq(gameRuns.gameId, gameId), eq(gameRuns.status, "active")));
+    const seed = randomBytes(16).toString("hex");
+    const onServer = game.verification === "server";
+    const state = onServer ? core.init(seed, mode) : null;
+    const [run] = await tx
+      .insert(gameRuns)
+      .values({
+        userId, gameId, mode, seed, rulesetVersion: core.rulesetVersion, startedAt: now, expiresAt: new Date(now.getTime() + LIFETIME),
+        evidence: onServer ? ({ state, firstInputAt: null, inputs: 0 } satisfies ServerProgress) : null,
+      })
+      .returning({ id: gameRuns.id });
+    return { runId: run!.id, seed: onServer ? null : seed, view: onServer ? core.publicView!(state) : null };
+  });
+}
+
+/** 판을 잠그고 아직 진행 중인지 확인한다. 만료되었거나 규칙이 바뀐 판은 닫는다. */
+async function lockRun(tx: Db, userId: string, runId: string, now: Date) {
+  const [run] = await tx.select().from(gameRuns).where(and(eq(gameRuns.id, runId), eq(gameRuns.userId, userId))).for("update");
+  if (!run) throw new RunError("not_found");
+  const game = findGame(run.gameId), core = GAME_CORES[run.gameId];
+  if (!game || !core) throw new RunError("closed");
+  let active = run.status === "active";
+  if (active && (now > run.expiresAt || run.rulesetVersion !== core.rulesetVersion)) {
+    await tx.update(gameRuns).set({ status: "abandoned", endedAt: now }).where(eq(gameRuns.id, run.id));
+    active = false;
+  }
+  return { run, game, core, active };
+}
+
+async function record(tx: Db, run: Run, score: number, evidence: unknown, now: Date): Promise<RunResult> {
+  await tx.update(gameRuns).set({ status: "verified", score, evidence, endedAt: now, durationMs: now.getTime() - run.startedAt.getTime() }).where(eq(gameRuns.id, run.id));
+  const key = and(eq(gameBests.userId, run.userId), eq(gameBests.gameId, run.gameId), eq(gameBests.mode, run.mode));
+  const [previous] = await tx.select({ score: gameBests.score }).from(gameBests).where(key);
+  const better = findGame(run.gameId)!.scoreOrder === "desc" ? sql`${gameBests.score} < excluded.score` : sql`${gameBests.score} > excluded.score`;
+  const updated = await tx
+    .insert(gameBests)
+    .values({ userId: run.userId, gameId: run.gameId, mode: run.mode, runId: run.id, score, achievedAt: now })
+    .onConflictDoUpdate({ target: [gameBests.userId, gameBests.gameId, gameBests.mode], set: { runId: run.id, score, achievedAt: now }, setWhere: better })
+    .returning({ runId: gameBests.runId });
+  return { status: "verified", score, isBest: updated.length > 0, previousBest: previous?.score ?? null };
+}
+
+/** server 방식: 입력 하나를 적용한다. 판이 끝나면 결과까지 기록한다. */
+export async function applyInput(db: Db, userId: string, runId: string, raw: unknown, now = new Date()): Promise<{ view: unknown; result: RunResult | null }> {
+  const outcome = await db.transaction(async (tx) => {
+    const { run, game, core, active } = await lockRun(tx, userId, runId, now);
+    // 여기서 던지면 만료 처리까지 되돌아가므로 트랜잭션 밖에서 던진다.
+    if (!active) return null;
+    if (game.verification !== "server") throw new RunError("illegal_input");
+    const progress = run.evidence as ServerProgress;
+    let state: unknown;
+    try {
+      state = core.apply(progress.state, core.parseInput(raw));
+    } catch {
+      throw new RunError("illegal_input");
+    }
+    const firstInputAt = progress.firstInputAt ?? now.getTime();
+    const evidence: ServerProgress = { state, firstInputAt, inputs: progress.inputs + 1 };
+    const { over, failed, score } = core.result(state);
+    const view = core.publicView!(state);
+    if (!over) {
+      await tx.update(gameRuns).set({ evidence }).where(eq(gameRuns.id, run.id));
+      return { view, result: null };
+    }
+    if (failed) {
+      await tx.update(gameRuns).set({ status: "failed", evidence, endedAt: now, durationMs: now.getTime() - run.startedAt.getTime() }).where(eq(gameRuns.id, run.id));
+      return { view, result: { status: "failed" } as const };
+    }
+    return { view, result: await record(tx, run, game.timed ? Math.max(1, now.getTime() - firstInputAt) : score, evidence, now) };
+  });
+  if (!outcome) throw new RunError("ended");
+  return outcome;
+}
+
+/** replay와 bounded 방식: 입력 기록을 다시 계산해 점수를 정한다. 같은 판을 다시 내면 처음 결과를 돌려준다. */
+export async function finishRun(db: Db, userId: string, runId: string, log: ReplayLog, now = new Date()): Promise<RunResult> {
+  const outcome = await db.transaction(async (tx): Promise<RunResult | null> => {
+    const { run, game, core, active } = await lockRun(tx, userId, runId, now);
+    if (game.verification === "server") throw new RunError("illegal_input");
+    if (run.status === "rejected") return { status: "rejected" };
+    if (run.status === "verified") {
+      const [best] = await tx.select({ id: gameBests.runId }).from(gameBests).where(eq(gameBests.runId, run.id));
+      return { status: "verified", score: run.score!, isBest: !!best, previousBest: null };
+    }
+    if (!active) return null;
+
+    const elapsed = now.getTime() - run.startedAt.getTime();
+    const checked = verifyReplay(core, run.seed, run.mode, log, REPLAY_LIMITS);
+    const reason = !checked.ok ? checked.reason : elapsed < checked.minDurationMs ? "too_fast" : null;
+    if (!checked.ok || reason) {
+      await tx.update(gameRuns).set({ status: "rejected", rejectReason: reason, evidence: log, endedAt: now, durationMs: elapsed }).where(eq(gameRuns.id, run.id));
+      return { status: "rejected" };
+    }
+    return record(tx, run, checked.score, log, now);
+  });
+  if (!outcome) throw new RunError("ended");
+  return outcome;
+}
+
+export interface BestRecord { gameId: string; mode: string; score: number }
+export const getBests = (db: Db, userId: string): Promise<BestRecord[]> =>
+  db.select({ gameId: gameBests.gameId, mode: gameBests.mode, score: gameBests.score }).from(gameBests).where(eq(gameBests.userId, userId));
+
+export interface RecentRun { id: string; gameId: string; mode: string; score: number; endedAt: Date }
+export async function getRecentRuns(db: Db, userId: string, limit: number, gameId?: string): Promise<RecentRun[]> {
+  const rows = await db
+    .select({ id: gameRuns.id, gameId: gameRuns.gameId, mode: gameRuns.mode, score: gameRuns.score, endedAt: gameRuns.endedAt })
+    .from(gameRuns)
+    .where(and(eq(gameRuns.userId, userId), eq(gameRuns.status, "verified"), gameId ? eq(gameRuns.gameId, gameId) : undefined))
+    .orderBy(desc(gameRuns.startedAt))
+    .limit(limit);
+  return rows as RecentRun[];
+}
+
+/** 아직 해 보지 않았거나 가장 오래 쉰 게임을 권한다. */
+export async function getSuggestedGame(db: Db, userId: string) {
+  const live = GAME_CATALOG.filter((g) => g.status === "live");
+  const rows = await db
+    .select({ gameId: gameRuns.gameId, last: max(gameRuns.startedAt) })
+    .from(gameRuns)
+    .where(and(eq(gameRuns.userId, userId), inArray(gameRuns.gameId, live.map((g) => g.id))))
+    .groupBy(gameRuns.gameId);
+  const last = new Map(rows.map((r) => [r.gameId, r.last?.getTime() ?? 0]));
+  return [...live].sort((a, b) => (last.get(a.id) ?? 0) - (last.get(b.id) ?? 0))[0];
+}

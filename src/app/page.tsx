@@ -1,6 +1,9 @@
+import Link from "next/link";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/session";
 import { getBalance } from "@/modules/points/ledger";
+import { findGame, formatScore } from "@/games/catalog";
+import { getRecentRuns, getSuggestedGame } from "@/modules/runs/runs";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { Dock } from "@/ui/Dock";
 import { SignOutButton } from "@/ui/SignOutButton";
@@ -9,12 +12,25 @@ import styles from "./page.module.css";
 
 export default async function PlazaPage() {
   const user = await requireUser();
-  const [items, balance] = await Promise.all([getEquippedItems(getDb(), user.id), getBalance(getDb(), user.id)]);
+  const db = getDb();
+  const [items, balance, suggested, [recent]] = await Promise.all([
+    getEquippedItems(db, user.id),
+    getBalance(db, user.id),
+    getSuggestedGame(db, user.id),
+    getRecentRuns(db, user.id, 1),
+  ]);
+  const recentGame = recent && findGame(recent.gameId);
   return (
     <main className={styles.plaza}>
       <PlazaWorld items={items} />
       <header className={styles.top}>
-        <h1 className={styles.wordmark}>폴리랜드</h1>
+        <div>
+          <h1 className={styles.wordmark}>폴리랜드</h1>
+          <ul className={styles.today}>
+            {suggested && <li>추천 게임 <Link href={`/arcade/${suggested.id}`}>{suggested.title}</Link></li>}
+            {recentGame && <li>최근 기록 <Link href={`/arcade/${recentGame.id}`}>{recentGame.title} {formatScore(recentGame, recent.score)}</Link></li>}
+          </ul>
+        </div>
         <div className={styles.player}>
           <div>
             <strong>{user.nickname}</strong>

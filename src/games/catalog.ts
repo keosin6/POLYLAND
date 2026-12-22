@@ -2,14 +2,14 @@ import type { GameManifest } from "./sdk/types";
 
 /** 폴리랜드의 모든 게임. 오락실 화면, 랭킹, DB 시드가 이 목록에서 나온다. */
 export const GAME_CATALOG: readonly GameManifest[] = [
-  { id: "2048", title: "2048", tagline: "같은 숫자를 밀어 합치기", genre: "퍼즐", verification: "replay", scoreOrder: "desc", scoreLabel: "점", status: "planned" },
-  { id: "minesweeper", title: "지뢰찾기", tagline: "숫자를 읽고 안전한 칸만 열기", genre: "퍼즐", verification: "server", scoreOrder: "asc", scoreLabel: "ms", status: "planned" },
-  { id: "reaction", title: "반응속도 테스트", tagline: "신호가 바뀌는 순간 누르기", genre: "액션", verification: "bounded", scoreOrder: "asc", scoreLabel: "ms", status: "planned" },
+  { id: "2048", title: "2048", tagline: "같은 숫자를 밀어 합치기", genre: "퍼즐", verification: "replay", scoreOrder: "desc", scoreLabel: "점", status: "live" },
+  { id: "minesweeper", title: "지뢰찾기", tagline: "숫자를 읽고 안전한 칸만 열기", genre: "퍼즐", verification: "server", scoreOrder: "asc", scoreLabel: "초", timed: true, modes: [{ id: "easy", title: "초급" }, { id: "normal", title: "중급" }, { id: "hard", title: "고급" }], status: "live" },
+  { id: "reaction", title: "반응속도 테스트", tagline: "신호가 바뀌는 순간 누르기", genre: "액션", verification: "bounded", scoreOrder: "asc", scoreLabel: "ms", status: "live" },
   { id: "tetris", title: "테트리스", tagline: "블록을 쌓아 줄 지우기", genre: "퍼즐", verification: "replay", scoreOrder: "desc", scoreLabel: "점", status: "planned" },
   { id: "snake", title: "스네이크", tagline: "부딪히지 않고 길어지기", genre: "액션", verification: "replay", scoreOrder: "desc", scoreLabel: "점", status: "planned" },
   { id: "whack-a-mole", title: "두더지 잡기", tagline: "튀어나온 두더지만 톡톡", genre: "액션", verification: "bounded", scoreOrder: "desc", scoreLabel: "점", status: "planned" },
   { id: "memory-cards", title: "기억력 카드", tagline: "뒤집어 짝 맞추기", genre: "두뇌", verification: "server", scoreOrder: "asc", scoreLabel: "번", status: "planned" },
-  { id: "sudoku", title: "스도쿠", tagline: "겹치지 않게 1부터 9까지", genre: "두뇌", verification: "server", scoreOrder: "asc", scoreLabel: "ms", status: "planned" },
+  { id: "sudoku", title: "스도쿠", tagline: "겹치지 않게 1부터 9까지", genre: "두뇌", verification: "server", scoreOrder: "asc", scoreLabel: "초", timed: true, status: "planned" },
   { id: "number-guess", title: "숫자 맞히기", tagline: "힌트로 좁혀 가는 추리", genre: "두뇌", verification: "server", scoreOrder: "asc", scoreLabel: "번", status: "planned" },
   { id: "gomoku", title: "오목", tagline: "다섯 알을 먼저 잇기", genre: "보드", verification: "server", scoreOrder: "desc", scoreLabel: "점", status: "planned" },
   { id: "tic-tac-toe", title: "틱택토", tagline: "세 칸으로 끝나는 짧은 승부", genre: "보드", verification: "server", scoreOrder: "desc", scoreLabel: "점", status: "planned" },
@@ -19,3 +19,12 @@ export const GAME_CATALOG: readonly GameManifest[] = [
   { id: "endless-run", title: "무한 달리기", tagline: "뛰어넘고 숙이며 멀리멀리", genre: "액션", verification: "replay", scoreOrder: "desc", scoreLabel: "m", status: "planned" },
   { id: "typing", title: "타자 게임", tagline: "떨어지는 낱말 따라 치기", genre: "액션", verification: "bounded", scoreOrder: "desc", scoreLabel: "타", status: "planned" },
 ];
+
+export const DEFAULT_MODES = [{ id: "default", title: "기본" }] as const;
+export const findGame = (id: string) => GAME_CATALOG.find((g) => g.id === id);
+export const modesOf = (game: GameManifest) => game.modes ?? DEFAULT_MODES;
+
+export function formatScore(game: GameManifest, score: number): string {
+  if (game.scoreLabel === "초") return `${(score / 1000).toFixed(2)}초`;
+  return `${score.toLocaleString("ko-KR")}${game.scoreLabel}`;
+}

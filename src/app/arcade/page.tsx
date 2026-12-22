@@ -1,29 +1,43 @@
 import type { Metadata } from "next";
-import { GAME_CATALOG } from "@/games/catalog";
+import Link from "next/link";
+import { getDb } from "@/db";
+import { formatScore, GAME_CATALOG, modesOf } from "@/games/catalog";
+import { requireUser } from "@/modules/auth/session";
+import { getBests } from "@/modules/runs/runs";
+import { isIconName, PixelIcon } from "@/ui/PixelIcon";
 import { SectionPage } from "@/ui/SectionPage";
 import styles from "./arcade.module.css";
 
 export const metadata: Metadata = { title: "오락실" };
 
-export default function ArcadePage() {
-  const genres = [...new Set(GAME_CATALOG.map((g) => g.genre))];
+export default async function ArcadePage() {
+  const user = await requireUser();
+  const bests = await getBests(getDb(), user.id);
+  const live = GAME_CATALOG.filter((g) => g.status === "live");
+  const planned = GAME_CATALOG.filter((g) => g.status === "planned");
   return (
     <SectionPage href="/arcade">
-      <p className={styles.intro}>게임 {GAME_CATALOG.length}종을 준비하고 있어요. 2048, 지뢰찾기, 반응속도 테스트가 가장 먼저 열려요.</p>
-      {genres.map((genre) => (
-        <section key={genre} className={styles.genre}>
-          <h2>{genre}</h2>
-          <ul>
-            {GAME_CATALOG.filter((g) => g.genre === genre).map((game) => (
-              <li key={game.id}>
-                <h3>{game.title}</h3>
+      <ul className={styles.live}>
+        {live.map((game) => {
+          // 난이도가 여럿이면 기록이 있는 가장 어려운 난이도를 보여 준다.
+          const mode = modesOf(game).findLast((m) => bests.some((b) => b.gameId === game.id && b.mode === m.id));
+          const best = bests.find((b) => b.gameId === game.id && b.mode === mode?.id);
+          return (
+            <li key={game.id}>
+              <Link href={`/arcade/${game.id}`}>
+                {isIconName(game.id) && <PixelIcon name={game.id} size={72} />}
+                <h2>{game.title}</h2>
                 <p>{game.tagline}</p>
-                {game.status === "planned" && <span>준비 중</span>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+                <strong>{best ? `${game.modes ? `${mode!.title} ` : ""}최고 ${formatScore(game, best.score)}` : "첫 기록에 도전해 보세요"}</strong>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <section className={styles.planned}>
+        <h2>준비 중인 게임</h2>
+        <ul>{planned.map((game) => <li key={game.id}><b>{game.title}</b> {game.tagline}</li>)}</ul>
+      </section>
     </SectionPage>
   );
 }

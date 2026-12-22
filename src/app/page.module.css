@@ -16,3 +16,9 @@
   .wordmark { font-size: 24px; }
   .player { gap: 12px; padding: 7px 7px 7px 13px; }
 }
+
+.today { display: grid; justify-items: start; gap: 4px; margin-top: 14px; font-size: 14px; }
+.today li { padding: 5px 12px; color: var(--mist); background: var(--ink-glass); clip-path: var(--pixel-corner); pointer-events: auto; }
+.today a { margin-left: 6px; color: var(--parchment); text-underline-offset: 3px; }
+.today a:hover { color: var(--lamp); }
+@media (max-width: 720px) { .today { margin-top: 10px; font-size: 13px; } }

@@ -1,0 +1,19 @@
+.game { width: min(640px, 100%); display: grid; gap: 12px; }
+.stage { appearance: none; border: 0; cursor: pointer; width: 100%; height: clamp(300px, 46dvh, 400px); display: grid; align-content: center; justify-items: center; gap: 12px; color: var(--parchment); background: linear-gradient(#262c4d, #1c2140 64%, #30283c 64%, #281f31); clip-path: var(--pixel-corner); touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
+.stage:focus-visible { outline: none; box-shadow: inset 0 0 0 4px var(--parchment); }
+.stage strong { font: 700 36px/1.2 var(--font-pixel); }
+.hint { min-height: 1.6em; font: 15px/1.6 var(--font-body); color: var(--mist); }
+/* 가로등의 등: 지붕, 유리, 받침을 배경 그러데이션으로 쌓는다. */
+.lantern { --glass: #3a4168; width: 72px; height: 108px; margin-bottom: 8px; background:
+  linear-gradient(#11152a, #11152a) 50% 0 / 24px 12px no-repeat,
+  linear-gradient(#11152a, #11152a) 50% 12px / 72px 12px no-repeat,
+  linear-gradient(#11152a, #11152a) 50% 100% / 60px 12px no-repeat,
+  linear-gradient(90deg, #11152a 6px, transparent 6px calc(100% - 6px), #11152a calc(100% - 6px)) 50% 24px / 60px 72px no-repeat,
+  linear-gradient(var(--glass), var(--glass)) 50% 24px / 60px 72px no-repeat; }
+.stage[data-stage="lit"] { color: #2a1b22; background: radial-gradient(circle at 50% 38%, #fff3cc 0 14%, #ffd98b 30%, #f0b95f 62%, #d58c45); }
+.stage[data-stage="lit"] .lantern { --glass: #fffbe8; }
+.stage[data-stage="early"], .stage[data-stage="slow"] { background: linear-gradient(#593a4c, #45304a 64%, #3a2839 64%); }
+.rounds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.rounds li { padding: 12px 2px; text-align: center; font: 15px/1 var(--font-pixel-15); color: #7e87ad; background: var(--ink-raised); clip-path: var(--pixel-corner); }
+.rounds li[data-done="true"] { color: var(--lamp); }
+@media (max-width: 420px) { .rounds li { font: 12px/1 var(--font-pixel); } .stage strong { font-size: 24px; } }

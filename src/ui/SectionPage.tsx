@@ -2,13 +2,16 @@ import type { ReactNode } from "react";
 import { requireUser } from "@/modules/auth/session";
 import { Dock } from "./Dock";
 import { DESTINATIONS } from "./navigation";
-import { PixelIcon } from "./PixelIcon";
+import { isIconName, PixelIcon } from "./PixelIcon";
 import styles from "./section.module.css";
 
 /** 광장 밖 화면의 공통 틀. 조직원만 볼 수 있다. */
-export async function SectionPage({ href, children }: { href: string; children: ReactNode }) {
+export async function SectionPage({ href, children, ...own }: { href: string; children: ReactNode; title?: string; summary?: string; icon?: string }) {
   await requireUser();
-  const section = DESTINATIONS.find((d) => d.href === href)!;
+  const section = { ...DESTINATIONS.find((d) => d.href === href)! };
+  if (own.title) section.title = own.title;
+  if (own.summary) section.summary = own.summary;
+  if (own.icon && isIconName(own.icon)) section.icon = own.icon;
   return (
     <div className={styles.page}>
       <header className={styles.masthead}>

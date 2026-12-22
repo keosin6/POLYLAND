@@ -1,0 +1,26 @@
+.game { display: grid; gap: 14px; justify-items: start; min-width: 0; }
+.bar { display: flex; align-items: center; gap: 22px; }
+.bar p { display: flex; align-items: center; gap: 6px; font: 24px/1 var(--font-pixel); min-width: 62px; }
+.bar p span { font-variant-numeric: tabular-nums; }
+.bar svg { --lamp: #e0785a; }
+.clock { color: var(--mist); }
+.bar button[aria-pressed="true"] { color: #2a1b22; background: var(--lamp); }
+.scroll { max-width: 100%; overflow: auto; background: #3f5637; padding: 8px; clip-path: var(--pixel-corner); }
+/* 닫힌 칸은 잔디, 열린 칸은 돌바닥. 광장의 바닥과 같은 재료다. */
+.grid { --cell: 34px; display: grid; width: max-content; user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
+.grid button { appearance: none; border: 0; padding: 0; width: var(--cell); height: var(--cell); display: grid; place-items: center; font: 700 24px/1 var(--font-pixel); cursor: pointer; color: #2b2330; background: #b7a694; box-shadow: inset 1px 1px 0 #92816f; }
+.grid button[data-alt="1"] { background: #aa9988; }
+.grid button[data-c="#"] { background: #789351; box-shadow: inset 0 3px 0 #a3bb6c, inset 0 -4px 0 #526b3d, inset 1px 0 0 #8ba658, inset -2px 0 0 #5c7644; }
+.grid button[data-c="#"][data-alt="1"] { background: #6f8a4c; }
+.grid button[data-c="#"]:hover { background: #8ba85e; }
+.grid button:focus-visible { outline: 3px solid #fff4d8; outline-offset: -3px; }
+.grid svg { --lamp: #c23f31; color: #2b2330; }
+.grid [data-c="1"] { color: #2f4a93; }
+.grid [data-c="2"] { color: #2f5a2c; }
+.grid [data-c="3"] { color: #97251f; }
+.grid [data-c="4"] { color: #4f2675; }
+.grid [data-c="5"] { color: #6e2e14; }
+.grid [data-c="6"] { color: #11505c; }
+.grid button[data-c="*"] { background: #c98a6a; }
+.grid button[data-c="!"] { background: #d8523c; }
+@media (max-width: 420px) { .grid { --cell: 36px; } .bar { gap: 12px; } }

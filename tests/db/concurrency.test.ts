@@ -1,11 +1,12 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db";
 import * as schema from "@/db/schema";
 import { applyPoints } from "@/modules/points/ledger";
+import { finishRun, startRun } from "@/modules/runs/runs";
 import { createUser } from "./helpers";
 
 // PGlite는 연결이 하나라 경쟁 상황을 만들 수 없다. 실제 PostgreSQL 주소가 있을 때만 실행한다.
@@ -27,6 +28,21 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     const change = { userId, amount: 100, reason: "game_reward", idempotencyKey: `run:${userId}` } as const;
     const results = await Promise.all(Array.from({ length: 20 }, () => applyPoints(db, change)));
     expect(results.filter((r) => !r.duplicate)).toHaveLength(1);
+  });
+
+  it("판을 동시에 여러 번 시작하고 제출해도 진행 중인 판은 하나, 기록도 하나다", async () => {
+    const { id: userId } = await createUser(db);
+    await db.insert(schema.games).values({ id: "reaction", title: "반응속도 테스트", scoreOrder: "asc" }).onConflictDoNothing();
+    const started = await Promise.all(Array.from({ length: 8 }, () => startRun(db, userId, "reaction", "default")));
+    const active = await db.select().from(schema.gameRuns).where(and(eq(schema.gameRuns.userId, userId), eq(schema.gameRuns.status, "active")));
+    expect(active).toHaveLength(1);
+    expect(started.map((s) => s.runId)).toContain(active[0]!.id);
+
+    const log = { events: Array.from({ length: 5 }, () => ({ tick: 0, input: 200 })), endTick: 0 };
+    const later = new Date(Date.now() + 60_000);
+    const results = await Promise.all(Array.from({ length: 8 }, () => finishRun(db, userId, active[0]!.id, log, later)));
+    expect(results.every((r) => r.status === "verified" && r.score === 200)).toBe(true);
+    expect(await db.select().from(schema.gameBests).where(eq(schema.gameBests.userId, userId))).toHaveLength(1);
   });
 
   it("잔액 100으로 30짜리 차감을 동시에 10번 하면 3번만 성공한다", async () => {

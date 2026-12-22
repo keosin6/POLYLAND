@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GAME_CATALOG } from "./catalog";
+import { findGame, formatScore, GAME_CATALOG } from "./catalog";
 import { GAME_CORES } from "./cores";
 import { nextRandom, seedState } from "./sdk/rng";
 import { verifyReplay } from "./sdk/replay";
@@ -42,6 +42,12 @@ const sample: GameCore<S, "hit"> = {
   tick: (s) => ({ ...s, left: s.left - 1 }),
   result: (s) => ({ over: s.left <= 0, score: s.score }),
 };
+
+it("시간은 초로, 나머지는 단위를 붙여 보여 준다", () => {
+  expect(formatScore(findGame("minesweeper")!, 12_345)).toBe("12.35초");
+  expect(formatScore(findGame("reaction")!, 243)).toBe("243ms");
+  expect(formatScore(findGame("2048")!, 12_340)).toBe("12,340점");
+});
 
 describe("리플레이 검증", () => {
   const limits = { maxEvents: 10, maxTicks: 100 };

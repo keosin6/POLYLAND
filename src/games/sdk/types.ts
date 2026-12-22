@@ -13,7 +13,12 @@ export interface GameManifest {
   genre: "퍼즐" | "액션" | "두뇌" | "보드" | "카드" | "힐링";
   verification: Verification;
   scoreOrder: "desc" | "asc";
+  /** 화면에 붙이는 단위. "초"이면 점수는 밀리초로 저장하고 초로 바꿔 보여 준다. */
   scoreLabel: string;
+  /** true면 점수 대신 서버가 잰 시간(첫 입력부터 끝까지, 밀리초)을 기록한다. server 방식에서만 쓴다. */
+  timed?: boolean;
+  /** 난이도 목록. 없으면 "default" 하나. 기록은 난이도마다 따로 남는다. */
+  modes?: readonly { id: string; title: string }[];
   /** live로 바꾸려면 cores.ts와 views.ts에 등록되어 있어야 한다(테스트가 확인). */
   status: "planned" | "live";
 }
@@ -31,7 +36,10 @@ export interface GameCore<State = unknown, Input = unknown> {
   apply(state: State, input: Input): State;
   /** 실시간 게임만 구현한다. 한 틱만큼 시간을 진행한다. */
   tick?(state: State): State;
-  result(state: State): { over: boolean; score: number };
+  /** failed는 정상적으로 끝났지만 기록으로 남기지 않는 판(예: 지뢰를 밟음). */
+  result(state: State): { over: boolean; score: number; failed?: boolean };
+  /** 사람이 이 상태까지 오는 데 걸리는 최소 시간. 서버가 잰 시간이 더 짧으면 거부한다. */
+  minDurationMs?(state: State): number;
   /** 클라이언트에 보여도 되는 정보만 남긴다. server 방식이면 필수. */
   publicView?(state: State): unknown;
 }

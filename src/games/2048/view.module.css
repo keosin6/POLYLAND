@@ -1,0 +1,27 @@
+.game { width: min(480px, 100%, max(280px, 100dvh - 110px)); display: grid; gap: 14px; }
+.bar { display: flex; justify-content: space-between; align-items: center; }
+.bar p { font: 15px/1 var(--font-pixel-15); color: var(--mist); }
+.bar strong { font: 700 24px/1 var(--font-pixel); color: var(--parchment); margin-left: 8px; }
+.board { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); aspect-ratio: 1; padding: 10px; background: #3b2f3d; box-shadow: inset 0 0 0 3px #5c4750; clip-path: var(--pixel-corner); touch-action: none; user-select: none; cursor: grab; }
+.slot { margin: 5px; background: #2b2330; clip-path: var(--pixel-corner); }
+.tiles { position: absolute; inset: 10px; }
+.tile { position: absolute; width: 25%; height: 25%; padding: 5px; transition: transform 0.11s ease-out; }
+/* 저녁 하늘에서 등불까지: 숫자가 커질수록 밝아지고, 2048에서 불이 켜진다. */
+.tile span { display: grid; place-items: center; width: 100%; height: 100%; font: 700 36px/1 var(--font-pixel); color: var(--parchment); background: var(--c, #4d5684); box-shadow: inset 0 3px 0 rgb(255 240 210 / 0.22), inset 0 -5px 0 rgb(24 10 36 / 0.28); clip-path: var(--pixel-corner); }
+.tile [data-value="4"] { --c: #5b5c93; }
+.tile [data-value="8"] { --c: #6f5a90; }
+.tile [data-value="16"] { --c: #875a86; }
+.tile [data-value="32"] { --c: #9c5872; }
+.tile [data-value="64"] { --c: #ab5757; }
+.tile [data-value="128"] { --c: #b5603f; }
+.tile [data-value="256"] { --c: #d9893f; color: #2a1b22; }
+.tile [data-value="512"] { --c: #e8a550; color: #2a1b22; }
+.tile [data-value="1024"] { --c: #f3c26c; color: #2a1b22; }
+.tile [data-value="2048"], .tile [data-value="4096"] { --c: #ffe3a3; color: #2a1b22; box-shadow: inset 0 0 0 4px #f0b95f; }
+.tile [data-digits="4"], .tile [data-digits="5"], .tile [data-digits="6"] { font-size: 24px; }
+.tile [data-state="new"] { animation: appear 0.14s 0.05s ease-out backwards; }
+.tile [data-state="merged"] { animation: merge 0.16s ease-out; }
+@keyframes appear { from { transform: scale(0.3); opacity: 0; } }
+@keyframes merge { 50% { transform: scale(1.09); } }
+@media (max-width: 420px) { .tile span { font-size: 24px; } .tile [data-digits="5"], .tile [data-digits="6"] { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile span { animation: none !important; } }

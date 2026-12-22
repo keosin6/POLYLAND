@@ -42,13 +42,13 @@ ESLint는 9 버전을 쓴다. Next.js 설정에 포함된 React 플러그인이 
 
 모듈끼리는 상대의 테이블을 직접 고치지 않고 함수를 부른다. 예를 들어 상점은 `applyPoints(tx, …)`에 자기 트랜잭션을 넘겨 "차감과 아이템 지급"을 한 번에 성공시키거나 한 번에 취소한다.
 
-지금 있는 모듈: `auth`, `profile`, `points`, `avatar`. 앞으로 생길 모듈: `runs`(판과 기록), `shop`, `missions`, `achievements`, `ranking`.
+지금 있는 모듈: `auth`, `profile`, `points`, `avatar`, `runs`(판과 기록). 앞으로 생길 모듈: `shop`, `missions`, `achievements`, `ranking`.
 
 ## 4. 게임 추가하기
 
 1. `src/games/<id>/core.ts`에 `GameCore`를 구현한다. 시간, 난수, 네트워크를 직접 쓰지 않는다.
 2. `src/games/<id>/core.test.ts`에 규칙 테스트를 쓴다.
-3. `src/games/<id>/View.tsx`에 화면을 만든다.
+3. `src/games/<id>/View.tsx`에 화면을 만든다. 시작, 저장, 결과는 공통 틀 `GameShell`이 맡는다. 설명은 `src/app/arcade/[id]/page.tsx`의 `HOW_TO`에 쓴다.
 4. `cores.ts`와 `views.ts`에 한 줄씩 등록하고, `catalog.ts`의 상태를 `live`로 바꾼다.
 
 등록이 빠지면 `games.test.ts`가 실패한다. 점수, 보상, 랭킹, 미션, 업적 코드는 고칠 필요가 없다.
@@ -65,14 +65,27 @@ ESLint는 9 버전을 쓴다. Next.js 설정에 포함된 React 플러그인이 
 
 남는 위험은 하루 보상 상한, 평소와 크게 다른 기록 표시, 운영자의 기록 취소로 줄인다.
 
-판의 흐름(2단계에서 구현):
+판의 흐름(`src/modules/runs/runs.ts`):
 
 ```
 시작   로그인 확인 → 이전 판 포기 처리 → 서버가 시드를 만들어 game_runs에 active로 저장
 진행   server 방식만 입력마다 서버에서 처리
 제출   행 잠금 → 만료와 소요 시간 확인 → 점수 계산 → verified 또는 rejected
-보상   같은 트랜잭션에서 최고 기록 갱신, applyPoints("run:<판 id>"), 미션과 업적 진행
+기록   같은 트랜잭션에서 최고 기록 갱신
+보상   (3단계) 같은 트랜잭션에서 applyPoints("run:<판 id>"), 미션과 업적 진행
 ```
+
+| 요청 | 하는 일 |
+| --- | --- |
+| `POST /api/runs` | 판 시작. 1분에 20판까지 |
+| `POST /api/runs/[id]/input` | `server` 방식의 입력 하나 |
+| `POST /api/runs/[id]/finish` | `replay`, `bounded` 방식의 제출. 같은 판을 다시 내면 처음 결과를 돌려준다 |
+
+- 세 요청 모두 로그인, 출처(`Origin`), 본문 크기를 확인한다(`src/app/api/runs/respond.ts`).
+- 판은 6시간 뒤 만료된다. 만료된 판은 다음 요청이 올 때 `abandoned`로 닫는다.
+- 졌을 때 기록을 남기지 않는 게임은 `failed`를 돌려준다. 지뢰찾기는 이긴 판만 기록한다.
+- `timed: true`인 게임은 점수 대신 서버가 잰 시간(첫 입력부터 끝까지)을 기록한다. 통신 시간이 조금 포함된다.
+- `minDurationMs`는 사람이 그 상태까지 오는 데 필요한 최소 시간이다. 서버가 잰 시간이 더 짧으면 거부한다.
 
 규칙을 바꿀 때는 `rulesetVersion`을 올린다. 진행 중이던 옛 버전의 판은 무효로 처리한다.
 

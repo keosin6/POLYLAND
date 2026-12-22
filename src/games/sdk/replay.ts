@@ -1,6 +1,6 @@
 import type { GameCore, ReplayLog } from "./types";
 
-export type ReplayResult = { ok: true; score: number } | { ok: false; reason: string };
+export type ReplayResult = { ok: true; score: number; minDurationMs: number } | { ok: false; reason: string };
 
 export interface ReplayLimits {
   maxEvents: number;
@@ -26,9 +26,9 @@ export function verifyReplay<S, I>(core: GameCore<S, I>, seed: string, mode: str
       state = core.apply(state, core.parseInput(event.input));
     }
     advanceTo(log.endTick);
-    const { over, score } = core.result(state);
-    if (!over) return reject("not_finished");
-    return Number.isSafeInteger(score) ? { ok: true, score } : reject("bad_score");
+    const { over, score, failed } = core.result(state);
+    if (!over || failed) return reject("not_finished");
+    return Number.isSafeInteger(score) ? { ok: true, score, minDurationMs: core.minDurationMs?.(state) ?? 0 } : reject("bad_score");
   } catch {
     return reject("illegal_input");
   }

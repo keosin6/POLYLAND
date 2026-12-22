@@ -1,0 +1,10 @@
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 40px; align-items: start; }
+.records { display: grid; gap: 12px; }
+.records h2 { font: 15px/1.4 var(--font-pixel-15); color: var(--lamp); }
+.records dl { display: grid; gap: 4px; margin-bottom: 14px; }
+.records dl div { display: flex; justify-content: space-between; gap: 12px; }
+.records dt { color: var(--mist); }
+.records ol { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.records li { display: grid; line-height: 1.4; }
+.records small { font-size: 13px; color: var(--mist); }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 32px; } }

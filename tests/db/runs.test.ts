@@ -1,0 +1,161 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Db } from "@/db";
+import { gameBests, gameRuns, games } from "@/db/schema";
+import { core2048, slide } from "@/games/2048/core";
+import { GAME_CATALOG } from "@/games/catalog";
+import type { MineState, MineView } from "@/games/minesweeper/core";
+import { reactionCore } from "@/games/reaction/core";
+import { applyInput, finishRun, getBests, getRecentRuns, getSuggestedGame, startRun } from "@/modules/runs/runs";
+import { createTestDb, createUser } from "./helpers";
+
+const T0 = new Date("2027-01-10T00:00:00Z");
+const at = (ms: number) => new Date(T0.getTime() + ms);
+let db: Db;
+let close: () => Promise<void>;
+
+beforeAll(async () => {
+  ({ db, close } = await createTestDb());
+  await db.insert(games).values(GAME_CATALOG.map(({ id, title, scoreOrder }) => ({ id, title, scoreOrder })));
+});
+afterAll(() => close());
+
+const newUser = async () => (await createUser(db)).id;
+const row = async (runId: string) => (await db.select().from(gameRuns).where(eq(gameRuns.id, runId)))[0]!;
+
+function play2048(seed: string, moves: number) {
+  let state = core2048.init(seed, "default");
+  const events: { tick: number; input: unknown }[] = [];
+  while (events.length < moves && !core2048.result(state).over) {
+    const input = (["left", "down", "right", "up"] as const).find((d) => slide(state.board, d).moved)!;
+    state = core2048.apply(state, input);
+    events.push({ tick: 0, input });
+  }
+  if (!core2048.result(state).over) events.push({ tick: 0, input: "end" });
+  return { log: { events, endTick: 0 }, score: state.score };
+}
+
+async function react(userId: string, time: number, start: number) {
+  const run = await startRun(db, userId, "reaction", "default", at(start));
+  const log = { events: Array.from({ length: 5 }, () => ({ tick: 0, input: time })), endTick: 0 };
+  return finishRun(db, userId, run.runId, log, at(start + 60_000));
+}
+
+describe("다시 계산하는 게임", () => {
+  it("서버가 계산한 점수를 기록하고, 다시 내도 결과가 같다", async () => {
+    const user = await newUser();
+    const run = await startRun(db, user, "2048", "default", T0);
+    const { log, score } = play2048(run.seed!, 60);
+    expect(await finishRun(db, user, run.runId, log, at(60_000))).toEqual({ status: "verified", score, isBest: true, previousBest: null });
+    expect(await finishRun(db, user, run.runId, { events: [], endTick: 0 }, at(61_000))).toMatchObject({ status: "verified", score });
+    expect(await getRecentRuns(db, user, 5)).toHaveLength(1);
+  });
+
+  it.each([
+    ["다른 시드로 둔 기록", (seed: string) => play2048(`${seed}x`, 200).log, 600_000, "illegal_input"],
+    ["끝나지 않은 판", (seed: string) => ({ events: play2048(seed, 5).log.events.slice(0, 5), endTick: 0 }), 600_000, "not_finished"],
+    ["사람보다 빠른 판", (seed: string) => play2048(seed, 100).log, 500, "too_fast"],
+  ])("%s은 거부하고 최고 기록에 넣지 않는다", async (_, makeLog, elapsed, reason) => {
+    const user = await newUser();
+    const run = await startRun(db, user, "2048", "default", T0);
+    expect(await finishRun(db, user, run.runId, makeLog(run.seed!), at(elapsed))).toEqual({ status: "rejected" });
+    expect(await row(run.runId)).toMatchObject({ status: "rejected", score: null, rejectReason: reason });
+    expect(await getBests(db, user)).toEqual([]);
+  });
+
+  it("짧을수록 좋은 게임은 더 작은 값만 최고 기록이 된다", async () => {
+    const user = await newUser();
+    expect(await react(user, 300, 0)).toMatchObject({ isBest: true, previousBest: null });
+    expect(await react(user, 350, 100_000)).toMatchObject({ isBest: false, previousBest: 300 });
+    expect(await react(user, 250, 200_000)).toMatchObject({ isBest: true, previousBest: 300 });
+    expect(await getBests(db, user)).toEqual([{ gameId: "reaction", mode: "default", score: 250 }]);
+  });
+
+  it("불이 켜지기를 기다리지 않은 반응속도는 거부한다", async () => {
+    const user = await newUser();
+    const run = await startRun(db, user, "reaction", "default", T0);
+    const wait = reactionCore.init(run.seed!, "default").delays.reduce((a, b) => a + b);
+    const log = { events: Array.from({ length: 5 }, () => ({ tick: 0, input: 150 })), endTick: 0 };
+    expect(await finishRun(db, user, run.runId, log, at(wait))).toEqual({ status: "rejected" });
+  });
+});
+
+describe("서버가 진행하는 게임", () => {
+  const minesOf = async (runId: string) => ((await row(runId)).evidence as { state: MineState }).state.mines!;
+
+  it("시드와 지뢰를 숨기고, 첫 칸부터 마지막 칸까지의 시간을 기록한다", async () => {
+    const user = await newUser();
+    const run = await startRun(db, user, "minesweeper", "easy", T0);
+    expect(run.seed).toBeNull();
+    expect(JSON.stringify(run)).not.toContain((await row(run.runId)).seed);
+
+    let step = await applyInput(db, user, run.runId, { cells: [40] }, at(10_000));
+    const mines = await minesOf(run.runId);
+    expect(JSON.stringify(step)).not.toContain("rng");
+    for (let i = 0; i < 81 && !step.result; i++) {
+      if (mines.includes(i) || (step.view as MineView).cells[i] !== "#") continue;
+      step = await applyInput(db, user, run.runId, { cells: [i] }, at(22_345));
+    }
+    expect(step.result).toMatchObject({ status: "verified", score: 12_345, isBest: true });
+  });
+
+  it("지뢰를 밟으면 기록이 남지 않고 더 진행할 수 없다", async () => {
+    const user = await newUser();
+    const run = await startRun(db, user, "minesweeper", "easy", T0);
+    await applyInput(db, user, run.runId, { cells: [40] }, at(1000));
+    const [mine] = await minesOf(run.runId);
+    expect((await applyInput(db, user, run.runId, { cells: [mine] }, at(2000))).result).toEqual({ status: "failed" });
+    await expect(applyInput(db, user, run.runId, { cells: [0] }, at(3000))).rejects.toMatchObject({ code: "ended" });
+    expect(await db.select().from(gameBests).where(eq(gameBests.userId, user))).toHaveLength(0);
+  });
+
+  it("점수를 직접 제출하거나 잘못된 입력을 보낼 수 없다", async () => {
+    const user = await newUser();
+    const run = await startRun(db, user, "minesweeper", "easy", T0);
+    await expect(finishRun(db, user, run.runId, { events: [], endTick: 0 }, at(1000))).rejects.toMatchObject({ code: "illegal_input" });
+    await expect(applyInput(db, user, run.runId, { cells: [81] }, at(1000))).rejects.toMatchObject({ code: "illegal_input" });
+    expect((await row(run.runId)).status).toBe("active");
+  });
+});
+
+describe("판의 생명주기", () => {
+  it("남의 판은 건드릴 수 없다", async () => {
+    const [owner, other] = [await newUser(), await newUser()];
+    const run = await startRun(db, owner, "minesweeper", "easy", T0);
+    await expect(applyInput(db, other, run.runId, { cells: [0] }, at(1000))).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("새 판을 시작하면 이전 판은 닫히고, 오래된 판은 만료된다", async () => {
+    const user = await newUser();
+    const first = await startRun(db, user, "minesweeper", "easy", T0);
+    const second = await startRun(db, user, "minesweeper", "hard", at(1000));
+    await expect(applyInput(db, user, first.runId, { cells: [0] }, at(2000))).rejects.toMatchObject({ code: "ended" });
+    await expect(applyInput(db, user, second.runId, { cells: [0] }, at(7 * 3_600_000))).rejects.toMatchObject({ code: "ended" });
+    expect((await row(first.runId)).status).toBe("abandoned");
+    expect((await row(second.runId)).status).toBe("abandoned");
+  });
+
+  it("없는 게임, 준비 중인 게임, 없는 난이도, 닫은 게임은 시작할 수 없다", async () => {
+    const user = await newUser();
+    for (const [game, mode] of [["nope", "default"], ["tetris", "default"], ["minesweeper", "default"]] as const) {
+      await expect(startRun(db, user, game, mode, T0)).rejects.toMatchObject({ code: "unknown_game" });
+    }
+    await db.update(games).set({ enabled: false }).where(eq(games.id, "2048"));
+    await expect(startRun(db, user, "2048", "default", T0)).rejects.toMatchObject({ code: "closed" });
+    await db.update(games).set({ enabled: true }).where(eq(games.id, "2048"));
+  });
+
+  it("1분에 20판까지만 시작할 수 있다", async () => {
+    const user = await newUser();
+    for (let i = 0; i < 20; i++) await startRun(db, user, "reaction", "default", at(i));
+    await expect(startRun(db, user, "reaction", "default", at(100))).rejects.toMatchObject({ code: "too_many" });
+    await startRun(db, user, "reaction", "default", at(70_000));
+  });
+
+  it("해 보지 않은 게임을 먼저 추천한다", async () => {
+    const user = await newUser();
+    await startRun(db, user, "2048", "default", T0);
+    await startRun(db, user, "reaction", "default", at(1));
+    expect((await getSuggestedGame(db, user))!.id).toBe("minesweeper");
+  });
+});
