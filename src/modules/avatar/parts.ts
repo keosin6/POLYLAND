@@ -1,7 +1,7 @@
-import type { AvatarPart, Brush } from "./sprite";
+import type { AvatarPart, Brush, DrawnPart } from "./sprite";
 
 /** 색 세 단계: 밝은 면, 기본, 그늘 */
-type Ramp = readonly [light: string, base: string, shade: string];
+export type Ramp = readonly [light: string, base: string, shade: string];
 
 const SKIN: Ramp = ["#ffe0c2", "#f6c7a0", "#d99a78"];
 
@@ -9,12 +9,19 @@ export const base: AvatarPart = {
   id: "base.default",
   slot: "base",
   draw({ facing, rect, round }) {
-    for (const [leg, x] of [["legL", 11], ["legR", 17]] as const) rect(leg, SKIN[2], x, 31, 4, 6);
-    rect("torso", SKIN[1], 11, 22, 10, 10);
+    // 의상을 벗어도 입고 있는 속옷. 의상 파츠가 모두 덮는다.
+    for (const [leg, x] of [["legL", 11], ["legR", 17]] as const) {
+      rect(leg, SKIN[2], x, 33, 4, 5);
+      rect(leg, "#8f8a9c", x, 31, 4, 3);
+    }
+    rect("torso", "#e4d8c4", 11, 22, 10, 9);
+    rect("torso", "#c6b7a4", 11, 29, 10, 2);
     if (facing !== "side") {
+      rect("armL", SKIN[1], 8, 24, 2, 4);
+      rect("armR", SKIN[1], 22, 24, 2, 4);
       rect("armL", SKIN[1], 7, 28, 3, 3);
       rect("armR", SKIN[1], 22, 28, 3, 3);
-    }
+    } else rect("armL", SKIN[1], 14, 24, 3, 7);
     round("head", SKIN[1], 7, 5, 18, 18, 3);
     round("head", SKIN[0], 8, 6, 15, 12, 3);
     rect("head", SKIN[2], 10, 22, 12, 1);
@@ -57,7 +64,7 @@ function coat(brush: Brush, [light, main, shade]: Ramp, trim: string) {
   }
 }
 
-const outfit = (id: string, ramp: Ramp, trim: string, detail: (b: Brush) => void): AvatarPart => ({
+export const outfit = (id: string, ramp: Ramp, trim: string, detail: (b: Brush) => void): DrawnPart => ({
   id,
   slot: "outfit",
   draw(b) {

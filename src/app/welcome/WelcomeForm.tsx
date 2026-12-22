@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
-import { lookFromItems, STARTER_BASICS, STARTER_HAIR, STARTER_HAT, STARTER_OUTFITS, type StarterItem } from "@/modules/avatar/catalog";
+import { STARTER_BASICS, STARTER_HAIR, STARTER_HAT, STARTER_OUTFITS, type CatalogItem } from "@/modules/avatar/catalog";
 import { checkNickname } from "@/modules/profile/nickname";
 import { AvatarPreview } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
@@ -20,7 +20,7 @@ export function WelcomeForm() {
     setPreview({ nickname: String(data.get("nickname")), hair: String(data.get("hair")), outfit: String(data.get("outfit")), hat: data.has("hat") });
   };
 
-  const wear = (h: string, o: string, cap: boolean) => lookFromItems([...STARTER_BASICS.filter((i) => cap || i !== STARTER_HAT).map((i) => i.id), h, o]);
+  const wear = (h: string, o: string, cap: boolean) => [...STARTER_BASICS.filter((i) => cap || i !== STARTER_HAT).map((i) => i.id), h, o];
   const error = localError ?? serverError;
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -32,14 +32,14 @@ export function WelcomeForm() {
     if (checked.ok) startTransition(() => submit(data));
   };
 
-  const options = (legend: string, name: string, items: readonly StarterItem[], look: (id: string) => ReturnType<typeof wear>) => (
+  const options = (legend: string, name: string, items: readonly CatalogItem[], look: (id: string) => string[]) => (
     <fieldset className={styles.group}>
       <legend>{legend}</legend>
       <div className={styles.options}>
         {items.map((item, i) => (
           <label key={item.id} className={styles.option}>
             <input type="radio" name={name} value={item.id} defaultChecked={i === 0} />
-            <AvatarPreview look={look(item.id)} scale={2} />
+            <AvatarPreview items={look(item.id)} scale={2} />
             <span>{item.name}</span>
           </label>
         ))}
@@ -50,7 +50,7 @@ export function WelcomeForm() {
   return (
     <main className={styles.page}>
       <div className={styles.stage}>
-        <AvatarPreview look={wear(hair, outfit, hat)} scale={8} animated />
+        <AvatarPreview items={wear(hair, outfit, hat)} scale={8} animated />
         <p className={styles.plate}>{nickname.trim() || "이름을 정해 주세요"}</p>
       </div>
       <form className={styles.form} action={submit} onChange={syncPreview} onSubmit={onSubmit} noValidate>

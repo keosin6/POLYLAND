@@ -3,10 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db";
 import { gameBests, gameRuns, games } from "@/db/schema";
 import { core2048, slide } from "@/games/2048/core";
-import { GAME_CATALOG } from "@/games/catalog";
+import { findGame, GAME_CATALOG, rewardFor } from "@/games/catalog";
 import type { MineState, MineView } from "@/games/minesweeper/core";
 import { reactionCore } from "@/games/reaction/core";
-import { applyInput, finishRun, getBests, getRecentRuns, getSuggestedGame, startRun } from "@/modules/runs/runs";
+import { applyInput, finishRun, getBests, getRecentRuns, getRewardToday, getSuggestedGame, startRun } from "@/modules/runs/runs";
+import { auditPoints } from "@/modules/points/audit";
+import { getPointHistory } from "@/modules/points/history";
+import { getBalance } from "@/modules/points/ledger";
 import { createTestDb, createUser } from "./helpers";
 
 const T0 = new Date("2027-01-10T00:00:00Z");
@@ -46,7 +49,7 @@ describe("다시 계산하는 게임", () => {
     const user = await newUser();
     const run = await startRun(db, user, "2048", "default", T0);
     const { log, score } = play2048(run.seed!, 60);
-    expect(await finishRun(db, user, run.runId, log, at(60_000))).toEqual({ status: "verified", score, isBest: true, previousBest: null });
+    expect(await finishRun(db, user, run.runId, log, at(60_000))).toEqual({ status: "verified", score, isBest: true, previousBest: null, reward: rewardFor(findGame("2048")!, "default", score), capped: false });
     expect(await finishRun(db, user, run.runId, { events: [], endTick: 0 }, at(61_000))).toMatchObject({ status: "verified", score });
     expect(await getRecentRuns(db, user, 5)).toHaveLength(1);
   });
@@ -77,6 +80,28 @@ describe("다시 계산하는 게임", () => {
     const wait = reactionCore.init(run.seed!, "default").delays.reduce((a, b) => a + b);
     const log = { events: Array.from({ length: 5 }, () => ({ tick: 0, input: 150 })), endTick: 0 };
     expect(await finishRun(db, user, run.runId, log, at(wait))).toEqual({ status: "rejected" });
+  });
+});
+
+describe("포인트 보상", () => {
+  it("하루 상한까지만 지급하고, 한국 시간 0시가 지나면 다시 지급한다", async () => {
+    const user = await newUser();
+    // T0는 한국 시간 오전 9시. 한 판에 6포인트, 하루 30포인트.
+    const rewards = [];
+    for (let i = 0; i < 7; i++) rewards.push(await react(user, 200, i * 100_000));
+    expect(rewards.map((r) => r.status === "verified" && [r.reward, r.capped])).toEqual([...Array(5).fill([6, false]), [0, true], [0, true]]);
+    expect(await getBalance(db, user)).toBe(30);
+    expect(await getRewardToday(db, user, "reaction", at(15 * 3_600_000 - 1))).toBe(30);
+    expect(await react(user, 200, 15 * 3_600_000)).toMatchObject({ reward: 6, capped: false });
+    expect(await getPointHistory(db, user, 1)).toMatchObject([{ amount: 6, balanceAfter: 36, gameId: "reaction" }]);
+    expect((await auditPoints(db)).problems).toEqual([]);
+  });
+
+  it("거부된 판은 보상하지 않는다", async () => {
+    const user = await newUser();
+    const run = await startRun(db, user, "2048", "default", T0);
+    await finishRun(db, user, run.runId, play2048("다른 시드", 200).log, at(600_000));
+    expect(await getBalance(db, user)).toBe(0);
   });
 });
 

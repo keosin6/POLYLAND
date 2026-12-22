@@ -132,6 +132,9 @@ function Outcome({ gameId, result }: { gameId: string; result: RunResult }) {
           ? result.previousBest === null ? "첫 기록을 남겼어요" : `최고 기록이에요. 이전 기록은 ${formatScore(game, result.previousBest)}`
           : result.previousBest !== null ? `최고 기록은 ${formatScore(game, result.previousBest)}` : "기록했어요"}
       </span>
+      {(result.reward > 0 || result.capped) && (
+        <span className={styles.reward}>{result.reward > 0 && `${result.reward}포인트를 받았어요. `}{result.capped && "이 게임의 오늘 보상을 모두 받았어요. 내일 0시에 다시 모을 수 있어요."}</span>
+      )}
     </div>
   );
 }

@@ -31,6 +31,8 @@ export const gameRuns = pgTable(
     /** 서버 권위 게임의 진행 상태 또는 리플레이 입력 기록. */
     evidence: jsonb(),
     rejectReason: text("reject_reason"),
+    /** 이 판으로 실제 지급한 포인트. 원장의 run:<id> 거래와 같다. */
+    reward: integer().notNull().default(0),
     startedAt: at("started_at").notNull().defaultNow(),
     expiresAt: at("expires_at").notNull(),
     endedAt: at("ended_at"),
@@ -40,6 +42,7 @@ export const gameRuns = pgTable(
     index("game_runs_leaderboard").on(t.gameId, t.mode, t.endedAt, t.score).where(sql`${t.status} = 'verified'`),
     index("game_runs_recent").on(t.userId, t.startedAt.desc()),
     check("game_runs_verified_complete", sql`${t.status} <> 'verified' or (${t.score} is not null and ${t.endedAt} is not null and ${t.durationMs} is not null)`),
+    check("game_runs_reward_verified", sql`${t.reward} >= 0 and (${t.reward} = 0 or ${t.status} in ('verified', 'revoked'))`),
     check("game_runs_duration_positive", sql`${t.durationMs} >= 0`),
   ],
 );

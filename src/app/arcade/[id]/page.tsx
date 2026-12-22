@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { findGame, formatScore, modesOf } from "@/games/catalog";
 import { GameShell } from "@/games/GameShell";
+import type { GameManifest } from "@/games/sdk/types";
+import { formatKst } from "@/lib/time";
 import { requireUser } from "@/modules/auth/session";
-import { getBests, getRecentRuns } from "@/modules/runs/runs";
+import { getBests, getRecentRuns, getRewardToday } from "@/modules/runs/runs";
 import { SectionPage } from "@/ui/SectionPage";
 import styles from "./game.module.css";
 
@@ -17,6 +19,8 @@ const HOW_TO: Record<string, readonly string[]> = {
   reaction: ["등불이 켜지는 순간 화면이나 스페이스 키를 눌러요.", "다섯 번의 평균이 기록이에요. 미리 누르면 그 차례를 다시 해요."],
 };
 
+const formatBound = (game: GameManifest, bound: number) => (game.scoreLabel === "초" ? `${bound / 1000}초` : formatScore(game, bound));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: findGame((await params).id)?.title ?? "게임" };
 }
@@ -25,7 +29,7 @@ export default async function GamePage({ params }: Props) {
   const user = await requireUser();
   const game = findGame((await params).id);
   if (!game || game.status !== "live") notFound();
-  const [allBests, recent] = await Promise.all([getBests(getDb(), user.id), getRecentRuns(getDb(), user.id, 5, game.id)]);
+  const [allBests, recent, rewardToday] = await Promise.all([getBests(getDb(), user.id), getRecentRuns(getDb(), user.id, 5, game.id), getRewardToday(getDb(), user.id, game.id)]);
   const modes = modesOf(game);
   const modeTitle = (id: string) => (modes.length > 1 ? modes.find((m) => m.id === id)?.title : undefined);
 
@@ -53,10 +57,24 @@ export default async function GamePage({ params }: Props) {
                 {recent.map((r) => (
                   <li key={r.id}>
                     <span>{formatScore(game, r.score)}</span>
-                    <small>{[modeTitle(r.mode), r.endedAt.toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })].filter(Boolean).join(", ")}</small>
+                    <small>{[modeTitle(r.mode), formatKst(r.endedAt)].filter(Boolean).join(", ")}</small>
                   </li>
                 ))}
               </ol>
+            </>
+          )}
+          {game.reward && (
+            <>
+              <h2>포인트 보상</h2>
+              <dl>
+                {modes.flatMap((m) => game.reward!.tiers[m.id]!.map(([bound, points]) => (
+                  <div key={`${m.id}${points}`}>
+                    <dt>{[modeTitle(m.id), bound === null ? "기록을 남기면" : `${formatBound(game, bound)} ${game.scoreOrder === "desc" ? "이상" : "이내"}`].filter(Boolean).join(" ")}</dt>
+                    <dd>{points}</dd>
+                  </div>
+                )))}
+                <div><dt>오늘 받은 포인트</dt><dd>{rewardToday} / {game.reward.dailyCap}</dd></div>
+              </dl>
             </>
           )}
           <Link href="/arcade">다른 게임 보기</Link>

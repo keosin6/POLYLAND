@@ -42,14 +42,14 @@ ESLint는 9 버전을 쓴다. Next.js 설정에 포함된 React 플러그인이 
 
 모듈끼리는 상대의 테이블을 직접 고치지 않고 함수를 부른다. 예를 들어 상점은 `applyPoints(tx, …)`에 자기 트랜잭션을 넘겨 "차감과 아이템 지급"을 한 번에 성공시키거나 한 번에 취소한다.
 
-지금 있는 모듈: `auth`, `profile`, `points`, `avatar`, `runs`(판과 기록). 앞으로 생길 모듈: `shop`, `missions`, `achievements`, `ranking`.
+지금 있는 모듈: `auth`, `profile`, `points`, `avatar`, `runs`(판, 기록, 보상), `shop`. 앞으로 생길 모듈: `missions`, `achievements`, `ranking`.
 
 ## 4. 게임 추가하기
 
 1. `src/games/<id>/core.ts`에 `GameCore`를 구현한다. 시간, 난수, 네트워크를 직접 쓰지 않는다.
 2. `src/games/<id>/core.test.ts`에 규칙 테스트를 쓴다.
 3. `src/games/<id>/View.tsx`에 화면을 만든다. 시작, 저장, 결과는 공통 틀 `GameShell`이 맡는다. 설명은 `src/app/arcade/[id]/page.tsx`의 `HOW_TO`에 쓴다.
-4. `cores.ts`와 `views.ts`에 한 줄씩 등록하고, `catalog.ts`의 상태를 `live`로 바꾼다.
+4. `cores.ts`와 `views.ts`에 한 줄씩 등록하고, `catalog.ts`의 상태를 `live`로 바꾸고 `reward`를 정한다.
 
 등록이 빠지면 `games.test.ts`가 실패한다. 점수, 보상, 랭킹, 미션, 업적 코드는 고칠 필요가 없다.
 
@@ -72,8 +72,10 @@ ESLint는 9 버전을 쓴다. Next.js 설정에 포함된 React 플러그인이 
 진행   server 방식만 입력마다 서버에서 처리
 제출   행 잠금 → 만료와 소요 시간 확인 → 점수 계산 → verified 또는 rejected
 기록   같은 트랜잭션에서 최고 기록 갱신
-보상   (3단계) 같은 트랜잭션에서 applyPoints("run:<판 id>"), 미션과 업적 진행
+보상   같은 트랜잭션에서 applyPoints("run:<판 id>"). 미션과 업적은 4, 5단계에서 여기에 붙인다
 ```
+
+보상 단계와 하루 상한은 `src/games/catalog.ts`의 `reward`에 게임마다 적는다. 상한은 한국 시간 0시에 초기화되며, 실제 지급한 값은 `game_runs.reward`에 남는다. 같은 게임의 판은 한 번에 하나만 진행되므로 동시에 끝내서 상한을 넘을 수 없다.
 
 | 요청 | 하는 일 |
 | --- | --- |

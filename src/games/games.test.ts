@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findGame, formatScore, GAME_CATALOG } from "./catalog";
+import { findGame, formatScore, GAME_CATALOG, modesOf, rewardFor } from "./catalog";
 import { GAME_CORES } from "./cores";
 import { nextRandom, seedState } from "./sdk/rng";
 import { verifyReplay } from "./sdk/replay";
@@ -42,6 +42,25 @@ const sample: GameCore<S, "hit"> = {
   tick: (s) => ({ ...s, left: s.left - 1 }),
   result: (s) => ({ over: s.left <= 0, score: s.score }),
 };
+
+it("live 게임은 난이도마다 보상이 있고, 좋은 기록일수록 많이 주며, 한 판이 하루 상한을 넘지 않는다", () => {
+  for (const game of GAME_CATALOG.filter((g) => g.status === "live")) {
+    expect(Object.keys(game.reward!.tiers).sort()).toEqual(modesOf(game).map((m) => m.id).sort());
+    for (const tiers of Object.values(game.reward!.tiers)) {
+      const points = tiers.map(([, p]) => p);
+      expect(points).toEqual([...new Set(points)].sort((a, b) => b - a));
+      expect(points[0]).toBeLessThanOrEqual(game.reward!.dailyCap);
+      const bounds = tiers.map(([b]) => b ?? Infinity);
+      expect(bounds).toEqual([...bounds].sort((a, b) => (game.scoreOrder === "desc" ? b - a : a - b)));
+    }
+  }
+});
+
+it("보상 단계의 경계 점수를 포함한다", () => {
+  const [g2048, reaction] = [findGame("2048")!, findGame("reaction")!];
+  expect([499, 500, 1999, 2000, 99_999].map((s) => rewardFor(g2048, "default", s))).toEqual([0, 5, 5, 12, 60]);
+  expect([250, 251, 351].map((s) => rewardFor(reaction, "default", s))).toEqual([6, 4, 2]);
+});
 
 it("시간은 초로, 나머지는 단위를 붙여 보여 준다", () => {
   expect(formatScore(findGame("minesweeper")!, 12_345)).toBe("12.35초");

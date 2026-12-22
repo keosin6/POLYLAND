@@ -1,11 +1,13 @@
 import { randomBytes } from "node:crypto";
-import { and, count, desc, eq, gt, inArray, max, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, gte, inArray, max, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { gameBests, gameRuns, games, users } from "@/db/schema";
-import { findGame, GAME_CATALOG, modesOf } from "@/games/catalog";
+import { findGame, GAME_CATALOG, modesOf, rewardFor } from "@/games/catalog";
 import { GAME_CORES } from "@/games/cores";
 import { verifyReplay } from "@/games/sdk/replay";
 import type { ReplayLog } from "@/games/sdk/types";
+import { startOfKstDay } from "@/lib/time";
+import { applyPoints } from "@/modules/points/ledger";
 
 const HOUR = 3_600_000;
 const LIFETIME = 6 * HOUR;
@@ -24,7 +26,7 @@ export class RunError extends Error {
 }
 
 export type RunResult =
-  | { status: "verified"; score: number; isBest: boolean; previousBest: number | null }
+  | { status: "verified"; score: number; isBest: boolean; previousBest: number | null; reward: number; capped: boolean }
   | { status: "failed" }
   | { status: "rejected" };
 
@@ -75,17 +77,34 @@ async function lockRun(tx: Db, userId: string, runId: string, now: Date) {
   return { run, game, core, active };
 }
 
+/** 오늘(한국 시간) 이 게임으로 받은 포인트. */
+export async function getRewardToday(db: Db, userId: string, gameId: string, now = new Date()): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<number>`coalesce(sum(${gameRuns.reward}), 0)::int` })
+    .from(gameRuns)
+    .where(and(eq(gameRuns.userId, userId), eq(gameRuns.gameId, gameId), gte(gameRuns.startedAt, new Date(startOfKstDay(now).getTime() - LIFETIME)), gte(gameRuns.endedAt, startOfKstDay(now))));
+  return row!.total;
+}
+
+/**
+ * 검증이 끝난 판을 기록하고 보상한다. 같은 게임의 판은 한 번에 하나만 진행되고 그 행을 잠근 채 부르므로,
+ * 동시에 끝낸 판이 하루 상한을 함께 넘는 일은 없다.
+ */
 async function record(tx: Db, run: Run, score: number, evidence: unknown, now: Date): Promise<RunResult> {
-  await tx.update(gameRuns).set({ status: "verified", score, evidence, endedAt: now, durationMs: now.getTime() - run.startedAt.getTime() }).where(eq(gameRuns.id, run.id));
+  const game = findGame(run.gameId)!;
+  const earned = rewardFor(game, run.mode, score);
+  const reward = earned && Math.min(earned, Math.max(0, game.reward!.dailyCap - (await getRewardToday(tx, run.userId, run.gameId, now))));
+  await tx.update(gameRuns).set({ status: "verified", score, reward, evidence, endedAt: now, durationMs: now.getTime() - run.startedAt.getTime() }).where(eq(gameRuns.id, run.id));
   const key = and(eq(gameBests.userId, run.userId), eq(gameBests.gameId, run.gameId), eq(gameBests.mode, run.mode));
   const [previous] = await tx.select({ score: gameBests.score }).from(gameBests).where(key);
-  const better = findGame(run.gameId)!.scoreOrder === "desc" ? sql`${gameBests.score} < excluded.score` : sql`${gameBests.score} > excluded.score`;
+  const better = game.scoreOrder === "desc" ? sql`${gameBests.score} < excluded.score` : sql`${gameBests.score} > excluded.score`;
   const updated = await tx
     .insert(gameBests)
     .values({ userId: run.userId, gameId: run.gameId, mode: run.mode, runId: run.id, score, achievedAt: now })
     .onConflictDoUpdate({ target: [gameBests.userId, gameBests.gameId, gameBests.mode], set: { runId: run.id, score, achievedAt: now }, setWhere: better })
     .returning({ runId: gameBests.runId });
-  return { status: "verified", score, isBest: updated.length > 0, previousBest: previous?.score ?? null };
+  if (reward) await applyPoints(tx, { userId: run.userId, amount: reward, reason: "game_reward", idempotencyKey: `run:${run.id}` });
+  return { status: "verified", score, isBest: updated.length > 0, previousBest: previous?.score ?? null, reward, capped: reward < earned };
 }
 
 /** server 방식: 입력 하나를 적용한다. 판이 끝나면 결과까지 기록한다. */
@@ -128,7 +147,7 @@ export async function finishRun(db: Db, userId: string, runId: string, log: Repl
     if (run.status === "rejected") return { status: "rejected" };
     if (run.status === "verified") {
       const [best] = await tx.select({ id: gameBests.runId }).from(gameBests).where(eq(gameBests.runId, run.id));
-      return { status: "verified", score: run.score!, isBest: !!best, previousBest: null };
+      return { status: "verified", score: run.score!, isBest: !!best, previousBest: null, reward: run.reward, capped: run.reward < rewardFor(game, run.mode, run.score!) };
     }
     if (!active) return null;
 

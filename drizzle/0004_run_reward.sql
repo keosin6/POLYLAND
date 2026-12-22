@@ -1,0 +1,2 @@
+ALTER TABLE "game_runs" ADD COLUMN "reward" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "game_runs" ADD CONSTRAINT "game_runs_reward_verified" CHECK ("game_runs"."reward" >= 0 and ("game_runs"."reward" = 0 or "game_runs"."status" in ('verified', 'revoked')));

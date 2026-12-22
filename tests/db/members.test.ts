@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db";
 import { accounts, auditLogs, avatarEquips, items, sessions, userItems, users } from "@/db/schema";
-import { STARTER_ITEMS } from "@/modules/avatar/catalog";
+import { ITEMS } from "@/modules/avatar/catalog";
 import type { Membership } from "@/modules/auth/discord";
 import { restoreUser, suspendUser, withdrawUser } from "@/modules/auth/lifecycle";
 import { ensureMembership } from "@/modules/auth/membership";
@@ -17,7 +17,7 @@ let db: Db;
 let close: () => Promise<void>;
 beforeAll(async () => {
   ({ db, close } = await createTestDb());
-  await db.insert(items).values(STARTER_ITEMS.map(({ id, slot, name }) => ({ id, slot, name })));
+  await db.insert(items).values(ITEMS.map(({ id, slot, name }) => ({ id, slot, name })));
 });
 afterAll(() => close());
 

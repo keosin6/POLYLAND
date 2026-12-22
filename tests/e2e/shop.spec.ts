@@ -1,0 +1,93 @@
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import * as schema from "../../src/db/schema";
+import { applyPoints } from "../../src/modules/points/ledger";
+import { DATABASE_URL } from "./support/env";
+import { enterPlaza, expect, test, withoutWebGL } from "./support/login";
+
+/** 운영자 조정으로 포인트를 넣는다. 게임으로 모으는 길은 games.spec.ts에서 확인한다. */
+async function grant(discordId: string, amount: number) {
+  const sql = postgres(DATABASE_URL, { max: 1 });
+  try {
+    const [account] = await sql`select user_id from accounts where account_id = ${discordId}`;
+    await applyPoints(drizzle(sql, { schema }), { userId: account!.user_id, amount, reason: "admin_adjust", idempotencyKey: `admin:e2e-${discordId}` });
+  } finally {
+    await sql.end();
+  }
+}
+
+test.beforeEach(({ page }) => withoutWebGL(page));
+
+test("상점에서 입어 보고 사서 입은 뒤, 의상실에서 벗는다", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await grant(await enterPlaza(page), 400);
+  await page.goto("/shop?slot=hat");
+  await expect(page.getByTestId("balance")).toHaveText("400포인트");
+  const stage = page.getByLabel("내 모습");
+  await page.getByRole("button", { name: "밀짚모자" }).click();
+  await expect(stage.getByRole("heading")).toHaveText("밀짚모자");
+  await stage.getByRole("button", { name: "280포인트로 사기" }).click();
+  await expect(stage.getByText("샀어요")).toBeVisible();
+  await expect(page.getByTestId("balance")).toHaveText("120포인트");
+  await expect(page.getByRole("button", { name: "밀짚모자" })).toContainText("보유 중");
+  await stage.getByRole("button", { name: "지금 입기" }).click();
+  await expect(stage.getByText("입었어요")).toBeVisible();
+
+  await page.getByRole("link", { name: "포인트 내역" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "밀짚모자 구매" })).toContainText("−280");
+
+  await page.goto("/avatar");
+  await page.getByRole("button", { name: "모자", exact: true }).click();
+  await expect(page.getByRole("button", { name: "밀짚모자" })).toHaveAttribute("aria-pressed", "true");
+  const save = stage.getByRole("button", { name: "저장하기" });
+  await expect(save).toBeDisabled();
+  await page.getByRole("button", { name: "벗기" }).click();
+  await save.click();
+  await expect(stage.getByText("저장했어요")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "모자", exact: true }).click();
+  await expect(page.getByRole("button", { name: "벗기" })).toHaveAttribute("aria-pressed", "true");
+  expect(errors).toEqual([]);
+});
+
+test("포인트가 모자라면 얼마나 부족한지 알려 주고 사기 단추를 보이지 않는다", async ({ page }) => {
+  await enterPlaza(page);
+  await page.goto("/shop");
+  await page.getByRole("button", { name: "의전 예복" }).click();
+  await expect(page.getByText("1,600포인트가 더 필요해요")).toBeVisible();
+  await expect(page.getByRole("button", { name: /로 사기/ })).toHaveCount(0);
+});
+
+test("화면을 연 사이 포인트를 써 버렸으면 서버가 구매를 막는다", async ({ page, context }) => {
+  await grant(await enterPlaza(page), 300);
+  await page.goto("/shop?slot=hat");
+  await page.getByRole("button", { name: "밀짚모자" }).click();
+  const other = await context.newPage();
+  await other.goto("/shop?slot=hat");
+  await other.getByRole("button", { name: "방울 털모자" }).click();
+  await other.getByRole("button", { name: "280포인트로 사기" }).click();
+  await expect(other.getByText("샀어요")).toBeVisible();
+  await page.getByRole("button", { name: "280포인트로 사기" }).click();
+  await expect(page.getByText("포인트가 260 부족해요")).toBeVisible();
+  await expect(page.getByTestId("balance")).toHaveText("20포인트");
+});
+
+test("PNG로 그린 파츠도 내려받아 캐릭터에 그린다", async ({ page }) => {
+  await enterPlaza(page);
+  const sheet = page.waitForResponse("**/parts/accessory.cat.png");
+  await page.goto("/shop?slot=accessory");
+  expect((await sheet).status()).toBe(200);
+  const canvas = page.getByRole("button", { name: "마을 고양이" }).locator("canvas");
+  // 고양이는 캐릭터의 오른발 옆에 앉는다. 그 자리에 고양이 털색이 있어야 한다.
+  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(25 * 2, 30 * 2, 1, 1).data])).toEqual([217, 142, 74, 255]);
+});
+
+for (const path of ["/shop/history", "/shop?slot=background", "/avatar"]) {
+  test(`${path} 화면은 가로로 넘치지 않는다`, async ({ page }) => {
+    await enterPlaza(page);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}

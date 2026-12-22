@@ -84,6 +84,8 @@ test("반응속도: 미리 누르면 다시 하고, 다섯 번의 평균이 기�
     react();
   });
   await expect(page.getByText("첫 기록을 남겼어요")).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByText(/[246]포인트를 받았어요/)).toBeVisible();
+  await expect(page.getByLabel("내 기록").getByText(/^[246] \/ 30$/)).toBeVisible();
   await expect(page.getByLabel("차례별 기록").locator('[data-done="true"]')).toHaveCount(5);
 });
 

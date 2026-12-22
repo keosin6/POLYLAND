@@ -34,16 +34,41 @@ export const FRAME_COUNT = POSES.front.length;
 
 export interface Brush {
   facing: Facing;
+  /** 모자를 쓰고 있다. 부피가 큰 머리는 모자 아래에 맞게 눌러 그린다. */
+  hatted: boolean;
   /** 사각형. 좌표는 32x40 프레임 기준이며 anchor의 움직임이 자동으로 더해진다. */
   rect(anchor: Anchor, color: string, x: number, y: number, w: number, h: number): void;
   /** 모서리를 깎은 사각형. */
   round(anchor: Anchor, color: string, x: number, y: number, w: number, h: number, r?: number): void;
 }
 
-export interface AvatarPart {
+interface PartBase {
   id: string;
   slot: Extract<AvatarSlot, "face" | "outfit" | "shoes" | "hair" | "glasses" | "hat" | "accessory"> | "base";
-  draw(brush: Brush): void;
+}
+/** 코드로 그리는 파츠. 기준점에 한 번만 그리면 모든 동작에 맞는다. */
+export interface DrawnPart extends PartBase { draw(brush: Brush): void }
+/** PNG 시트로 그린 파츠. 프레임마다 직접 그려야 하지만 자기만의 동작을 가질 수 있다. 크기와 칸 배치는 합성 결과와 같다. */
+export interface SheetPart extends PartBase { sheet: `/parts/${string}.png` }
+export type AvatarPart = DrawnPart | SheetPart;
+
+const sheets = new Map<string, Promise<HTMLImageElement | null>>();
+const loaded = new Map<string, HTMLImageElement>();
+
+/** PNG 파츠를 미리 내려받는다. 받지 못한 파츠는 빼고 그린다. */
+export async function loadSheets(parts: readonly AvatarPart[]): Promise<void> {
+  await Promise.all(parts.map((part) => {
+    if (!("sheet" in part)) return;
+    const { sheet } = part;
+    let pending = sheets.get(sheet);
+    if (!pending) {
+      const image = new Image();
+      image.src = sheet;
+      pending = image.decode().then(() => { loaded.set(sheet, image); return image; }, () => { sheets.delete(sheet); return null; });
+      sheets.set(sheet, pending);
+    }
+    return pending;
+  }));
 }
 
 /** 아래에서 위로 쌓는 순서. 파츠를 어떤 순서로 넘겨도 결과가 같다. */
@@ -58,13 +83,14 @@ export function sortLayers(parts: readonly AvatarPart[]): AvatarPart[] {
   return [...parts].sort((a, b) => LAYER_ORDER.indexOf(a.slot) - LAYER_ORDER.indexOf(b.slot));
 }
 
-/** 열은 프레임, 행은 방향인 스프라이트 시트를 만든다. */
+/** 열은 프레임, 행은 방향인 스프라이트 시트를 만든다. PNG 파츠가 있으면 loadSheets를 먼저 부른다. */
 export function composeAvatar(parts: readonly AvatarPart[]): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = FRAME_W * FRAME_COUNT;
   canvas.height = FRAME_H * FACINGS.length;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const layers = sortLayers(parts);
+  const hatted = layers.some((p) => p.slot === "hat");
 
   FACINGS.forEach((facing, row) => {
     POSES[facing].forEach((p, col) => {
@@ -80,7 +106,12 @@ export function composeAvatar(parts: readonly AvatarPart[]): HTMLCanvasElement {
           rect(anchor, color, x + cut, y + i, w - cut * 2, 1);
         }
       };
-      for (const part of layers) part.draw({ facing, rect, round });
+      for (const part of layers) {
+        if ("draw" in part) { part.draw({ facing, hatted, rect, round }); continue; }
+        const image = loaded.get(part.sheet);
+        const cell = [col * FRAME_W, row * FRAME_H, FRAME_W, FRAME_H] as const;
+        if (image) ctx.drawImage(image, ...cell, ...cell);
+      }
     });
   });
   addOutline(ctx, canvas.width, canvas.height);

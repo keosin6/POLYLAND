@@ -1,0 +1,48 @@
+import { sql } from "drizzle-orm";
+import type { Db } from "@/db";
+
+export interface AuditProblem { check: string; subject: string; expected: number; actual: number }
+export interface AuditReport { problems: AuditProblem[]; issued: number; spent: number; held: number }
+
+// 각 검사는 어긋난 행만 돌려준다. 정상이라면 결과가 없다.
+const CHECKS = sql`
+  select '잔액과 원장 합계' as check, a.user_id::text as subject, coalesce(sum(t.amount), 0)::float8 as expected, a.balance::float8 as actual
+    from point_accounts a left join point_transactions t on t.user_id = a.user_id
+    group by a.user_id having a.balance <> coalesce(sum(t.amount), 0)
+  union all
+  select '거래 뒤 잔액', id::text, running::float8, balance_after::float8
+    from (select id, balance_after, sum(amount) over (partition by user_id order by id) as running from point_transactions) s
+    where running <> balance_after
+  union all
+  select '게임 보상과 판', coalesce(r.id::text, t.idempotency_key), coalesce(r.reward, 0)::float8, coalesce(t.amount, 0)::float8
+    from (select * from game_runs where reward > 0) r
+    full join (select * from point_transactions where reason = 'game_reward') t on t.idempotency_key = 'run:' || r.id
+    where coalesce(r.reward, 0) <> coalesce(t.amount, 0) or r.user_id <> t.user_id
+  union all
+  select '구매 내역과 차감', coalesce(p.id::text, t.idempotency_key), coalesce(p.price, 0)::float8, coalesce(-t.amount, 0)::float8
+    from purchases p full join (select * from point_transactions where reason = 'purchase') t on t.id = p.transaction_id
+    where coalesce(p.price, 0) <> coalesce(-t.amount, 0) or p.user_id <> t.user_id
+  union all
+  select '판매 수량과 구매 내역', i.id, count(p.id)::float8, i.stock_sold::float8
+    from items i left join purchases p on p.item_id = i.id
+    group by i.id having i.stock_sold <> count(p.id)
+  union all
+  select '구매했지만 받지 못한 아이템', p.id::text, 1, 0
+    from purchases p left join user_items u on u.user_id = p.user_id and u.item_id = p.item_id where u.item_id is null`;
+
+/** 원장과 파생 값이 서로 맞는지 확인한다. 읽기만 하며, 한 시점의 스냅샷에서 계산한다. */
+export async function auditPoints(db: Db): Promise<AuditReport> {
+  return db.transaction(async (tx) => {
+    const rows = async <T>(query: typeof CHECKS): Promise<T[]> => {
+      const result = (await tx.execute(query)) as unknown as T[] | { rows: T[] };
+      return Array.isArray(result) ? [...result] : result.rows;
+    };
+    const problems = await rows<AuditProblem>(CHECKS);
+    const [totals] = await rows<Omit<AuditReport, "problems">>(sql`
+      select coalesce(sum(amount) filter (where amount > 0), 0)::float8 as issued,
+             coalesce(-sum(amount) filter (where amount < 0), 0)::float8 as spent,
+             (select coalesce(sum(balance), 0) from point_accounts)::float8 as held
+      from point_transactions`);
+    return { problems, ...totals! };
+  }, { isolationLevel: "repeatable read", accessMode: "read only" });
+}

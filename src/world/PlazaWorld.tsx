@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { lookFromItems } from "@/modules/avatar/catalog";
+import { loadSheets } from "@/modules/avatar/sprite";
 import { DESTINATIONS } from "@/ui/navigation";
 import { PixelIcon } from "@/ui/PixelIcon";
 import type { World } from "./scene";
@@ -35,12 +36,13 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
 
     void (async () => {
       try {
-        const { createWorld } = await import("./scene");
+        const look = itemKey === undefined ? null : lookFromItems(itemKey.split(","));
+        const [{ createWorld }] = await Promise.all([import("./scene"), loadSheets(look ?? [])]);
         if (cancelled) return;
         let first = true;
         const world = createWorld({
           canvas,
-          look: itemKey === undefined ? null : lookFromItems(itemKey.split(",")),
+          look,
           reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
           onFrame(project, player) {
             let closest: string | null = null;

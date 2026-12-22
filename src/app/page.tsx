@@ -34,7 +34,7 @@ export default async function PlazaPage() {
         <div className={styles.player}>
           <div>
             <strong>{user.nickname}</strong>
-            <span>{balance.toLocaleString("ko-KR")} 포인트</span>
+            <Link href="/shop/history">{balance.toLocaleString("ko-KR")} 포인트</Link>
           </div>
           <SignOutButton />
         </div>

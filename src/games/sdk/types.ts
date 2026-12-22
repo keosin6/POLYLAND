@@ -6,6 +6,16 @@
  */
 export type Verification = "server" | "replay" | "bounded";
 
+/** 하나의 보상 단계. bound는 이 점수를 포함한다. null이면 기록만 남기면 받는다. */
+export type RewardTier = readonly [bound: number | null, points: number];
+
+export interface GameReward {
+  /** 이 게임으로 하루에 받을 수 있는 포인트. 한국 시간 0시에 초기화된다. */
+  dailyCap: number;
+  /** 난이도 id → 보상 단계. 많이 주는 단계부터 적는다. */
+  tiers: Readonly<Record<string, readonly RewardTier[]>>;
+}
+
 export interface GameManifest {
   id: string;
   title: string;
@@ -17,6 +27,8 @@ export interface GameManifest {
   scoreLabel: string;
   /** true면 점수 대신 서버가 잰 시간(첫 입력부터 끝까지, 밀리초)을 기록한다. server 방식에서만 쓴다. */
   timed?: boolean;
+  /** live 게임은 반드시 정한다. bounded 방식은 위조를 다 막을 수 없으므로 상한을 낮게 둔다. */
+  reward?: GameReward;
   /** 난이도 목록. 없으면 "default" 하나. 기록은 난이도마다 따로 남는다. */
   modes?: readonly { id: string; title: string }[];
   /** live로 바꾸려면 cores.ts와 views.ts에 등록되어 있어야 한다(테스트가 확인). */

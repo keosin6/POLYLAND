@@ -7,6 +7,7 @@ import type { Db } from "@/db";
 import * as schema from "@/db/schema";
 import { applyPoints } from "@/modules/points/ledger";
 import { finishRun, startRun } from "@/modules/runs/runs";
+import { purchaseItem } from "@/modules/shop/shop";
 import { createUser } from "./helpers";
 
 // PGlite는 연결이 하나라 경쟁 상황을 만들 수 없다. 실제 PostgreSQL 주소가 있을 때만 실행한다.
@@ -42,7 +43,20 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     const later = new Date(Date.now() + 60_000);
     const results = await Promise.all(Array.from({ length: 8 }, () => finishRun(db, userId, active[0]!.id, log, later)));
     expect(results.every((r) => r.status === "verified" && r.score === 200)).toBe(true);
+    const [account] = await db.select().from(schema.pointAccounts).where(eq(schema.pointAccounts.userId, userId));
+    expect(account!.balance).toBe(6);
     expect(await db.select().from(schema.gameBests).where(eq(schema.gameBests.userId, userId))).toHaveLength(1);
+  });
+
+  it("두 개 남은 한정 아이템을 여섯 명이 두 번씩 눌러도 두 명만 한 번씩 산다", async () => {
+    const itemId = `hat.race-${Date.now()}`;
+    await db.insert(schema.items).values({ id: itemId, slot: "hat", name: "경쟁", price: 10, stockLimit: 2 });
+    const buyers = await Promise.all(Array.from({ length: 6 }, async () => (await createUser(db)).id));
+    await Promise.all(buyers.map((userId) => applyPoints(db, { userId, amount: 100, reason: "admin_adjust", idempotencyKey: `admin:${userId}` })));
+    const results = await Promise.all([...buyers, ...buyers].map((userId) => purchaseItem(db, userId, itemId, 10)));
+    expect(results.filter((r) => r.ok)).toHaveLength(2);
+    expect(await db.select().from(schema.purchases).where(eq(schema.purchases.itemId, itemId))).toHaveLength(2);
+    expect(await db.select().from(schema.userItems).where(eq(schema.userItems.itemId, itemId))).toHaveLength(2);
   });
 
   it("잔액 100으로 30짜리 차감을 동시에 10번 하면 3번만 성공한다", async () => {

@@ -21,7 +21,7 @@ users ─┬─ sessions, accounts            로그인
 | `sessions`, `accounts`, `verifications` | Better Auth 기본 구조 | 회원 삭제 시 함께 삭제 |
 | `audit_logs` | 운영자 조치 기록 | 추가만 가능 |
 | `games` | 게임 목록 사본. `enabled`로 긴급 중단 | 원본은 `catalog.ts`, `db:seed`로 동기화 |
-| `game_runs` | 게임 한 판. 시드, 상태, 점수, 입력 기록 | 게임마다 진행 중인 판은 하나, 끝난 판은 수정 불가 |
+| `game_runs` | 게임 한 판. 시드, 상태, 점수, 지급한 보상, 입력 기록 | 게임마다 진행 중인 판은 하나, 끝난 판은 수정 불가 |
 | `game_bests` | 개인 최고 기록 | 근거가 된 판을 참조. 언제든 다시 계산 가능 |
 | `point_accounts` | 현재 잔액 | 0 미만 불가 |
 | `point_transactions` | 포인트 원장 | 추가만 가능, 멱등 키 유일 |
@@ -65,7 +65,7 @@ users ─┬─ sessions, accounts            로그인
 
 잘못 지급한 포인트는 지우지 않고 반대 거래를 추가한다.
 
-## 구매 처리 순서 (3단계)
+## 구매 처리 순서
 
 한 트랜잭션에서 다음을 차례로 한다. 어느 하나라도 실패하면 모두 취소된다.
 
@@ -73,6 +73,12 @@ users ─┬─ sessions, accounts            로그인
 2. `applyPoints`로 가격만큼 차감한다.
 3. `user_items`에 추가한다. 이미 있으면 실패한다.
 4. `purchases`에 남기고 `stock_sold`를 올린다.
+
+화면에서 본 가격과 지금 가격이 다르면 사지 않는다. 구현은 `src/modules/shop/shop.ts`에 있다.
+
+아이템의 이름, 등급, 가격은 `src/modules/avatar/catalog.ts`가 원본이고 `pnpm db:seed`가 DB에 맞춘다. 판매 기간과 한정 수량은 처음 넣을 때만 쓰고, 그 뒤로는 DB의 값을 지킨다.
+
+`pnpm points:check`는 원장 합계와 잔액, 거래별 잔액, 게임 보상, 구매, 판매 수량을 서로 비교한다.
 
 여러 행을 잠글 때는 항상 아이템, 포인트 계정 순서로 잠가 교착을 피한다.
 

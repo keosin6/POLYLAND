@@ -1,0 +1,30 @@
+import { and, desc, eq, lt, sql } from "drizzle-orm";
+import type { Db } from "@/db";
+import { gameRuns, items, pointTransactions, purchases } from "@/db/schema";
+
+export interface PointEntry {
+  id: number;
+  amount: number;
+  balanceAfter: number;
+  reason: (typeof pointTransactions.$inferSelect)["reason"];
+  createdAt: Date;
+  gameId: string | null;
+  itemName: string | null;
+}
+
+/** 최근 거래부터. before에 마지막 id를 넘기면 그 앞의 거래를 돌려준다. */
+export function getPointHistory(db: Db, userId: string, limit: number, before?: number): Promise<PointEntry[]> {
+  return db
+    .select({
+      id: pointTransactions.id, amount: pointTransactions.amount, balanceAfter: pointTransactions.balanceAfter,
+      reason: pointTransactions.reason, createdAt: pointTransactions.createdAt, gameId: gameRuns.gameId, itemName: items.name,
+    })
+    .from(pointTransactions)
+    .leftJoin(purchases, eq(purchases.transactionId, pointTransactions.id))
+    .leftJoin(items, eq(items.id, purchases.itemId))
+    // 멱등 키 규칙이 run:<판 id>이다. 조건을 case로 묶어 다른 키를 uuid로 바꾸지 않게 한다.
+    .leftJoin(gameRuns, sql`${gameRuns.id} = case when ${pointTransactions.reason} = 'game_reward' and ${pointTransactions.idempotencyKey} ~ '^run:[0-9a-f-]{36}$' then substr(${pointTransactions.idempotencyKey}, 5)::uuid end`)
+    .where(and(eq(pointTransactions.userId, userId), before === undefined ? undefined : lt(pointTransactions.id, before)))
+    .orderBy(desc(pointTransactions.id))
+    .limit(limit);
+}
