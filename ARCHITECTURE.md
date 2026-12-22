@@ -42,7 +42,7 @@ ESLint는 9 버전을 쓴다. Next.js 설정에 포함된 React 플러그인이 
 
 모듈끼리는 상대의 테이블을 직접 고치지 않고 함수를 부른다. 예를 들어 상점은 `applyPoints(tx, …)`에 자기 트랜잭션을 넘겨 "차감과 아이템 지급"을 한 번에 성공시키거나 한 번에 취소한다.
 
-지금 있는 모듈: `auth`, `profile`, `points`, `avatar`, `runs`(판, 기록, 보상), `shop`. 앞으로 생길 모듈: `missions`, `achievements`, `ranking`.
+지금 있는 모듈: `auth`, `profile`, `points`, `avatar`, `runs`(판, 기록, 보상, 취소), `shop`, `missions`, `ranking`. 앞으로 생길 모듈: `achievements`.
 
 ## 4. 게임 추가하기
 
@@ -72,10 +72,10 @@ ESLint는 9 버전을 쓴다. Next.js 설정에 포함된 React 플러그인이 
 진행   server 방식만 입력마다 서버에서 처리
 제출   행 잠금 → 만료와 소요 시간 확인 → 점수 계산 → verified 또는 rejected
 기록   같은 트랜잭션에서 최고 기록 갱신
-보상   같은 트랜잭션에서 applyPoints("run:<판 id>"). 미션과 업적은 4, 5단계에서 여기에 붙인다
+보상   같은 트랜잭션에서 applyPoints("run:<판 id>"). 이어서 awardMissions가 방금 채운 미션을 지급한다. 업적은 5단계에서 여기에 붙인다
 ```
 
-보상 단계와 하루 상한은 `src/games/catalog.ts`의 `reward`에 게임마다 적는다. 상한은 한국 시간 0시에 초기화되며, 실제 지급한 값은 `game_runs.reward`에 남는다. 같은 게임의 판은 한 번에 하나만 진행되므로 동시에 끝내서 상한을 넘을 수 없다.
+보상 단계와 하루 상한은 `src/games/catalog.ts`의 `reward`에 게임마다 적는다. 상한은 한국 시간 0시에 초기화되며, 실제 지급한 값은 `game_runs.reward`에 남는다. 미션은 `src/modules/missions/catalog.ts`에 적는다. 종합 랭킹에서 난이도를 얼마나 쳐줄지는 `modes`의 `weight`로 정한다. 같은 게임의 판은 한 번에 하나만 진행되므로 동시에 끝내서 상한을 넘을 수 없다.
 
 | 요청 | 하는 일 |
 | --- | --- |

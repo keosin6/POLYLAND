@@ -16,6 +16,13 @@ export interface GameReward {
   tiers: Readonly<Record<string, readonly RewardTier[]>>;
 }
 
+export interface GameMode {
+  id: string;
+  title: string;
+  /** 종합 랭킹에서 이 난이도의 순위 점수를 얼마나 쳐줄지. 없으면 1. */
+  weight?: number;
+}
+
 export interface GameManifest {
   id: string;
   title: string;
@@ -30,7 +37,7 @@ export interface GameManifest {
   /** live 게임은 반드시 정한다. bounded 방식은 위조를 다 막을 수 없으므로 상한을 낮게 둔다. */
   reward?: GameReward;
   /** 난이도 목록. 없으면 "default" 하나. 기록은 난이도마다 따로 남는다. */
-  modes?: readonly { id: string; title: string }[];
+  modes?: readonly GameMode[];
   /** live로 바꾸려면 cores.ts와 views.ts에 등록되어 있어야 한다(테스트가 확인). */
   status: "planned" | "live";
 }

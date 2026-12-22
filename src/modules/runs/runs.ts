@@ -7,7 +7,8 @@ import { GAME_CORES } from "@/games/cores";
 import { verifyReplay } from "@/games/sdk/replay";
 import type { ReplayLog } from "@/games/sdk/types";
 import { startOfKstDay } from "@/lib/time";
-import { applyPoints } from "@/modules/points/ledger";
+import { awardMissions } from "@/modules/missions/missions";
+import { applyPoints, lockAccount } from "@/modules/points/ledger";
 
 const HOUR = 3_600_000;
 const LIFETIME = 6 * HOUR;
@@ -26,7 +27,7 @@ export class RunError extends Error {
 }
 
 export type RunResult =
-  | { status: "verified"; score: number; isBest: boolean; previousBest: number | null; reward: number; capped: boolean }
+  | { status: "verified"; score: number; isBest: boolean; previousBest: number | null; reward: number; capped: boolean; missions: { title: string; reward: number }[] }
   | { status: "failed" }
   | { status: "rejected" };
 
@@ -91,6 +92,8 @@ export async function getRewardToday(db: Db, userId: string, gameId: string, now
  * 동시에 끝낸 판이 하루 상한을 함께 넘는 일은 없다.
  */
 async function record(tx: Db, run: Run, score: number, evidence: unknown, now: Date): Promise<RunResult> {
+  // 서로 다른 게임을 동시에 끝내도 미션을 빠뜨리거나 두 번 주지 않도록 먼저 계정을 잠근다.
+  await lockAccount(tx, run.userId);
   const game = findGame(run.gameId)!;
   const earned = rewardFor(game, run.mode, score);
   const reward = earned && Math.min(earned, Math.max(0, game.reward!.dailyCap - (await getRewardToday(tx, run.userId, run.gameId, now))));
@@ -104,7 +107,7 @@ async function record(tx: Db, run: Run, score: number, evidence: unknown, now: D
     .onConflictDoUpdate({ target: [gameBests.userId, gameBests.gameId, gameBests.mode], set: { runId: run.id, score, achievedAt: now }, setWhere: better })
     .returning({ runId: gameBests.runId });
   if (reward) await applyPoints(tx, { userId: run.userId, amount: reward, reason: "game_reward", idempotencyKey: `run:${run.id}` });
-  return { status: "verified", score, isBest: updated.length > 0, previousBest: previous?.score ?? null, reward, capped: reward < earned };
+  return { status: "verified", score, isBest: updated.length > 0, previousBest: previous?.score ?? null, reward, capped: reward < earned, missions: await awardMissions(tx, run.userId, now) };
 }
 
 /** server 방식: 입력 하나를 적용한다. 판이 끝나면 결과까지 기록한다. */
@@ -147,7 +150,7 @@ export async function finishRun(db: Db, userId: string, runId: string, log: Repl
     if (run.status === "rejected") return { status: "rejected" };
     if (run.status === "verified") {
       const [best] = await tx.select({ id: gameBests.runId }).from(gameBests).where(eq(gameBests.runId, run.id));
-      return { status: "verified", score: run.score!, isBest: !!best, previousBest: null, reward: run.reward, capped: run.reward < rewardFor(game, run.mode, run.score!) };
+      return { status: "verified", score: run.score!, isBest: !!best, previousBest: null, reward: run.reward, capped: run.reward < rewardFor(game, run.mode, run.score!), missions: [] };
     }
     if (!active) return null;
 

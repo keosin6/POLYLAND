@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db";
-import { findGame, formatScore, modesOf } from "@/games/catalog";
+import { findGame, formatScore, modesOf, modeTitle } from "@/games/catalog";
 import { GameShell } from "@/games/GameShell";
 import type { GameManifest } from "@/games/sdk/types";
 import { formatKst } from "@/lib/time";
 import { requireUser } from "@/modules/auth/session";
+import { getBoards } from "@/modules/ranking/ranking";
 import { getBests, getRecentRuns, getRewardToday } from "@/modules/runs/runs";
+import { profileHref } from "@/ui/navigation";
 import { SectionPage } from "@/ui/SectionPage";
 import styles from "./game.module.css";
 
@@ -29,9 +31,9 @@ export default async function GamePage({ params }: Props) {
   const user = await requireUser();
   const game = findGame((await params).id);
   if (!game || game.status !== "live") notFound();
-  const [allBests, recent, rewardToday] = await Promise.all([getBests(getDb(), user.id), getRecentRuns(getDb(), user.id, 5, game.id), getRewardToday(getDb(), user.id, game.id)]);
+  const [allBests, recent, rewardToday, boards] = await Promise.all([getBests(getDb(), user.id), getRecentRuns(getDb(), user.id, 5, game.id), getRewardToday(getDb(), user.id, game.id), getBoards(getDb(), "week", { gameId: game.id })]);
   const modes = modesOf(game);
-  const modeTitle = (id: string) => (modes.length > 1 ? modes.find((m) => m.id === id)?.title : undefined);
+  const leaders = modes.map((m) => ({ mode: m, first: boards.find((b) => b.mode === m.id && b.rank === 1) })).filter((l) => l.first);
 
   return (
     <SectionPage href="/arcade" title={game.title} summary={game.tagline} icon={game.id}>
@@ -57,19 +59,29 @@ export default async function GamePage({ params }: Props) {
                 {recent.map((r) => (
                   <li key={r.id}>
                     <span>{formatScore(game, r.score)}</span>
-                    <small>{[modeTitle(r.mode), formatKst(r.endedAt)].filter(Boolean).join(", ")}</small>
+                    <small>{[modeTitle(game, r.mode), formatKst(r.endedAt)].filter(Boolean).join(", ")}</small>
                   </li>
                 ))}
               </ol>
             </>
           )}
+          <h2>이번 주 1위</h2>
+          <dl>
+            {leaders.map(({ mode, first }) => (
+              <div key={mode.id}>
+                <dt>{modeTitle(game, mode.id)} <Link href={profileHref(first!.nickname)}>{first!.nickname}</Link></dt>
+                <dd>{formatScore(game, first!.score)}</dd>
+              </div>
+            ))}
+            <div><dt><Link href={`/hall?game=${game.id}&period=week`}>{leaders.length ? "순위 모두 보기" : "아직 비어 있어요"}</Link></dt></div>
+          </dl>
           {game.reward && (
             <>
               <h2>포인트 보상</h2>
               <dl>
                 {modes.flatMap((m) => game.reward!.tiers[m.id]!.map(([bound, points]) => (
                   <div key={`${m.id}${points}`}>
-                    <dt>{[modeTitle(m.id), bound === null ? "기록을 남기면" : `${formatBound(game, bound)} ${game.scoreOrder === "desc" ? "이상" : "이내"}`].filter(Boolean).join(" ")}</dt>
+                    <dt>{[modeTitle(game, m.id), bound === null ? "기록을 남기면" : `${formatBound(game, bound)} ${game.scoreOrder === "desc" ? "이상" : "이내"}`].filter(Boolean).join(" ")}</dt>
                     <dd>{points}</dd>
                   </div>
                 )))}

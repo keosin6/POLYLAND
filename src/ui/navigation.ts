@@ -21,3 +21,5 @@ export const DESTINATIONS: readonly Destination[] = [
   { href: "/collection", title: "도감 서고", short: "도감", icon: "collection", summary: "모은 아이템과 업적을 보관하는 곳", door: [4.9, -6.1], signY: 3.5 },
   { href: "/shop", title: "상점", icon: "shop", summary: "포인트로 꾸미기 아이템을 사는 곳", door: [8.4, -1.1], signY: 3.55 },
 ];
+
+export const profileHref = (nickname: string) => `/u/${encodeURIComponent(nickname)}`;

@@ -1,19 +1,89 @@
 import type { Metadata } from "next";
-import { SectionPage, Upcoming } from "@/ui/SectionPage";
+import Link from "next/link";
+import { getDb } from "@/db";
+import { formatScore, GAME_CATALOG, modesOf } from "@/games/catalog";
+import { requireUser } from "@/modules/auth/session";
+import { getBoards, getLooks, overallRanking, type RankingPeriod } from "@/modules/ranking/ranking";
+import { AvatarPreview } from "@/ui/AvatarPreview";
+import { profileHref } from "@/ui/navigation";
+import { SectionPage } from "@/ui/SectionPage";
+import styles from "./hall.module.css";
 
 export const metadata: Metadata = { title: "명예의 전당" };
 
-export default function Page() {
+const PERIODS: readonly (readonly [RankingPeriod, string])[] = [["all", "전체"], ["month", "이번 달"], ["week", "이번 주"]];
+const LIMIT = 50;
+
+interface Row { userId: string; nickname: string; rank: number; value: string; detail: string }
+type Search = { game?: string | string[]; mode?: string | string[]; period?: string | string[] };
+
+export default async function HallPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const user = await requireUser();
+  const query = await searchParams;
+  const live = GAME_CATALOG.filter((g) => g.status === "live");
+  const game = live.find((g) => g.id === query.game);
+  const modes = game ? modesOf(game) : [];
+  const mode = modes.find((m) => m.id === query.mode) ?? modes[0];
+  const period = PERIODS.find(([id]) => id === query.period)?.[0] ?? "all";
+
+  const db = getDb();
+  const boards = await getBoards(db, period, { gameId: game?.id });
+  const rows: Row[] = game
+    ? boards.filter((e) => e.mode === mode!.id).map((e) => ({ userId: e.userId, nickname: e.nickname, rank: e.rank, value: formatScore(game, e.score), detail: new Date(e.achievedAt).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" }) }))
+    : overallRanking(boards).map((e) => ({ userId: e.userId, nickname: e.nickname, rank: e.rank, value: `${e.points}점`, detail: `${e.games}가지 게임` }));
+  const top = rows.slice(0, 3), rest = rows.slice(3, LIMIT);
+  const mine = rows.find((r) => r.userId === user.id);
+  const outside = mine && mine.rank > LIMIT ? mine : null;
+  const looks = await getLooks(db, [...top, ...rest, ...(outside ? [outside] : [])].map((r) => r.userId));
+
+  const href = (next: { game?: string; mode?: string; period?: string }) => {
+    const params = new URLSearchParams(Object.entries({ game: game?.id, mode: game?.modes ? mode?.id : undefined, period, ...next }).filter((e): e is [string, string] => !!e[1] && e[1] !== "all"));
+    return params.size ? `/hall?${params}` : "/hall";
+  };
+  const tabs = (label: string, items: readonly { id: string; title: string; to: string; on: boolean }[]) => (
+    <nav className={styles.tabs} aria-label={label}>
+      {items.map((t) => <Link key={t.id} href={t.to} aria-current={t.on ? "true" : undefined} scroll={false}>{t.title}</Link>)}
+    </nav>
+  );
+  const row = (r: Row) => (
+    <li key={r.userId} data-me={r.userId === user.id || undefined}>
+      <span className={styles.rank}>{r.rank}</span>
+      <span className={styles.head}><AvatarPreview items={looks[r.userId] ?? []} scale={2} /></span>
+      <Link href={profileHref(r.nickname)}>{r.nickname}</Link>
+      <strong>{r.value}</strong>
+      <small>{r.detail}</small>
+    </li>
+  );
+
   return (
     <SectionPage href="/hall">
-      <Upcoming
-        features={[
-          ["종합 랭킹", "여러 게임의 순위를 합친 점수로 겨루기"],
-          ["게임별 랭킹", "전체, 이번 주, 이번 달 순위 보기"],
-          ["업적 랭킹", "업적 달성 순위 보기"],
-          ["프로필", "순위에 오른 사람의 캐릭터와 최고 기록 보기"],
-        ]}
-      />
+      <div className={styles.filters}>
+        {tabs("랭킹 종류", [{ id: "overall", title: "종합", to: href({ game: undefined, mode: undefined }), on: !game }, ...live.map((g) => ({ id: g.id, title: g.title, to: href({ game: g.id, mode: undefined }), on: g === game }))])}
+        {game?.modes && tabs("난이도", modes.map((m) => ({ id: m.id, title: m.title, to: href({ mode: m.id }), on: m === mode })))}
+        {tabs("기간", PERIODS.map(([id, title]) => ({ id, title, to: href({ period: id }), on: id === period })))}
+      </div>
+      {rows.length ? (
+        <div className={styles.board}>
+          <ol className={styles.podium} aria-label="1위부터 3위">
+            {top.map((r) => (
+              <li key={r.userId} data-rank={r.rank}>
+                <AvatarPreview items={looks[r.userId] ?? []} scale={r.rank === 1 ? 4 : 3} animated />
+                <div>
+                  <b>{r.rank}</b>
+                  <Link href={profileHref(r.nickname)}>{r.nickname}</Link>
+                  <strong>{r.value}</strong>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {(rest.length > 0 || outside) && <ol className={styles.list} aria-label="4위부터">{rest.map(row)}{outside && row(outside)}</ol>}
+          <p className={styles.mine}>{mine ? `나는 ${rows.length}명 가운데 ${mine.rank}위예요.` : "아직 이 순위에 내 기록이 없어요."}</p>
+        </div>
+      ) : (
+        <p className={styles.empty}>{period === "all" ? "아직 기록이 없어요." : `${PERIODS.find(([id]) => id === period)![1]}에는 아직 기록이 없어요.`} <Link href={game ? `/arcade/${game.id}` : "/arcade"}>첫 기록 남기러 가기</Link></p>
+      )}
+      {!game && <p className={styles.rule}>게임마다 순위에 따라 점수를 받아요. 1위 100점, 2위 90점, 3위 82점, 4위 75점, 5위 70점이고, 그 아래로는 2점씩 줄어 최소 10점이에요. 지뢰찾기는 가장 점수가 높은 난이도 하나만 더하고, 초급은 60%, 중급은 80%로 계산해요.</p>}
+      {period !== "all" && <p className={styles.rule}>{period === "week" ? "주간 랭킹은 월요일 0시에 새로 시작해요." : "월간 랭킹은 매달 1일 0시에 새로 시작해요."}</p>}
     </SectionPage>
   );
 }

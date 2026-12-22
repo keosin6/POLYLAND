@@ -5,22 +5,21 @@ import { DESTINATIONS } from "./navigation";
 import { isIconName, PixelIcon } from "./PixelIcon";
 import styles from "./section.module.css";
 
-/** 광장 밖 화면의 공통 틀. 조직원만 볼 수 있다. */
+/** 광장 밖 화면의 공통 틀. 조직원만 볼 수 있다. href는 아래 메뉴에서 켜 둘 항목이다. */
 export async function SectionPage({ href, children, ...own }: { href: string; children: ReactNode; title?: string; summary?: string; icon?: string }) {
   await requireUser();
-  const section = { ...DESTINATIONS.find((d) => d.href === href)! };
-  if (own.title) section.title = own.title;
-  if (own.summary) section.summary = own.summary;
-  if (own.icon && isIconName(own.icon)) section.icon = own.icon;
+  const home = DESTINATIONS.find((d) => d.href === href);
+  const title = own.title ?? home?.title, summary = own.summary ?? home?.summary;
+  const icon = own.icon && isIconName(own.icon) ? own.icon : (home?.icon ?? "plaza");
   return (
     <div className={styles.page}>
       <header className={styles.masthead}>
         <div className={styles.eaves} aria-hidden="true" />
         <div className={styles.title}>
-          <PixelIcon name={section.icon} size={48} />
+          <PixelIcon name={icon} size={48} />
           <div>
-            <h1>{section.title}</h1>
-            <p>{section.summary}</p>
+            <h1>{title}</h1>
+            <p>{summary}</p>
           </div>
         </div>
       </header>

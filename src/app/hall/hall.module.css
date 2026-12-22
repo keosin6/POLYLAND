@@ -1,0 +1,42 @@
+.filters { display: grid; gap: 8px; margin-bottom: 28px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs a { padding: 11px 14px; font: 15px/1 var(--font-pixel-15); text-decoration: none; color: var(--mist); background: var(--ink-raised); clip-path: var(--pixel-corner); }
+.tabs a:hover { color: var(--parchment); }
+.tabs a[aria-current] { color: var(--parchment); background: #4a578a; }
+.tabs a:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
+.board { max-width: 760px; }
+/* 전당 앞 계단. 1위를 가운데에 세운다. */
+.podium { list-style: none; margin: 0; padding: 26px 24px 0; display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; background: linear-gradient(#4d4c7c, #705070 55%, #a8745f); clip-path: var(--pixel-corner); }
+.podium li { grid-row: 1; display: grid; justify-items: center; min-width: 0; }
+.podium li[data-rank="1"] { grid-column: 2; }
+.podium li[data-rank="2"] { grid-column: 1; }
+.podium li[data-rank="3"] { grid-column: 3; }
+.podium canvas { position: relative; margin-bottom: -6px; }
+.podium div { width: 100%; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 14px 8px 16px; background: #b7a694; color: #2b2330; box-shadow: inset 0 6px 0 #d8c8b2, inset 0 -6px 0 #92816f; }
+.podium li[data-rank="1"] div { min-height: 148px; }
+.podium li[data-rank="2"] div { min-height: 118px; background: #aa9988; }
+.podium li[data-rank="3"] div { min-height: 100px; background: #a08f7f; }
+.podium b { font: 700 24px/1 var(--font-pixel); color: #8a3a2c; }
+.podium a { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: inherit; }
+.podium strong { font: 15px/1.3 var(--font-pixel-15); }
+.list { list-style: none; margin: 14px 0 0; padding: 0; }
+.list li { display: grid; grid-template-columns: 40px 64px minmax(0, 1fr) auto 84px; align-items: center; gap: 12px; padding: 6px 12px 6px 4px; border-top: 1px solid #343d60; }
+.list li[data-me] { background: #2f3a60; }
+.rank { text-align: right; font: 15px/1 var(--font-pixel-15); color: var(--mist); }
+.head { width: 64px; height: 48px; overflow: hidden; }
+.list a { overflow: hidden; text-overflow: ellipsis; }
+.list strong { font: 15px/1 var(--font-pixel-15); color: var(--lamp); }
+.list small { text-align: right; font-size: 13px; color: var(--mist); }
+.mine { margin-top: 18px; }
+.empty { padding: 20px 0; }
+.rule { margin-top: 14px; max-width: 64ch; font-size: 14px; color: var(--mist); }
+@media (max-width: 560px) {
+  .podium { padding: 20px 8px 0; }
+  .podium canvas { width: 88px; height: auto; }
+  .podium li[data-rank="1"] canvas { width: 104px; }
+  .podium div { padding-inline: 4px; }
+  .podium a { font-size: 14px; }
+  .list li { grid-template-columns: 26px 52px minmax(0, 1fr) auto; gap: 8px; }
+  .head { width: 52px; }
+  .list small { display: none; }
+}

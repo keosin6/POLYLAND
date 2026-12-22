@@ -8,6 +8,8 @@ import * as schema from "@/db/schema";
 import { applyPoints } from "@/modules/points/ledger";
 import { finishRun, startRun } from "@/modules/runs/runs";
 import { purchaseItem } from "@/modules/shop/shop";
+import { core2048, slide } from "@/games/2048/core";
+import { MISSIONS } from "@/modules/missions/catalog";
 import { createUser } from "./helpers";
 
 // PGlite는 연결이 하나라 경쟁 상황을 만들 수 없다. 실제 PostgreSQL 주소가 있을 때만 실행한다.
@@ -46,6 +48,29 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     const [account] = await db.select().from(schema.pointAccounts).where(eq(schema.pointAccounts.userId, userId));
     expect(account!.balance).toBe(6);
     expect(await db.select().from(schema.gameBests).where(eq(schema.gameBests.userId, userId))).toHaveLength(1);
+  });
+
+  it("서로 다른 게임을 동시에 끝내도 미션 보상은 빠지지 않고 한 번만 지급된다", async () => {
+    await db.insert(schema.games).values([{ id: "reaction", title: "반응속도 테스트", scoreOrder: "asc" }, { id: "2048", title: "2048", scoreOrder: "desc" }]).onConflictDoNothing();
+    await db.insert(schema.missions).values([...MISSIONS]).onConflictDoNothing();
+    for (let round = 0; round < 5; round++) {
+      const { id: userId } = await createUser(db);
+      const [a, b] = [await startRun(db, userId, "reaction", "default"), await startRun(db, userId, "2048", "default")];
+      let state = core2048.init(b.seed!, "default");
+      const events: { tick: number; input: unknown }[] = [];
+      while (!core2048.result(state).over) {
+        const input = (["left", "down", "right", "up"] as const).find((d) => slide(state.board, d).moved)!;
+        state = core2048.apply(state, input);
+        events.push({ tick: 0, input });
+      }
+      const later = new Date(Date.now() + 600_000);
+      const results = await Promise.all([
+        finishRun(db, userId, a.runId, { events: Array.from({ length: 5 }, () => ({ tick: 0, input: 200 })), endTick: 0 }, later),
+        finishRun(db, userId, b.runId, { events, endTick: 0 }, later),
+      ]);
+      const expected = state.score >= 500 ? ["두 가지 게임에서 기록 남기기"] : [];
+      expect(results.flatMap((r) => (r.status === "verified" ? r.missions.map((m) => m.title) : ["거부됨"]))).toEqual(expected);
+    }
   });
 
   it("두 개 남은 한정 아이템을 여섯 명이 두 번씩 눌러도 두 명만 한 번씩 산다", async () => {

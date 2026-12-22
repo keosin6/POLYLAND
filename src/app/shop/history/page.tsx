@@ -17,6 +17,7 @@ const REASONS: Record<PointEntry["reason"], string> = {
 };
 
 const titleOf = (entry: PointEntry) => {
+  if (entry.missionTitle) return `미션: ${entry.missionTitle}`;
   const subject = entry.itemName ?? (entry.gameId && findGame(entry.gameId)?.title);
   return subject ? `${subject} ${entry.reason === "purchase" ? "구매" : "보상"}` : REASONS[entry.reason];
 };
