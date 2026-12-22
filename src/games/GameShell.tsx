@@ -136,6 +136,7 @@ function Outcome({ gameId, result }: { gameId: string; result: RunResult }) {
         <span className={styles.reward}>{result.reward > 0 && `${result.reward}포인트를 받았어요. `}{result.capped && "이 게임의 오늘 보상을 모두 받았어요. 내일 0시에 다시 모을 수 있어요."}</span>
       )}
       {result.missions.map((m) => <span key={m.title} className={styles.reward}>미션 완료: {m.title}. {m.reward}포인트를 받았어요.</span>)}
+      {result.achievements.map((a) => <span key={a.title} className={styles.reward}>업적 달성: {a.title}.{a.points > 0 && ` ${a.points}포인트를 받았어요.`}{a.itemName && ` 새로 얻음: ${a.itemName}.`}</span>)}
     </div>
   );
 }

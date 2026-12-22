@@ -49,7 +49,7 @@ describe("다시 계산하는 게임", () => {
     const user = await newUser();
     const run = await startRun(db, user, "2048", "default", T0);
     const { log, score } = play2048(run.seed!, 60);
-    expect(await finishRun(db, user, run.runId, log, at(60_000))).toEqual({ status: "verified", score, isBest: true, previousBest: null, reward: rewardFor(findGame("2048")!, "default", score), capped: false, missions: [] });
+    expect(await finishRun(db, user, run.runId, log, at(60_000))).toEqual({ status: "verified", score, isBest: true, previousBest: null, reward: rewardFor(findGame("2048")!, "default", score), capped: false, missions: [], achievements: [] });
     expect(await finishRun(db, user, run.runId, { events: [], endTick: 0 }, at(61_000))).toMatchObject({ status: "verified", score });
     expect(await getRecentRuns(db, user, 5)).toHaveLength(1);
   });

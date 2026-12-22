@@ -1,0 +1,36 @@
+.tabs { display: flex; gap: 4px; margin-bottom: 28px; }
+.tabs a { padding: 11px 14px; font: 15px/1 var(--font-pixel-15); text-decoration: none; color: var(--mist); background: var(--ink-raised); clip-path: var(--pixel-corner); }
+.tabs a:hover { color: var(--parchment); }
+.tabs a[aria-current] { color: var(--parchment); background: #4a578a; }
+.tabs a:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
+.meter { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: baseline; max-width: 520px; }
+.meter strong { font: 700 36px/1 var(--font-pixel); color: var(--lamp); }
+.meter progress { grid-column: 1 / -1; }
+.meter progress, .progress progress { appearance: none; width: 100%; height: 12px; border: 0; background: #0f1323; }
+.meter progress::-webkit-progress-bar, .progress progress::-webkit-progress-bar { background: #0f1323; }
+.meter progress::-webkit-progress-value, .progress progress::-webkit-progress-value { background: var(--lamp); }
+.meter progress::-moz-progress-bar, .progress progress::-moz-progress-bar { background: var(--lamp); }
+.note { margin-top: 18px; max-width: 64ch; color: #d9d8e6; }
+.heading { margin: 38px 0 14px; font: 700 24px/1.35 var(--font-pixel); }
+.heading small { margin-left: 8px; font: 15px/1 var(--font-pixel-15); color: var(--mist); }
+.items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
+.items li { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 14px 8px 12px; text-align: center; font-size: 14px; background: var(--ink-raised); clip-path: var(--pixel-corner); }
+.items canvas { height: 80px; width: auto; max-width: 100%; object-fit: contain; image-rendering: pixelated; margin-bottom: 4px; }
+.items strong { font-weight: 600; }
+.items small, .items span { font-size: 13px; color: var(--mist); }
+/* 아직 없는 아이템은 빈 자리처럼 가라앉힌다. */
+.items li[data-owned="false"] { background: #1c2340; }
+.items li[data-owned="false"] canvas { filter: grayscale(1) brightness(0.8) opacity(0.75); }
+.items li[data-owned="false"] strong { color: #c3c4d6; }
+.achievements { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+.achievements li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 16px; align-content: start; padding: 16px 0; border-top: 1px solid #343d60; }
+.achievements strong { font-weight: 600; }
+.achievements b { font: 15px/1.5 var(--font-pixel-15); color: var(--mist); }
+.achievements li[data-done="true"] strong, .achievements li[data-done="true"] b { color: var(--lamp); }
+.achievements span { grid-column: 1 / -1; font-size: 14px; color: var(--mist); }
+.achievements .reward { color: #e0b3dc; }
+.achievements .progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; margin-top: 4px; }
+@media (max-width: 720px) {
+  .items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .achievements { grid-template-columns: 1fr; }
+}

@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, gt, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { items, purchases, userItems } from "@/db/schema";
-import { applyPoints, InsufficientPointsError } from "@/modules/points/ledger";
+import { awardAchievements, type AchievementAward } from "@/modules/achievements/achievements";
+import { applyPoints, getBalance, InsufficientPointsError } from "@/modules/points/ledger";
 
-export type PurchaseResult = { ok: true; balance: number } | { ok: false; message: string };
+export type PurchaseResult = { ok: true; balance: number; achievements: AchievementAward[] } | { ok: false; message: string };
 
 export interface ShopItem {
   id: string;
@@ -49,7 +50,8 @@ export async function purchaseItem(db: Db, userId: string, itemId: string, shown
       await tx.insert(userItems).values({ userId, itemId, source: "purchase" });
       await tx.insert(purchases).values({ id, userId, itemId, price: item.price, transactionId: transaction.id });
       await tx.update(items).set({ stockSold: sql`${items.stockSold} + 1` }).where(eq(items.id, itemId));
-      return { ok: true, balance: transaction.balanceAfter };
+      const achievements = await awardAchievements(tx, userId, now);
+      return { ok: true, balance: await getBalance(tx, userId), achievements };
     });
   } catch (error) {
     if (error instanceof Refusal) return { ok: false, message: error.message };

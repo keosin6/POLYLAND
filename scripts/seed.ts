@@ -1,9 +1,10 @@
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { games, items, missions } from "@/db/schema";
+import { achievements, games, items, missions } from "@/db/schema";
 import { GAME_CATALOG } from "@/games/catalog";
 import { serverEnv } from "@/lib/env";
+import { ACHIEVEMENTS } from "@/modules/achievements/catalog";
 import { MISSIONS } from "@/modules/missions/catalog";
 import { ITEMS } from "@/modules/avatar/catalog";
 
@@ -18,7 +19,7 @@ try {
     .onConflictDoUpdate({ target: games.id, set: { title: sql`excluded.title`, scoreOrder: sql`excluded.score_order` } });
   await db
     .insert(items)
-    .values(ITEMS.map(({ id, slot, name, rarity, price, stockLimit }) => ({ id, slot, name, rarity, price, stockLimit })))
+    .values(ITEMS.map(({ id, slot, name, rarity, price, stockLimit, saleEndsAt }) => ({ id, slot, name, rarity, price, stockLimit, saleEndsAt })))
     .onConflictDoUpdate({ target: items.id, set: { name: sql`excluded.name`, rarity: sql`excluded.rarity`, price: sql`excluded.price` } });
   console.log(`아이템 ${ITEMS.length}종을 동기화했습니다.`);
   await db
@@ -28,6 +29,17 @@ try {
       target: missions.id,
       set: { period: sql`excluded.period`, title: sql`excluded.title`, metric: sql`excluded.metric`, filter: sql`excluded.filter`, target: sql`excluded.target`, rewardPoints: sql`excluded.reward_points` },
     });
+  await db
+    .insert(achievements)
+    .values([...ACHIEVEMENTS])
+    .onConflictDoUpdate({
+      target: achievements.id,
+      set: {
+        gameId: sql`excluded.game_id`, title: sql`excluded.title`, description: sql`excluded.description`, metric: sql`excluded.metric`, filter: sql`excluded.filter`,
+        target: sql`excluded.target`, rewardPoints: sql`excluded.reward_points`, rewardItemId: sql`excluded.reward_item_id`, hidden: sql`excluded.hidden`,
+      },
+    });
+  console.log(`업적 ${ACHIEVEMENTS.length}종을 동기화했습니다.`);
   console.log(`미션 ${MISSIONS.length}종을 동기화했습니다.`);
   console.log(`게임 ${rows.length}종을 동기화했습니다.`);
 } finally {

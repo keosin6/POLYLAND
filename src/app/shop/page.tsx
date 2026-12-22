@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/session";
-import { DRESS_SLOTS, findItem } from "@/modules/avatar/catalog";
+import { DRAWN_SLOTS, findItem } from "@/modules/avatar/catalog";
 import { getBalance } from "@/modules/points/ledger";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { getShopItems } from "@/modules/shop/shop";
@@ -16,7 +16,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const [items, equipped, balance, { slot }] = await Promise.all([getShopItems(db, user.id), getEquippedItems(db, user.id), getBalance(db, user.id), searchParams]);
   return (
     <SectionPage href="/shop">
-      <Shop items={items.filter((i) => findItem(i.id))} equipped={equipped} balance={balance} initialSlot={DRESS_SLOTS.find(([id]) => id === slot)?.[0] ?? "all"} />
+      <Shop items={items.filter((i) => findItem(i.id))} equipped={equipped} balance={balance} initialSlot={DRAWN_SLOTS.find(([id]) => id === slot)?.[0] ?? "all"} />
     </SectionPage>
   );
 }

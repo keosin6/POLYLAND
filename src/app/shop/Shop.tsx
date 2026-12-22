@@ -20,10 +20,10 @@ export function Shop({ items, equipped, balance, initialSlot }: { items: readonl
   const selected = items.find((i) => i.id === selectedId);
   const shown = items.filter((i) => slot === "all" || findItem(i.id)!.slot === slot);
 
-  const act = (work: () => Promise<{ ok: true } | { ok: false; message: string }>, success: string) => startTransition(async () => {
+  const act = (work: () => Promise<{ ok: true; achievements?: readonly { title: string }[] } | { ok: false; message: string }>, success: string) => startTransition(async () => {
     try {
       const result = await work();
-      setMessage(result.ok ? { error: false, text: success } : { error: true, text: result.message });
+      setMessage(result.ok ? { error: false, text: [success, ...(result.achievements ?? []).map((a) => `업적 달성: ${a.title}.`)].join(" ") } : { error: true, text: result.message });
     } catch {
       setMessage({ error: true, text: "서버에 연결하지 못했어요. 새로 고쳐서 샀는지 먼저 확인해 주세요." });
     }
@@ -66,12 +66,16 @@ export function Shop({ items, equipped, balance, initialSlot }: { items: readonl
   );
 }
 
-const noteOf = (item: ShopItem) => (item.owned ? "보유 중" : item.left === 0 ? "품절" : `${points(item.price)}${item.left === null ? "" : `, ${item.left}개 남음`}`);
+const noteOf = (item: ShopItem) => (item.owned ? "보유 중" : item.left === 0 ? "품절" : `${points(item.price)}${item.left === null ? "" : `, ${item.left}개 남음`}${item.saleEndsAt ? `, ${lastDay(item.saleEndsAt)}까지` : ""}`);
+
+/** 판매가 끝나는 시각 직전의 날짜. 0시에 끝나면 그 전날까지 파는 셈이다. */
+const lastDay = (end: Date) => new Date(end.getTime() - 1).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" });
 
 function describe(item: ShopItem | undefined, balance: number): string {
   if (!item) return "아이템을 고르면 내 캐릭터에 걸쳐 볼 수 있어요.";
   if (item.owned) return "이미 가지고 있어요.";
   if (item.left === 0) return "준비한 수량이 모두 팔렸어요.";
   if (balance < item.price) return `${points(item.price)}예요. ${points(item.price - balance)}가 더 필요해요. 게임을 하면 모을 수 있어요.`;
+  if (item.saleEndsAt) return `계절 한정 아이템이에요. ${lastDay(item.saleEndsAt)}까지 팔아요.`;
   return item.left === null ? "걸쳐 본 모습이에요." : `한정 아이템이에요. ${item.left}개 남았어요.`;
 }

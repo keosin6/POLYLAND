@@ -31,6 +31,7 @@ describe("아바타 레이어", () => {
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
     for (const item of ITEMS) {
       if (item.slot === "background") expect(BACKDROPS).toHaveProperty([item.id]);
+      else if (item.slot === "title") expect(item.price).toBeNull();
       else expect(item.part?.slot).toBe(item.slot);
     }
   });

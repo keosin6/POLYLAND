@@ -17,6 +17,7 @@ export function Wardrobe({ owned, equipped }: { owned: readonly string[]; equipp
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, startSaving] = useTransition();
   const slotTitle = DRESS_SLOTS.find(([id]) => id === slot)![1];
+  const kind = slot === "title" ? slotTitle : `${slotTitle} 아이템`;
   const choices = owned.filter((id) => findItem(id)?.slot === slot);
   const bare = worn.filter((id) => findItem(id)?.slot !== slot);
   const dirty = !sameLook(worn, saved);
@@ -47,15 +48,15 @@ export function Wardrobe({ owned, equipped }: { owned: readonly string[]; equipp
       <ul className={itemGrid}>
         {slot !== "face" && (
           <li>
-            <button type="button" className={tileClass} aria-pressed={bare.length === worn.length} onClick={() => change(bare)}>
-              <AvatarPreview items={bare} scale={2} scenery={slot === "background"} />
-              <strong>{slot === "background" ? "저녁 하늘" : "벗기"}</strong>
+            <button type="button" className={tileClass} data-text={slot === "title" || undefined} aria-pressed={bare.length === worn.length} onClick={() => change(bare)}>
+              {slot !== "title" && <AvatarPreview items={bare} scale={2} scenery={slot === "background"} />}
+              <strong>{slot === "background" ? "저녁 하늘" : slot === "title" ? "칭호 없이" : "벗기"}</strong>
             </button>
           </li>
         )}
         {choices.map((id) => <ItemTile key={id} id={id} worn={worn} selected={worn.includes(id)} onSelect={() => change(wearItem(worn, id))} />)}
       </ul>
-      <p>{choices.length ? `${slotTitle} 아이템 ${choices.length}개를 가지고 있어요.` : `아직 가진 ${slotTitle} 아이템이 없어요.`} <Link href={`/shop?slot=${slot}`}>상점에서 더 보기</Link></p>
+      <p>{choices.length ? `${kind} ${choices.length}개를 가지고 있어요.` : `아직 가진 ${kind}${slot === "title" ? "가" : "이"} 없어요.`} {slot === "title" ? <Link href="/collection?tab=achievements">업적에서 칭호 얻기</Link> : <Link href={`/shop?slot=${slot}`}>상점에서 더 보기</Link>}</p>
     </DressingRoom>
   );
 }

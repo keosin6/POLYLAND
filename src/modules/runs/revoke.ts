@@ -1,11 +1,12 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { auditLogs, gameBests, gameRuns, games } from "@/db/schema";
+import { withdrawAchievements } from "@/modules/achievements/achievements";
 import { applyPoints, lockAccount } from "@/modules/points/ledger";
 
 /**
  * 부정 기록을 취소한다. 최고 기록을 남은 판에서 다시 고르고, 그 판으로 준 포인트를 회수한다.
- * 이미 써 버린 포인트는 가진 만큼만 회수하고 모자란 양을 감사 기록에 남긴다. 미션 보상은 회수하지 않는다.
+ * 이미 써 버린 포인트는 가진 만큼만 회수하고 모자란 양을 감사 기록에 남긴다. 조건에 맞지 않게 된 업적과 그 아이템은 거두고, 미션과 업적으로 준 포인트는 회수하지 않는다.
  */
 export async function revokeRun(db: Db, runId: string, { actorId, reason }: { actorId: string | null; reason: string }) {
   return db.transaction(async (tx) => {
@@ -27,12 +28,13 @@ export async function revokeRun(db: Db, runId: string, { actorId, reason }: { ac
       if (next) await tx.insert(gameBests).values({ userId: run.userId, gameId: run.gameId, mode: run.mode, runId: next.id, score: next.score!, achievedAt: next.endedAt! });
     }
 
+    const lost = await withdrawAchievements(tx, run.userId);
     const collected = Math.min(run.reward, balance);
     const [log] = await tx
       .insert(auditLogs)
-      .values({ actorId, action: "run.revoke", targetType: "game_run", targetId: runId, detail: { reason, reward: run.reward, collected } })
+      .values({ actorId, action: "run.revoke", targetType: "game_run", targetId: runId, detail: { reason, reward: run.reward, collected, achievements: lost } })
       .returning({ id: auditLogs.id });
     if (collected) await applyPoints(tx, { userId: run.userId, amount: -collected, reason: "admin_adjust", idempotencyKey: `admin:${log!.id}` });
-    return { reward: run.reward, collected, wasBest: removed.length > 0 };
+    return { reward: run.reward, collected, wasBest: removed.length > 0, lostAchievements: lost };
   });
 }

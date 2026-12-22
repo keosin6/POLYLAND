@@ -119,7 +119,7 @@ describe("기록 취소", () => {
     await react(id, 300, MONDAY + HOUR);
     const cheat = await react(id, 120, MONDAY + 2 * HOUR);
     expect(await bestOf(id)).toBe(120);
-    expect(await revokeRun(db, cheat.runId, { actorId: null, reason: "매크로" })).toEqual({ reward: 6, collected: 6, wasBest: true });
+    expect(await revokeRun(db, cheat.runId, { actorId: null, reason: "매크로" })).toEqual({ reward: 6, collected: 6, wasBest: true, lostAchievements: [] });
     expect(await bestOf(id)).toBe(300);
     expect(await getBalance(db, id)).toBe(4);
     expect((await getMissions(db, id, new Date(MONDAY + 3 * HOUR))).find((m) => m.id === "daily.runs-3")!.progress).toBe(1);

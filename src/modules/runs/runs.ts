@@ -7,6 +7,7 @@ import { GAME_CORES } from "@/games/cores";
 import { verifyReplay } from "@/games/sdk/replay";
 import type { ReplayLog } from "@/games/sdk/types";
 import { startOfKstDay } from "@/lib/time";
+import { awardAchievements, type AchievementAward } from "@/modules/achievements/achievements";
 import { awardMissions } from "@/modules/missions/missions";
 import { applyPoints, lockAccount } from "@/modules/points/ledger";
 
@@ -27,7 +28,7 @@ export class RunError extends Error {
 }
 
 export type RunResult =
-  | { status: "verified"; score: number; isBest: boolean; previousBest: number | null; reward: number; capped: boolean; missions: { title: string; reward: number }[] }
+  | { status: "verified"; score: number; isBest: boolean; previousBest: number | null; reward: number; capped: boolean; missions: { title: string; reward: number }[]; achievements: AchievementAward[] }
   | { status: "failed" }
   | { status: "rejected" };
 
@@ -107,7 +108,10 @@ async function record(tx: Db, run: Run, score: number, evidence: unknown, now: D
     .onConflictDoUpdate({ target: [gameBests.userId, gameBests.gameId, gameBests.mode], set: { runId: run.id, score, achievedAt: now }, setWhere: better })
     .returning({ runId: gameBests.runId });
   if (reward) await applyPoints(tx, { userId: run.userId, amount: reward, reason: "game_reward", idempotencyKey: `run:${run.id}` });
-  return { status: "verified", score, isBest: updated.length > 0, previousBest: previous?.score ?? null, reward, capped: reward < earned, missions: await awardMissions(tx, run.userId, now) };
+  // 미션을 채운 수로 받는 업적이 있으므로 미션을 먼저 처리한다.
+  const missions = await awardMissions(tx, run.userId, now);
+  const achievements = await awardAchievements(tx, run.userId, now);
+  return { status: "verified", score, isBest: updated.length > 0, previousBest: previous?.score ?? null, reward, capped: reward < earned, missions, achievements };
 }
 
 /** server 방식: 입력 하나를 적용한다. 판이 끝나면 결과까지 기록한다. */
@@ -150,7 +154,7 @@ export async function finishRun(db: Db, userId: string, runId: string, log: Repl
     if (run.status === "rejected") return { status: "rejected" };
     if (run.status === "verified") {
       const [best] = await tx.select({ id: gameBests.runId }).from(gameBests).where(eq(gameBests.runId, run.id));
-      return { status: "verified", score: run.score!, isBest: !!best, previousBest: null, reward: run.reward, capped: run.reward < rewardFor(game, run.mode, run.score!), missions: [] };
+      return { status: "verified", score: run.score!, isBest: !!best, previousBest: null, reward: run.reward, capped: run.reward < rewardFor(game, run.mode, run.score!), missions: [], achievements: [] };
     }
     if (!active) return null;
 

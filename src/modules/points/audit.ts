@@ -25,6 +25,10 @@ const CHECKS = sql`
     full join (select * from point_transactions where reason = 'mission_reward') t on t.idempotency_key = m.key
     where t.id is null or m.key is null
   union all
+  select '업적 보상과 달성 기록', 'achievement:' || u.user_id || ':' || u.achievement_id, 1, 0
+    from user_achievements u join achievements a on a.id = u.achievement_id and a.reward_points > 0
+    left join point_transactions t on t.idempotency_key = 'achievement:' || u.user_id || ':' || u.achievement_id where t.id is null
+  union all
   select '구매 내역과 차감', coalesce(p.id::text, t.idempotency_key), coalesce(p.price, 0)::float8, coalesce(-t.amount, 0)::float8
     from purchases p full join (select * from point_transactions where reason = 'purchase') t on t.id = p.transaction_id
     where coalesce(p.price, 0) <> coalesce(-t.amount, 0) or p.user_id <> t.user_id

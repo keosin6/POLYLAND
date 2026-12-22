@@ -349,3 +349,41 @@ export const starCape: DrawnPart = {
 };
 
 export const villageCat: SheetPart = { id: "accessory.cat", slot: "accessory", sheet: "/parts/accessory.cat.png" };
+
+// ---- 업적과 계절 한정 ----
+
+export const laurel: DrawnPart = {
+  id: "hat.laurel",
+  slot: "hat",
+  draw({ facing, rect }) {
+    const leaf = "#e9b659", light = "#ffe3a3", shade = "#b07d36";
+    rect("head", shade, 6, 8, 20, 1);
+    for (let i = 0; i < 6; i++) {
+      const lift = facing === "front" ? Math.min(i, 5 - i) : 1;
+      const x = 5 + i * 4 - (i > 2 ? 1 : 0);
+      if (facing === "front" && (i === 2 || i === 3)) { rect("head", leaf, x, 6, 3, 2); rect("head", light, x + 1, 6, 1, 1); continue; }
+      rect("head", leaf, x, 5 + lift, 3, 3);
+      rect("head", light, x + 1, 4 + lift, 1, 2);
+      rect("head", shade, x, 8 + (lift > 1 ? 1 : 0), 2, 1);
+    }
+    if (facing === "front") rect("head", "#c4694f", 15, 7, 2, 2);
+    if (facing === "back") { rect("head", "#c4694f", 14, 8, 4, 2); rect("head", "#c4694f", 13, 10, 2, 3); rect("head", "#c4694f", 17, 10, 2, 3); }
+  },
+};
+
+export const nightCap: DrawnPart = {
+  id: "hat.night-cap",
+  slot: "hat",
+  draw({ facing, rect, round }) {
+    const main = "#58719f", light = "#7f9ac4", shade = "#3d5079", snow = "#f4f1ea";
+    round("head", main, 7, 2, 18, 8, 4);
+    rect("head", light, 10, 3, 8, 1);
+    const right = facing !== "side";
+    // 끝이 한쪽으로 처진 고깔
+    for (let i = 0; i < 4; i++) rect("head", i > 1 ? shade : main, right ? 21 + i : 8 - i * 2, 2 + i * 2, right ? 6 - i : 5, 4);
+    round("head", snow, right ? 25 : 1, 10, 5, 5, 1);
+    for (const [x, y] of [[11, 5], [16, 4], [20, 6]]) rect("head", snow, x!, y!, 1, 1);
+    round("head", snow, 5, 7, 22, 4, 1);
+    rect("head", "#cfd3de", 6, 10, 20, 1);
+  },
+};

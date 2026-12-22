@@ -89,7 +89,34 @@ function lanternAlley(rect: Rect) {
   for (let y = 47; y < 56; y += 3) for (let x = y % 2 ? 0 : 4; x < 64; x += 8) rect(x > 16 && x < 44 ? "#94705f" : "#7d6270", x, y, 6, 2);
 }
 
+/** 시계탑 꼭대기에서 내려다본 새벽 마을 */
+function clockTower(rect: Rect) {
+  sky(rect, ["#3d4478", "#665a8c", "#a06e8c", "#dd947c", "#f6c98c"], 36);
+  for (const [x, y, w] of [[4, 8, 12], [8, 6, 7], [44, 12, 14], [48, 10, 8]] as const) rect("#e0a6a0", x, y, w, 2);
+  const random = createRandom("rooftops");
+  for (let row = 0; row < 3; row++) for (let x = -3 + row * 2; x < BACKDROP_W; x += 9) {
+    const y = 31 + row * 5 + random.int(3);
+    rect(["#7a5670", "#65496a", "#513e60"][row]!, x, y, 8, 14);
+    rect(["#94647a", "#7c5674", "#654a6c"][row]!, x + 1, y - 1, 6, 1);
+    if (random.int(2)) rect("#ffd98b", x + 3, y + 3, 2, 2);
+  }
+  // 난간과 뒤편의 큰 시계
+  for (let y = -14; y <= 14; y++) {
+    const half = Math.floor(Math.sqrt(210 - y * y));
+    rect("#5b4550", 32 - half - 1, 18 + y, half * 2 + 2, 1);
+    const inner = Math.floor(Math.sqrt(Math.max(0, 156 - y * y)));
+    if (inner) rect(y < -4 ? "#fbe9c2" : "#f3d9a4", 32 - inner, 18 + y, inner * 2, 1);
+  }
+  for (const [x, y] of [[31, 7], [31, 27], [21, 17], [41, 17], [24, 10], [38, 10], [24, 25], [38, 25]] as const) rect("#8a5c48", x, y, 2, 2);
+  rect("#4a2f3f", 31, 10, 2, 9);
+  rect("#4a2f3f", 32, 17, 7, 2);
+  rect("#a08f8a", 0, 46, BACKDROP_W, 10);
+  rect("#c9b8a6", 0, 46, BACKDROP_W, 1);
+  for (let y = 49; y < 56; y += 4) for (let x = y % 8 === 1 ? 0 : 5; x < BACKDROP_W; x += 11) rect("#86766f", x, y, 10, 1);
+}
+
 export const BACKDROPS: Readonly<Record<string, (rect: Rect) => void>> = {
+  "background.clock-tower": clockTower,
   "background.harbor": harbor,
   "background.star-hill": starHill,
   "background.lantern-alley": lanternAlley,

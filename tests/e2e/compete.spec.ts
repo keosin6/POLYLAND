@@ -30,6 +30,7 @@ test("기록을 남기면 미션, 랭킹, 프로필에 나타나고 다른 조�
 
   await page.goto("/hall");
   await page.getByRole("link", { name: "이번 주" }).click();
+  await expect(page).toHaveURL(/period=week/);
   await page.getByRole("link", { name: "반응속도 테스트" }).click();
   await expect(page).toHaveURL(/game=reaction&period=week/);
   await expect(page.getByText(/^나는 \d+명 가운데 \d+위예요/)).toBeVisible();

@@ -26,8 +26,9 @@ try {
     }
   } else {
     if (!/^[0-9a-f-]{36}$/.test(target)) throw new Error("판 ID의 형식이 맞지 않습니다. pnpm record list로 확인하세요.");
-    const { reward, collected, wasBest } = await revokeRun(db, target, { actorId: null, reason: reason.join(" ") });
+    const { reward, collected, wasBest, lostAchievements } = await revokeRun(db, target, { actorId: null, reason: reason.join(" ") });
     console.log(`기록을 취소했습니다. 보상 ${reward}포인트 가운데 ${collected}포인트를 회수했습니다.${wasBest ? " 최고 기록을 다시 계산했습니다." : ""}`);
+    if (lostAchievements.length) console.log(`함께 취소한 업적: ${lostAchievements.join(", ")}`);
   }
 } catch (error) {
   console.error((error as Error).message);

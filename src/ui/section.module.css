@@ -10,16 +10,9 @@
 /* 게임을 하는 동안에는 메뉴가 판을 가리지 않게 숨긴다. */
 .page:has([data-playing]) .dock { display: none; }
 .dock nav { pointer-events: auto; background: #111628; }
-.heading { font-family: var(--font-pixel); font-weight: 700; font-size: 24px; line-height: 1.35; }
-.lead { margin-top: 8px; color: var(--mist); max-width: 60ch; }
-.features { margin-top: 28px; max-width: 720px; }
-.features div { display: grid; grid-template-columns: 160px 1fr; gap: 20px; padding: 16px 0; border-top: 1px solid #343d60; }
-.features dt { font: 15px/1.6 var(--font-pixel-15); color: var(--lamp); }
-.features dd { color: #d9d8e6; }
 
 @media (max-width: 720px) {
   .title { padding: 24px 18px 22px; gap: 14px; }
   .title h1 { font-size: 24px; }
   .content { padding: 28px 18px; }
-  .features div { grid-template-columns: 1fr; gap: 4px; }
 }

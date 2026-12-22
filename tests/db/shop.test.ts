@@ -40,7 +40,7 @@ async function member(points = 0) {
 describe("구매", () => {
   it("값을 치르면 아이템, 내역, 판매 수량이 함께 남는다", async () => {
     const user = await member(300);
-    expect(await purchaseItem(db, user, "hat.a", 100, NOW)).toEqual({ ok: true, balance: 200 });
+    expect(await purchaseItem(db, user, "hat.a", 100, NOW)).toEqual({ ok: true, balance: 200, achievements: [] });
     expect(await getOwnedItems(db, user)).toContain("hat.a");
     expect(await getPointHistory(db, user, 10)).toMatchObject([{ amount: -100, balanceAfter: 200, itemName: "모자 가" }, { amount: 300, itemName: null }]);
     expect((await getShopItems(db, user, NOW)).find((i) => i.id === "hat.a")).toMatchObject({ owned: true, left: null });

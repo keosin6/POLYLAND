@@ -25,6 +25,9 @@
 .rank { text-align: right; font: 15px/1 var(--font-pixel-15); color: var(--mist); }
 .head { width: 64px; height: 48px; overflow: hidden; }
 .list a { overflow: hidden; text-overflow: ellipsis; }
+.name { display: grid; min-width: 0; }
+.name i { font-style: normal; font-size: 13px; color: #e0b3dc; }
+.podium i { font-style: normal; font-size: 13px; color: #5d3557; }
 .list strong { font: 15px/1 var(--font-pixel-15); color: var(--lamp); }
 .list small { text-align: right; font-size: 13px; color: var(--mist); }
 .mine { margin-top: 18px; }
