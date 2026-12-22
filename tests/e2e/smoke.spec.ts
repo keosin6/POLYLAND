@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { enterPlaza, expect, test, withoutWebGL } from "./support/login";
 
 const SECTIONS = [["오락실", "/arcade"], ["의상실", "/avatar"], ["명예의 전당", "/hall"], ["도감 서고", "/collection"], ["상점", "/shop"]] as const;
 
@@ -10,6 +11,14 @@ function collectErrors(page: Page) {
 }
 
 const signX = async (page: Page) => (await page.getByLabel("광장 건물").getByRole("link", { name: "명예의 전당" }).boundingBox())!.x;
+
+// 입장은 3D를 끈 창에서 마치고, 각 테스트는 같은 로그인으로 새 창에서 시작한다.
+test.beforeEach(async ({ context }) => {
+  const entry = await context.newPage();
+  await withoutWebGL(entry);
+  await enterPlaza(entry);
+  await entry.close();
+});
 
 test("광장이 그려지고 캐릭터가 걸으면 화면이 따라간다", async ({ page }) => {
   const errors = collectErrors(page);
@@ -42,7 +51,7 @@ test("바닥을 눌러 오락실 문 앞까지 걸어가 Enter로 들어간다",
 });
 
 test("WebGL이 없어도 메뉴로 이동할 수 있다", async ({ page }) => {
-  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await withoutWebGL(page);
   await page.goto("/");
   await expect(page.locator('[data-status="failed"]')).toBeVisible();
   await page.getByLabel("주 메뉴").getByRole("link", { name: "오락실" }).click();

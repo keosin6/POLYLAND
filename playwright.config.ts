@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
+import { PORT, serverEnv } from "./tests/e2e/support/env";
 
-const PORT = 3100;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -13,8 +13,9 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: `pnpm build && pnpm start -p ${PORT}`,
-    url: `http://127.0.0.1:${PORT}`,
+    command: `pnpm tsx tests/e2e/support/prepare-db.ts && pnpm db:migrate && pnpm db:seed && pnpm build && NODE_OPTIONS="--import ./tests/e2e/support/mock-discord.mjs" pnpm start -p ${PORT}`,
+    env: serverEnv,
+    url: `http://127.0.0.1:${PORT}/api/health`,
     timeout: 180_000,
     reuseExistingServer: false,
   },

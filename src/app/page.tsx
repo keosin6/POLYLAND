@@ -1,16 +1,26 @@
+import { getDb } from "@/db";
+import { requireUser } from "@/modules/auth/session";
+import { getBalance } from "@/modules/points/ledger";
+import { getEquippedItems } from "@/modules/profile/profile";
 import { Dock } from "@/ui/Dock";
+import { SignOutButton } from "@/ui/SignOutButton";
 import { PlazaWorld } from "@/world/PlazaWorld";
 import styles from "./page.module.css";
 
-export default function PlazaPage() {
+export default async function PlazaPage() {
+  const user = await requireUser();
+  const [items, balance] = await Promise.all([getEquippedItems(getDb(), user.id), getBalance(getDb(), user.id)]);
   return (
     <main className={styles.plaza}>
-      <PlazaWorld />
+      <PlazaWorld items={items} />
       <header className={styles.top}>
         <h1 className={styles.wordmark}>폴리랜드</h1>
-        <div className={styles.guest}>
-          <strong>손님으로 둘러보는 중</strong>
-          <span>포인트와 기록은 로그인 기능이 열린 뒤부터 쌓여요</span>
+        <div className={styles.player}>
+          <div>
+            <strong>{user.nickname}</strong>
+            <span>{balance.toLocaleString("ko-KR")} 포인트</span>
+          </div>
+          <SignOutButton />
         </div>
       </header>
       <div className={styles.bottom}>

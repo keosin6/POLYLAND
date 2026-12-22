@@ -22,3 +22,4 @@
   .sign kbd { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .canvas, .signs { transition: none; } }
+.world[data-backdrop="true"] .canvas { cursor: default; }

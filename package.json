@@ -21,9 +21,11 @@
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
+    "user": "tsx --env-file-if-exists=.env scripts/user.ts",
     "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts"
   },
   "dependencies": {
+    "better-auth": "1.7.31",
     "drizzle-orm": "^0.45.4",
     "galmuri": "^2.40.3",
     "next": "16.5.3",

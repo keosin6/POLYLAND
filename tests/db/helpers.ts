@@ -16,7 +16,7 @@ export async function createTestDb() {
 export async function createUser(db: Db) {
   const [user] = await db
     .insert(schema.users)
-    .values({ name: "테스트", email: `${randomUUID()}@example.test`, status: "active" })
+    .values({ name: "테스트", email: `${randomUUID()}@example.test` })
     .returning();
   return user!;
 }

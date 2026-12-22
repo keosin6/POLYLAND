@@ -1,0 +1,9 @@
+.primary, .secondary { appearance: none; border: 0; cursor: pointer; font: 15px/1 var(--font-pixel-15); padding: 16px 22px; clip-path: var(--pixel-corner); }
+.primary { color: #2a1b22; background: var(--lamp); box-shadow: inset 0 -4px 0 #c4843f; }
+.primary:hover { background: #f8cb7c; }
+.primary:active { box-shadow: none; transform: translateY(1px); }
+.primary:disabled { cursor: progress; color: #51434a; background: #a99677; box-shadow: none; }
+.secondary { padding: 10px 14px; color: var(--parchment); background: #39446d; }
+.secondary:hover { background: #4a578a; }
+.primary:focus-visible, .secondary:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
+.error { color: #ffb8a2; font-size: 15px; }

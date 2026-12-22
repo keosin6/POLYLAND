@@ -17,7 +17,7 @@ users ─┬─ sessions, accounts            로그인
 
 | 테이블 | 역할 | 핵심 규칙 |
 | --- | --- | --- |
-| `users` | 회원. 역할(member, moderator, admin)과 상태(pending, active, suspended, deleted) | 닉네임 2~12자, 대소문자 무시하고 유일 |
+| `users` | 회원. 역할(member, moderator, admin)과 상태(pending, active, suspended, deleted), 조직원 확인 시각 | 닉네임 2~12자, 대소문자 무시하고 유일. active면 닉네임 필수 |
 | `sessions`, `accounts`, `verifications` | Better Auth 기본 구조 | 회원 삭제 시 함께 삭제 |
 | `audit_logs` | 운영자 조치 기록 | 추가만 가능 |
 | `games` | 게임 목록 사본. `enabled`로 긴급 중단 | 원본은 `catalog.ts`, `db:seed`로 동기화 |
@@ -90,7 +90,7 @@ users ─┬─ sessions, accounts            로그인
 
 ## 삭제와 보관
 
-기록과 포인트가 있는 회원은 행을 지울 수 없다(`restrict`). 탈퇴하면 `deleted`로 바꾸고 이름, 이메일, 이미지, 닉네임을 익명 값으로 바꾼 뒤 로그인 정보를 지운다. 입력 기록(`evidence`)은 용량이 크지만 끝난 판은 수정할 수 없으므로, 보관 기간을 정하는 2단계에서 별도 테이블로 옮길지 결정한다.
+기록과 포인트가 있는 회원은 행을 지울 수 없다(`restrict`). 탈퇴하면 `deleted`로 바꾸고 이름, 이메일, 이미지, 닉네임을 익명 값으로 바꾸고 로그인 정보를 지운다(`withdrawUser`). 입력 기록(`evidence`)은 용량이 크지만 끝난 판은 수정할 수 없으므로, 보관 기간을 정하는 2단계에서 별도 테이블로 옮길지 결정한다.
 
 ## 스키마 변경
 

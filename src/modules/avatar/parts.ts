@@ -173,7 +173,6 @@ export const roundGlasses: AvatarPart = {
   },
 };
 
-export const GUEST_LOOK: readonly AvatarPart[] = [base, calmFace, patrolCoat, boots, chestnutShort, patrolCap];
 export const TOWNSFOLK_LOOKS: readonly (readonly AvatarPart[])[] = [
   [base, calmFace, townCoat, boots, wheatBob],
   [base, calmFace, forestCoat, boots, inkBob, roundGlasses],

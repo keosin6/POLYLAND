@@ -49,3 +49,8 @@ export async function applyPoints(db: Db, change: PointChange) {
     return { transaction: transaction!, duplicate: false };
   });
 }
+
+export async function getBalance(db: Db, userId: string): Promise<number> {
+  const [account] = await db.select({ balance: pointAccounts.balance }).from(pointAccounts).where(eq(pointAccounts.userId, userId));
+  return account?.balance ?? 0;
+}

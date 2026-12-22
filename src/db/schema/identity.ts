@@ -18,13 +18,18 @@ export const users = pgTable(
     /** 폴리랜드 안에서 표시되는 이름. 가입 절차에서 정하기 전에는 비어 있다. */
     nickname: text(),
     role: userRole().notNull().default("member"),
+    /** pending은 조직원 확인은 끝났지만 닉네임을 아직 정하지 않은 상태. */
     status: userStatus().notNull().default("pending"),
+    /** 디스코드에서 조직원임을 마지막으로 확인한 시각과 확인을 시도한 시각. */
+    membershipVerifiedAt: at("membership_verified_at"),
+    membershipAttemptedAt: at("membership_attempted_at"),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("users_nickname_ci").on(sql`lower(${t.nickname})`),
     check("users_nickname_length", sql`char_length(${t.nickname}) between 2 and 12`),
+    check("users_active_has_nickname", sql`${t.status} <> 'active' or ${t.nickname} is not null`),
   ],
 );
 

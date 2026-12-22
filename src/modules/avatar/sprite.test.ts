@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { lookFromItems } from "./catalog";
 import * as parts from "./parts";
 import { FACINGS, FRAME_H, FRAME_W, LAYER_ORDER, sortLayers, type AvatarPart } from "./sprite";
 
@@ -6,7 +7,7 @@ const all = Object.values(parts).filter((p): p is AvatarPart => "draw" in p);
 
 describe("아바타 레이어", () => {
   it("넘긴 순서와 상관없이 정해진 순서로 쌓는다", () => {
-    const sorted = sortLayers([...parts.GUEST_LOOK].reverse()).map((p) => LAYER_ORDER.indexOf(p.slot));
+    const sorted = sortLayers([...lookFromItems(["hair.short-chestnut", "face.calm", "hat.patrol", "shoes.boots", "outfit.patrol"])]).map((p) => LAYER_ORDER.indexOf(p.slot));
     expect(sorted).toEqual([...sorted].sort((a, b) => a - b));
   });
 

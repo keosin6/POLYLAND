@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { lookFromItems } from "@/modules/avatar/catalog";
 import { DESTINATIONS } from "@/ui/navigation";
 import { PixelIcon } from "@/ui/PixelIcon";
 import type { World } from "./scene";
@@ -16,7 +17,9 @@ const KEYS: Record<string, readonly [number, number]> = {
 };
 const ENTER_DISTANCE = 1.6;
 
-export function PlazaWorld() {
+/** items는 장착한 아이템 ID. backdrop이면 조작과 간판 없이 배경으로만 그린다. */
+export function PlazaWorld({ items, backdrop = false }: { items?: readonly string[]; backdrop?: boolean }) {
+  const itemKey = items?.join();
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const signRefs = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -37,6 +40,7 @@ export function PlazaWorld() {
         let first = true;
         const world = createWorld({
           canvas,
+          look: itemKey === undefined ? null : lookFromItems(itemKey.split(",")),
           reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
           onFrame(project, player) {
             let closest: string | null = null;
@@ -72,9 +76,10 @@ export function PlazaWorld() {
       worldRef.current?.dispose();
       worldRef.current = null;
     };
-  }, []);
+  }, [itemKey]);
 
   useEffect(() => {
+    if (backdrop) return;
     const held = new Set<string>();
     const sync = () => {
       let x = 0, z = 0;
@@ -100,18 +105,18 @@ export function PlazaWorld() {
       removeEventListener("keyup", up);
       removeEventListener("blur", clear);
     };
-  }, [router]);
+  }, [router, backdrop]);
 
   return (
-    <div className={styles.world} data-status={status}>
+    <div className={styles.world} data-status={status} data-backdrop={backdrop}>
       <canvas
         ref={canvasRef}
         className={styles.canvas}
         role="img"
         aria-label="저녁 햇살이 드는 폴리랜드 광장"
-        onPointerDown={(e) => worldRef.current?.walkTo(e.clientX, e.clientY)}
+        onPointerDown={(e) => !backdrop && worldRef.current?.walkTo(e.clientX, e.clientY)}
       />
-      {status !== "failed" && (
+      {!backdrop && status !== "failed" && (
         <nav className={styles.signs} aria-label="광장 건물">
           {DESTINATIONS.map(({ href, title, icon }, i) => (
             <Link key={href} href={href} ref={(el) => { signRefs.current[i] = el; }} className={styles.sign} data-near={near === href}>
@@ -123,7 +128,7 @@ export function PlazaWorld() {
         </nav>
       )}
       {status === "loading" && <p className={styles.notice} role="status">광장에 불을 켜는 중</p>}
-      {status === "failed" && <p className={styles.notice} role="alert">이 브라우저에서는 광장을 그릴 수 없어요. 아래 메뉴로 이동해 주세요.</p>}
+      {!backdrop && status === "failed" && <p className={styles.notice} role="alert">이 브라우저에서는 광장을 그릴 수 없어요. 아래 메뉴로 이동해 주세요.</p>}
     </div>
   );
 }

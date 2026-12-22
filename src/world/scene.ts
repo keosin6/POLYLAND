@@ -5,13 +5,15 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { createRandom } from "@/games/sdk/rng";
-import { GUEST_LOOK, TOWNSFOLK_LOOKS } from "@/modules/avatar/parts";
+import { TOWNSFOLK_LOOKS } from "@/modules/avatar/parts";
 import { composeAvatar, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W, IDLE_FRAMES, WALK_FRAMES, type AvatarPart, type Facing } from "@/modules/avatar/sprite";
 import { blocked, stepToward, type Vec2 } from "./movement";
 import { facade, flowers, paint, pixelTexture, plazaGround, PPU, roofTiles, speckled, stripes, tree, type WallStyle, type WindowSpec } from "./pixels";
 
 export interface WorldOptions {
   canvas: HTMLCanvasElement;
+  /** 내 캐릭터의 모습. null이면 주민만 있는 광장을 그린다. */
+  look: readonly AvatarPart[] | null;
   reducedMotion: boolean;
   /** 매 프레임 표지판과 캐릭터의 화면 좌표를 알려 준다. */
   onFrame(project: (x: number, y: number, z: number) => { x: number; y: number; visible: boolean }, player: Vec2): void;
@@ -44,7 +46,7 @@ const TiltShift = {
     }`,
 };
 
-export function createWorld({ canvas, reducedMotion, onFrame }: WorldOptions): World {
+export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptions): World {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -268,7 +270,7 @@ export function createWorld({ canvas, reducedMotion, onFrame }: WorldOptions): W
     show("front", 0, false);
     return { mesh, show };
   };
-  const player = actor(GUEST_LOOK, 0, 3.1);
+  const player = look && actor(look, 0, 3.1);
   const folk = [actor(TOWNSFOLK_LOOKS[0]!, -4.7, 2.0), actor(TOWNSFOLK_LOOKS[1]!, 6.4, 2.3)];
   folk[0]!.show("side", 0, false);
 
@@ -323,9 +325,9 @@ export function createWorld({ canvas, reducedMotion, onFrame }: WorldOptions): W
       if (Math.abs(wish.x) > Math.abs(wish.z) * 0.8) { facing = "side"; flip = wish.x < 0; }
       else { facing = wish.z > 0 ? "front" : "back"; flip = false; }
     }
-    player.mesh.position.set(position.x, CH / 2, position.z);
+    player?.mesh.position.set(position.x, CH / 2, position.z);
     const frames = moving ? WALK_FRAMES : IDLE_FRAMES;
-    player.show(facing, frames[Math.floor(elapsed * (moving ? 8 : 1.6)) % frames.length]!, flip);
+    player?.show(facing, frames[Math.floor(elapsed * (moving ? 8 : 1.6)) % frames.length]!, flip);
     if (!reducedMotion) {
       folk[0]!.show("side", Math.floor(elapsed * 1.4 + 0.5) % 2, false);
       folk[1]!.show("front", Math.floor(elapsed * 1.5) % 2, false);
