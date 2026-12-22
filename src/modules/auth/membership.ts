@@ -5,7 +5,7 @@ import type { Membership } from "./discord";
 
 const HOUR = 3_600_000;
 /** 이 시간이 지나면 디스코드에 다시 묻는다. */
-export const RECHECK_AFTER = 24 * HOUR;
+export const RECHECK_AFTER = HOUR;
 /** 디스코드 장애로 확인하지 못해도 이 시간까지는 입장을 허용한다. */
 export const GRACE = 72 * HOUR;
 const RETRY_AFTER = 10 * 60_000;
@@ -17,7 +17,7 @@ export async function ensureMembership(db: Db, user: Subject, check: () => Promi
   const age = now.getTime() - (user.membershipVerifiedAt?.getTime() ?? 0);
   if (age < RECHECK_AFTER) return true;
 
-  // 동시에 들어온 요청 중 하나만 확인한다. 디스코드의 갱신 토큰은 한 번만 쓸 수 있다.
+  // 동시에 들어온 요청 중 하나만 확인해 디스코드의 요청 제한을 아낀다.
   const claimed = await db
     .update(users)
     .set({ membershipAttemptedAt: now })

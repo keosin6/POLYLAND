@@ -5,7 +5,7 @@ import { cache } from "react";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { isAuthConfigured } from "@/lib/env";
-import { checkStoredMembership, getAuth } from "./auth";
+import { checkCurrentMembership, getAuth } from "./auth";
 import { ensureMembership } from "./membership";
 
 export type User = typeof users.$inferSelect;
@@ -24,7 +24,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
   const db = getDb();
   const [user] = await db.select().from(users).where(eq(users.id, session.user.id));
   if (!user || (user.status !== "active" && user.status !== "pending")) return null;
-  return (await ensureMembership(db, user, () => checkStoredMembership(user.id))) ? user : null;
+  return (await ensureMembership(db, user, () => checkCurrentMembership(user.id))) ? user : null;
 });
 
 /** 닉네임까지 정한 조직원만 통과시킨다. 모든 화면과 변경 요청의 첫 줄에서 부른다. */

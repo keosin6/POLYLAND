@@ -4,9 +4,14 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { accounts, sessions, users, verifications } from "@/db/schema";
 import { authEnv } from "@/lib/env";
-import { fetchDiscordUser, fetchMembership, type Membership } from "./discord";
+import { fetchDiscordUser, fetchMembership, type GuildAccess, type Membership } from "./discord";
 
 const DAY = 86_400;
+
+function guildAccess(): GuildAccess {
+  const env = authEnv();
+  return { botToken: env.DISCORD_BOT_TOKEN, guildId: env.DISCORD_GUILD_ID, roleIds: env.DISCORD_ROLE_IDS };
+}
 
 function create() {
   const env = authEnv();
@@ -20,22 +25,23 @@ function create() {
     telemetry: { enabled: false },
     // 로그인한 때부터 30일. 서버 컴포넌트는 쿠키를 갱신할 수 없으므로 연장하지 않는다.
     session: { expiresIn: 30 * DAY, disableSessionRefresh: true },
-    account: { encryptOAuthTokens: true, accountLinking: { enabled: false } },
+    // 재로그인 때도 토큰을 저장하지 않는다. 가입 때는 아래 account.create 훅이 지운다.
+    account: { updateAccountOnSignIn: false, accountLinking: { enabled: false } },
     onAPIError: { errorURL: "/login" },
     rateLimit: { enabled: process.env.NODE_ENV === "production", window: 60, max: 60, customRules: { "/sign-in/social": { window: 60, max: 10 } } },
     socialProviders: {
       discord: {
         clientId: env.DISCORD_CLIENT_ID,
         clientSecret: env.DISCORD_CLIENT_SECRET,
-        // 이메일은 요청하지 않는다. 필요 없는 개인정보는 받지 않는다.
+        // 본인 확인만 요청한다. 역할은 봇이 확인하고 이메일은 받지 않는다.
         disableDefaultScope: true,
-        scope: ["identify", "guilds.members.read"],
+        scope: ["identify"],
         overrideUserInfoOnSignIn: true,
         async getUserInfo({ accessToken }) {
           if (!accessToken) return null;
           const user = await fetchDiscordUser(accessToken);
           if (!user) return null;
-          const membership = await fetchMembership(accessToken, env.DISCORD_GUILD_ID, env.DISCORD_ROLE_IDS);
+          const membership = await fetchMembership(user.id, guildAccess());
           return {
             user: { name: user.name, email: `${user.id}@discord.invalid`, emailVerified: false },
             data: { id: user.id, membership } as never,
@@ -56,6 +62,13 @@ function create() {
       },
     },
     databaseHooks: {
+      account: {
+        create: {
+          async before(account) {
+            return { data: { ...account, accessToken: null, refreshToken: null, idToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null } };
+          },
+        },
+      },
       session: {
         create: {
           async after(session) {
@@ -70,16 +83,8 @@ function create() {
 let instance: ReturnType<typeof create> | undefined;
 export const getAuth = () => (instance ??= create());
 
-/** 저장된 토큰으로 조직원인지 다시 묻는다. 만료된 토큰은 자동으로 갱신된다. */
-export async function checkStoredMembership(userId: string): Promise<Membership> {
-  const env = authEnv();
-  const [account] = await getDb().select({ id: accounts.id }).from(accounts).where(and(eq(accounts.userId, userId), eq(accounts.providerId, "discord")));
-  if (!account) return "unauthorized";
-  try {
-    const { accessToken } = await getAuth().api.getAccessToken({ body: { accountId: account.id, userId } });
-    return await fetchMembership(accessToken, env.DISCORD_GUILD_ID, env.DISCORD_ROLE_IDS);
-  } catch (error) {
-    console.error("디스코드 토큰을 갱신하지 못했습니다", error);
-    return "unavailable";
-  }
+/** 이미 가입한 회원이 아직 조직원인지 봇에게 다시 묻는다. */
+export async function checkCurrentMembership(userId: string): Promise<Membership> {
+  const [account] = await getDb().select({ discordId: accounts.accountId }).from(accounts).where(and(eq(accounts.userId, userId), eq(accounts.providerId, "discord")));
+  return account ? fetchMembership(account.discordId, guildAccess()) : "not_member";
 }

@@ -32,21 +32,21 @@ const answer = (result: Membership) => vi.fn(async () => result);
 const audit = { actorId: null, reason: "테스트" };
 
 describe("조직원 재확인", () => {
-  it("24시간 안에는 디스코드에 묻지 않는다", async () => {
+  it("한 시간 안에는 디스코드에 묻지 않는다", async () => {
     const check = answer("not_member");
-    expect(await ensureMembership(db, await member(ago(23)), check, NOW)).toBe(true);
+    expect(await ensureMembership(db, await member(ago(0.9)), check, NOW)).toBe(true);
     expect(check).not.toHaveBeenCalled();
   });
 
   it("여전히 조직원이면 확인 시각을 새로 적는다", async () => {
-    const user = await member(ago(25));
+    const user = await member(ago(2));
     expect(await ensureMembership(db, user, answer("member"), NOW)).toBe(true);
     const [row] = await db.select().from(users).where(eq(users.id, user.id));
     expect(row!.membershipVerifiedAt).toEqual(NOW);
   });
 
-  it.each(["not_member", "missing_role", "unauthorized"] as const)("%s이면 모든 기기에서 로그아웃시킨다", async (result) => {
-    const user = await member(ago(25));
+  it.each(["not_member", "missing_role"] as const)("%s이면 모든 기기에서 로그아웃시킨다", async (result) => {
+    const user = await member(ago(2));
     expect(await ensureMembership(db, user, answer(result), NOW)).toBe(false);
     expect(await sessionCount(user.id)).toBe(0);
   });
@@ -60,7 +60,7 @@ describe("조직원 재확인", () => {
   });
 
   it("여러 요청이 겹쳐도 한 번만 묻는다", async () => {
-    const user = await member(ago(25));
+    const user = await member(ago(2));
     const check = answer("unavailable");
     await Promise.all(Array.from({ length: 5 }, () => ensureMembership(db, user, check, NOW)));
     expect(check).toHaveBeenCalledTimes(1);

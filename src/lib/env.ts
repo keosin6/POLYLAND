@@ -8,6 +8,7 @@ const auth = z.object({
   AUTH_SECRET: z.string().min(32),
   DISCORD_CLIENT_ID: snowflake,
   DISCORD_CLIENT_SECRET: z.string().min(1),
+  DISCORD_BOT_TOKEN: z.string().min(1),
   DISCORD_GUILD_ID: snowflake,
   DISCORD_ROLE_IDS: z
     .string()

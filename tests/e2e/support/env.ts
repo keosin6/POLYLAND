@@ -8,6 +8,7 @@ export const serverEnv = {
   AUTH_SECRET: "e2e-only-secret-e2e-only-secret-e2e-only",
   DISCORD_CLIENT_ID: "100000000000000000",
   DISCORD_CLIENT_SECRET: "e2e-only",
+  DISCORD_BOT_TOKEN: "e2e-bot",
   DISCORD_GUILD_ID: "100000000000000001",
   DISCORD_ROLE_IDS: "100000000000000002",
 };

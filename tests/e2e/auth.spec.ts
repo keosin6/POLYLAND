@@ -68,8 +68,8 @@ test("정지하면 즉시 쫓겨나고, 복구해야 다시 들어올 수 있다
   const sql = postgres(DATABASE_URL, { max: 1 });
   try {
     const db = drizzle(sql, { schema });
-    const [stored] = await sql`select a.access_token, u.id, u.email, u.membership_verified_at from accounts a join users u on u.id = a.user_id where a.account_id = ${id}`;
-    expect(stored!.access_token).not.toContain(id);
+    const [stored] = await sql`select a.access_token, a.refresh_token, u.id, u.email, u.membership_verified_at from accounts a join users u on u.id = a.user_id where a.account_id = ${id}`;
+    expect(stored).toMatchObject({ access_token: null, refresh_token: null });
     expect(stored!.email).toMatch(/@discord\.invalid$/);
     expect(stored!.membership_verified_at).not.toBeNull();
 
@@ -82,18 +82,20 @@ test("정지하면 즉시 쫓겨나고, 복구해야 다시 들어올 수 있다
     await restoreUser(db, stored!.id, { actorId: null, reason: "테스트" });
     await login(page, "member", id);
     await expect(page.getByText(`순찰${id.slice(-8)}`)).toBeVisible();
+    const [again] = await sql`select access_token, refresh_token from accounts where account_id = ${id}`;
+    expect(again).toMatchObject({ access_token: null, refresh_token: null });
   } finally {
     await sql.end();
   }
 });
 
-test("하루가 지나면 다시 확인해, 역할을 잃은 사람만 내보낸다", async ({ page, browser }) => {
+test("시간이 지나면 봇이 다시 확인해, 역할을 잃은 사람만 내보낸다", async ({ page, browser }) => {
   const sql = postgres(DATABASE_URL, { max: 1 });
   const other = await browser.newPage({ baseURL: "http://127.0.0.1:3100" });
   await withoutWebGL(other);
   try {
     const [stayer, leaver] = [await enterPlaza(page), await enterPlaza(other, "leaver")];
-    await sql`update users set membership_verified_at = now() - interval '25 hours' where id in (select user_id from accounts where account_id in ${sql([stayer, leaver])})`;
+    await sql`update users set membership_verified_at = now() - interval '2 hours' where id in (select user_id from accounts where account_id in ${sql([stayer, leaver])})`;
     await page.reload();
     await expect(page.getByText(`순찰${stayer.slice(-8)}`)).toBeVisible();
     await other.reload();

@@ -21,14 +21,24 @@ http://localhost:3000 에서 로그인 화면이 열립니다. 들어가려면 �
 
 ## 디스코드 로그인 설정
 
-1. [디스코드 개발자 포털](https://discord.com/developers/applications)에서 애플리케이션을 만듭니다.
-2. **OAuth2** 화면의 Redirects에 `http://localhost:3000/api/auth/callback/discord`를 추가합니다. 운영 주소도 같은 방식으로 추가합니다. 봇은 필요 없습니다.
-3. 같은 화면의 Client ID와 Client Secret을 `.env`의 `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`에 넣습니다.
-4. 디스코드 앱의 설정 → 고급에서 개발자 모드를 켭니다. 서버 이름을 오른쪽 클릭해 ID를 복사하고 `DISCORD_GUILD_ID`에 넣습니다.
-5. 서버 설정 → 역할에서 조직원 역할의 ID를 복사해 `DISCORD_ROLE_IDS`에 넣습니다. 여러 개면 쉼표로 나눕니다.
-6. `openssl rand -base64 32`의 결과를 `AUTH_SECRET`에 넣습니다. 이 값을 바꾸면 모두 다시 로그인해야 합니다.
+로그인한 사람이 누구인지는 디스코드 로그인으로, 조직원인지는 조직 서버에 들어간 봇으로 확인합니다. 둘 다 같은 애플리케이션 하나로 됩니다.
 
-Client Secret과 `AUTH_SECRET`은 채팅이나 저장소에 올리지 마세요.
+1. [디스코드 개발자 포털](https://discord.com/developers/applications)에서 애플리케이션을 만듭니다.
+2. **OAuth2** 화면의 Redirects에 `http://localhost:3000/api/auth/callback/discord`를 추가합니다. 운영 주소도 같은 방식으로 추가합니다.
+3. 같은 화면의 Client ID와 Client Secret을 `.env`의 `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`에 넣습니다.
+4. **Bot** 화면에서 토큰을 만들어 `DISCORD_BOT_TOKEN`에 넣습니다. Public Bot은 끄는 것을 권합니다. Privileged Gateway Intents는 켜지 않아도 됩니다.
+5. **OAuth2 → URL Generator**에서 `bot`만 고르고, 권한은 아무것도 고르지 않은 채 나온 주소로 봇을 조직 서버에 초대합니다. 서버 관리 권한이 있는 사람이 해야 합니다.
+6. 디스코드 앱의 설정 → 고급에서 개발자 모드를 켭니다. 서버 이름을 오른쪽 클릭해 ID를 복사하고 `DISCORD_GUILD_ID`에 넣습니다.
+7. 서버 설정 → 역할에서 조직원 역할의 ID를 복사해 `DISCORD_ROLE_IDS`에 넣습니다. 여러 개면 쉼표로 나눕니다.
+8. `openssl rand -base64 32`의 결과를 `AUTH_SECRET`에 넣습니다. 이 값을 바꾸면 모두 다시 로그인해야 합니다.
+
+채운 값은 다음 명령으로 확인합니다. 비밀 값은 출력하지 않습니다.
+
+```bash
+pnpm discord:check
+```
+
+봇 토큰, Client Secret, `AUTH_SECRET`은 채팅이나 저장소에 올리지 마세요. 봇 프로그램을 따로 켜 둘 필요는 없습니다. 서버 목록에서 봇이 오프라인으로 보여도 정상입니다.
 
 ## 회원 관리
 
@@ -38,7 +48,7 @@ Client Secret과 `AUTH_SECRET`은 채팅이나 저장소에 올리지 마세요.
 pnpm user suspend <닉네임> <사유>
 ```
 
-`suspend`(정지), `restore`(정지 해제), `withdraw`(탈퇴, 되돌릴 수 없음)를 쓸 수 있습니다. 디스코드에서 역할을 회수한 사람은 따로 처리하지 않아도 하루 안에 로그아웃됩니다.
+`suspend`(정지), `restore`(정지 해제), `withdraw`(탈퇴, 되돌릴 수 없음)를 쓸 수 있습니다. 디스코드에서 역할을 회수한 사람은 따로 처리하지 않아도, 마지막 확인에서 한 시간이 지난 뒤 접속하면 로그아웃됩니다.
 
 ## 명령어
 
