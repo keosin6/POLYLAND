@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { LAKE, PIER, PROPS } from "./map";
+import { moves } from "./merge";
 import { boardFace, crateFace, paint, pixelTexture, speckled, stripes } from "./pixels";
 
 /** 장면이 빌려주는 연장. 재질을 함께 써서 그리는 횟수와 메모리를 아낀다. */
@@ -172,6 +173,7 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
   for (const [dx, dz] of [[-1.05, -0.4], [1.05, -0.4], [-1.05, 0.45], [1.05, 0.45]] as const) block("#d8a24e", 0.5, 0.14, 0.44, seotda.x + dx, 0.15, seotda.z + dz);
   for (let i = 0; i < 4; i++) block(i % 2 ? "#c4594f" : "#f0dcb0", 0.18, 0.04, 0.28, seotda.x - 0.4 + i * 0.27, 0.2, seotda.z + (i % 2) * 0.16 - 0.08);
 
+  for (const object of [boat, blades, ...bubbles, ...moles, ...snake, ...lanterns]) moves(object);
   return (elapsed) => {
     lanterns.slice(1).forEach((m, i) => { const t = (elapsed * 0.07 + i * 0.5) % 1; m.position.set(lanternStand.x + (i ? 0.7 : -0.7) + Math.sin(elapsed * 0.7 + i * 3) * 0.3 * t, 1.2 + t * 7, lanternStand.z - t); m.scale.setScalar(t > 0.94 ? (1 - t) / 0.06 : 1); });
     blades.rotation.z = elapsed * 0.35;

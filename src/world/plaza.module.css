@@ -20,6 +20,9 @@
 .whereabouts button { appearance: none; border: 0; cursor: pointer; padding: 13px 18px; font: 15px/1 var(--font-pixel-15); color: #2a1b22; background: var(--lamp); clip-path: var(--pixel-corner); }
 .whereabouts button:hover { background: #f8cb7c; }
 .whereabouts button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--ink); }
+.tools { display: flex; gap: 6px; }
+.whereabouts .quiet { color: var(--parchment); background: #39446d; }
+.whereabouts .quiet:hover { background: #4a578a; }
 .whereabouts p { padding: 5px 12px; font-size: 14px; color: var(--mist); background: var(--ink-glass); clip-path: var(--pixel-corner); }
 .notice { position: absolute; inset: 0; margin: auto; height: max-content; width: max-content; max-width: 80%; text-align: center; font: 15px/1.6 var(--font-pixel-15); }
 

@@ -9,6 +9,8 @@ import { PixelIcon } from "@/ui/PixelIcon";
 import { SPOTS, zoneAt } from "./map";
 import { PlazaMap } from "./PlazaMap";
 import type { World } from "./scene";
+import { loadChoice, loadFound, saveChoice, saveFound, type Quality, type QualityChoice } from "./quality";
+import { QualityPanel, SoftwareNotice } from "./QualityPanel";
 import { joinPlaza, type TogetherStatus } from "./together";
 import styles from "./plaza.module.css";
 
@@ -51,6 +53,9 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
   const [zone, setZone] = useState("광장");
   const [together, setTogether] = useState<TogetherStatus>({ others: 0, resting: false });
   const [near, setNear] = useState<string | null>(null);
+  const [quality, setQuality] = useState<{ choice: QualityChoice; now: Quality } | null>(null);
+  const [panel, setPanel] = useState<ReturnType<World["report"]> | null>(null);
+  const [software, setSoftware] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
@@ -67,12 +72,24 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
         if (cancelled) return;
         let first = true;
         let title = "광장";
+        const choice = loadChoice(), found = choice === "auto" ? loadFound() : choice, moved = new Map<HTMLElement, string>();
+        /** 화면 밖의 이름표는 옮기지 않고, 제자리인 것은 다시 쓰지 않는다. */
+        const move = (el: HTMLElement, visible: boolean, x: number, y: number, anchor: string) => {
+          const next = visible ? `translate(${Math.round(x)}px, ${Math.round(y)}px) ${anchor}` : "";
+          if (moved.get(el) === next) return;
+          moved.set(el, next);
+          if (next) el.style.transform = next;
+          el.style.visibility = next ? "visible" : "hidden";
+        };
         const signSpots = backdrop ? [] : SPOTS;
         const world = createWorld({
           canvas,
           look,
           reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
           start: backdrop ? undefined : lastPlace(),
+          quality: found,
+          adaptive: choice === "auto",
+          onQuality(now) { saveFound(now); setQuality({ choice: loadChoice(), now }); },
           onFrame(project, player, people) {
             let closest: string | null = null;
             let best = ENTER_DISTANCE;
@@ -80,10 +97,7 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
               const d = Math.hypot(player.x - x, player.z - z);
               const p = project(x, signY, z);
               const sign = signRefs.current[i];
-              if (sign) {
-                sign.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
-                sign.style.visibility = p.visible && d < SIGN_DISTANCE ? "visible" : "hidden";
-              }
+              if (sign) move(sign, p.visible && d < SIGN_DISTANCE, p.x, p.y, "translate(-50%, -50%)");
               if (d < best) { best = d; closest = href; }
             });
             if (closest !== nearRef.current) { nearRef.current = closest; setNear(closest); }
@@ -99,19 +113,19 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
                 names.set(nickname, name);
               }
               const p = project(x, NAME_Y, z);
-              name.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`;
-              name.style.visibility = p.visible ? "visible" : "hidden";
+              move(name, p.visible, p.x, p.y, "translate(-50%, -100%)");
             }
-            for (const [nickname, name] of names) if (!here.has(nickname)) { name.remove(); names.delete(nickname); }
+            for (const [nickname, name] of names) if (!here.has(nickname)) { name.remove(); moved.delete(name); names.delete(nickname); }
             placesRef.current = { me: { x: player.x, z: player.z }, others };
             const now = zoneAt(player.x, player.z)?.title;
             if (now && now !== title) { title = now; setZone(now); }
             if (pointerRef.current) worldRef.current?.walkTo(pointerRef.current.x, pointerRef.current.y);
             plaza?.move(player.x, player.z);
-            if (first) { first = false; setStatus("ready"); }
+            if (first) { first = false; setSoftware(world.report().software); setStatus("ready"); }
           },
         });
         worldRef.current = world;
+        if (found) setQuality({ choice, now: found });
         if (!backdrop) plaza = joinPlaza({ setPeople: (people) => worldRef.current?.setPeople(people), onStatus: setTogether });
         const resize = () => world.resize(canvas.clientWidth, canvas.clientHeight);
         observer = new ResizeObserver(resize);
@@ -134,6 +148,13 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
     };
   }, [itemKey, backdrop]);
 
+  const choose = (choice: QualityChoice) => {
+    saveChoice(choice);
+    // 자동으로 돌아가면 보통에서 시작해 필요하면 더 낮춘다.
+    const now = choice === "auto" ? (loadFound() ?? "medium") : choice;
+    worldRef.current?.setQuality(now, choice === "auto");
+    setQuality({ choice, now });
+  };
   const openMap = () => { pointerRef.current = null; setMap(placesRef.current); };
 
   useEffect(() => {
@@ -196,10 +217,15 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
       )}
       {!backdrop && status === "ready" && (
         <div className={styles.whereabouts}>
-          <button type="button" onClick={openMap}>지도</button>
+          <div className={styles.tools}>
+            <button type="button" className={styles.quiet} onClick={() => { pointerRef.current = null; setPanel(worldRef.current!.report()); }}>화질</button>
+            <button type="button" onClick={openMap}>지도</button>
+          </div>
           <p role="status">{zone}, {together.resting ? "오늘은 함께 걷기를 쉬어요" : together.others ? `${together.others}명과 함께 있어요` : "지금은 혼자예요"}</p>
         </div>
       )}
+      {!backdrop && status === "ready" && software && <SoftwareNotice />}
+      {panel && quality && <QualityPanel {...quality} report={panel} onChoose={choose} onClose={() => setPanel(null)} />}
       {map && <PlazaMap me={map.me} others={map.others} onTravel={(x, z) => worldRef.current?.travel(x, z)} onClose={() => setMap(null)} />}
       {status === "loading" && <p className={styles.notice} role="status">광장에 불을 켜는 중</p>}
       {!backdrop && status === "failed" && <p className={styles.notice} role="alert">이 브라우저에서는 광장을 그릴 수 없어요. 아래 메뉴로 이동해 주세요.</p>}
