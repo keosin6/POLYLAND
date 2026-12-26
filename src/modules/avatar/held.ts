@@ -6,14 +6,14 @@ import { Z, type Anchor, type DrawnPart, type Paint } from "./sprite";
  * 손에 드는 것. 좌표는 점 단위로 손이 (0, 0), 바깥쪽이 +x, 위쪽이 +y다.
  * 한 번만 그리면 방향마다 맞는 손으로 옮기고, tilt만큼 바깥으로 기울여 얼굴을 가리지 않게 한다.
  */
-interface Hand {
+export interface Hand {
   /** 뒤에서 본 모습인지 */
   back: boolean;
   put(color: string | Ramp, points: readonly Point[], paint?: Paint): void;
   /** 자루나 줄처럼 가는 것 */
   line(color: string, x: number, y: number, u: number, v: number, w?: number, paint?: Paint): void;
 }
-const held = (id: string, tilt: number, draw: (hand: Hand) => void, { behind = false, left = false } = {}): DrawnPart => ({
+export const held = (id: string, tilt: number, draw: (hand: Hand) => void, { behind = false, left = false } = {}): DrawnPart => ({
   id,
   slot: "hand",
   draw(b) {
@@ -26,15 +26,15 @@ const held = (id: string, tilt: number, draw: (hand: Hand) => void, { behind = f
   },
 });
 
-const mirrored = (half: readonly Point[]): Point[] => [...half, ...half.map(([x, y]) => [-x, y] as const).reverse()];
-const gem = (h: Hand, color: string, x: number, y: number, r = 1.4) => { h.put(color, ellipse(x, y, r, r), { lift: 0.1 }); h.put("#ffffff", ellipse(x - 0.4, y + 0.5, 0.6, 0.6), { cast: false }); };
+export const mirrored = (half: readonly Point[]): Point[] => [...half, ...half.map(([x, y]) => [-x, y] as const).reverse()];
+export const gem = (h: Hand, color: string, x: number, y: number, r = 1.4) => { h.put(color, ellipse(x, y, r, r), { lift: 0.1 }); h.put("#ffffff", ellipse(x - 0.4, y + 0.5, 0.6, 0.6), { cast: false }); };
 /** 양날. 왼쪽 면은 밝고 오른쪽 면은 어두우며 가운데에 홈이 있다. */
-const blade = (h: Hand, light: string, dark: string, groove: string, w: number, from: number, to: number) => {
+export const blade = (h: Hand, light: string, dark: string, groove: string, w: number, from: number, to: number) => {
   h.put(dark, [[-w, from], [-w, to - w * 1.8], [0, to], [w, to - w * 1.8], [w, from]]);
   h.put(light, [[-w, from], [-w, to - w * 1.8], [0, to], [0, from]], { cast: false, lift: 0.3 });
   h.line(groove, 0, from, 0, to - w * 2.6, 1, { cast: false });
 };
-const grip = (h: Hand, wrap: string, metal: string, stone: string, y = -4) => { h.line(wrap, 0, y, 0, 4, 1.8); gem(h, stone, 0, y - 1, 1.5); h.put(metal, ellipse(0, y - 1, 0.5, 0.5), { cast: false }); };
+export const grip = (h: Hand, wrap: string, metal: string, stone: string, y = -4) => { h.line(wrap, 0, y, 0, 4, 1.8); gem(h, stone, 0, y - 1, 1.5); h.put(metal, ellipse(0, y - 1, 0.5, 0.5), { cast: false }); };
 
 export const holySword = held("hand.holy-sword", 16, (h) => {
   blade(h, "#f4f8ff", "#a8bcdc", "#5f8cc8", 2.4, 5, 35);
@@ -63,7 +63,7 @@ export const greatScythe = held("hand.moon-scythe", 8, (h) => {
   h.put("#eef3ff", [[-1, 36], [-6, 36.6], [-13, 36.4], [-20, 32.4], [-25, 26], [-19.6, 32], [-12, 35.4], [-5, 35], [0, 33.6]], { cast: false, lift: 0.4 });
   h.put("#d9a75a", [[2, 41], [4.6, 36], [2, 30.6], [-1.6, 32], [-1.6, 39]], { lift: 0.12 }); gem(h, "#8a6af0", 0.8, 36, 1.7); h.line("#8a5aa8", 1.6, 31, 4.4, 23, 1.3); h.line("#b07ac8", 1.4, 31, 1.8, 21, 1.2);
 });
-const spikes = (cx: number, cy: number, n: number, r: number, q: number, turn = -90): Point[] => Array.from({ length: n * 2 }, (_, i) => { const a = ((turn + (i * 180) / n) * Math.PI) / 180, k = i % 2 ? q : r; return [cx + k * Math.cos(a), cy - k * Math.sin(a)] as const; });
+export const spikes = (cx: number, cy: number, n: number, r: number, q: number, turn = -90): Point[] => Array.from({ length: n * 2 }, (_, i) => { const a = ((turn + (i * 180) / n) * Math.PI) / 180, k = i % 2 ? q : r; return [cx + k * Math.cos(a), cy - k * Math.sin(a)] as const; });
 export const moonStaff = held("hand.moon-staff", 8, (h) => {
   h.line("#7a5034", 0, -8, 0, 22, 1.8); h.line("#b88258", -0.4, 2, -0.4, 22, 0.8, { cast: false }); for (const y of [4, 18]) h.line("#e6b44c", -1.2, y, 1.2, y, 1.6, { cast: false });
   h.put("#f0c45c", Array.from({ length: 25 }, (_, i) => { const a = ((70 + i * 12) * Math.PI) / 180; return [7.4 * Math.cos(a), 28 + 7.4 * Math.sin(a)] as const; }).slice(0, 22).concat(Array.from({ length: 20 }, (_, i) => { const a = ((300 - i * 11) * Math.PI) / 180; return [1.8 + 5.2 * Math.cos(a), 28.6 + 5.2 * Math.sin(a)] as const; })), { lift: 0.15 });

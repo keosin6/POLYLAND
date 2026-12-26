@@ -6,15 +6,15 @@ import { Z, type DrawnPart, type Paint } from "./sprite";
  * 등에 다는 것. 왼쪽 날개 하나만 그리면 앞, 뒤, 옆모습이 모두 만들어지고 장면마다 조금씩 접었다 편다.
  * 좌표는 점 단위로 (가운데에서 바깥으로 떨어진 거리, 바닥에서의 높이)다. 바깥으로 32, 위로 55까지 쓸 수 있다.
  */
-type Put = (color: string | Ramp, points: readonly Point[], paint?: Paint) => void;
+export type Put = (color: string | Ramp, points: readonly Point[], paint?: Paint) => void;
 const FLAP = [0, -5, 6, 0, -5, 0];
 const ROOT: Point = [3, 18];
 const rotate = ([x, y]: Point, [cx, cy]: Point, deg: number): Point => { const a = (deg * Math.PI) / 180, dx = x - cx, dy = y - cy; return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]; };
 
-const back = (id: string, draw: DrawnPart["draw"], moves = false): DrawnPart => ({ id, slot: "back", moves, draw });
+export const back = (id: string, draw: DrawnPart["draw"], moves = false): DrawnPart => ({ id, slot: "back", moves, draw });
 /** 가장 넓게 편 날개도 그림 칸 안에 들어오게 하는 비율 */
 const REACH = 0.93;
-const wings = (id: string, draw: (put: Put) => void, flap = 1): DrawnPart => back(id, (b) => {
+export const wings = (id: string, draw: (put: Put) => void, flap = 1): DrawnPart => back(id, (b) => {
   const swing = FLAP[b.frame]! * flap, high = (v: number) => (37 - v) * 1.5;
   const pass = (at: (u: number, v: number) => Point, z: number, lift: number) => draw((color, points, paint = {}) =>
     b.shape("float", color, points.map((p) => { const [u, v] = rotate(p, ROOT, swing), [x, y] = at(u, v); return [24 + (x * 1.5 - 24) * REACH, high(y)] as const; }), { ...paint, z, lift: (paint.lift ?? 0) + lift, fade: paint.fade && { ...paint.fade, from: high(paint.fade.from), until: high(paint.fade.until) } }));
@@ -31,14 +31,14 @@ const wings = (id: string, draw: (put: Put) => void, flap = 1): DrawnPart => bac
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const along = (path: readonly Point[], k: number): Point => { const at = k * (path.length - 1), i = Math.min(path.length - 2, Math.floor(at)), [a, b] = [path[i]!, path[i + 1]!]; return [mix(a[0], b[0], at - i), mix(a[1], b[1], at - i)]; };
 /** 깃털 하나. 뿌리에서 부풀었다가 둥근 끝으로 모인다. */
-const feather = ([x, y]: Point, deg: number, length: number, w: number, curl = 0): Point[] => {
+export const feather = ([x, y]: Point, deg: number, length: number, w: number, curl = 0): Point[] => {
   const a = (deg * Math.PI) / 180, dx = Math.cos(a), dy = Math.sin(a), at = (t: number, k: number): Point => [x + dx * length * t - dy * (w * k + curl * t * t), y + dy * length * t + dx * (w * k + curl * t * t)];
   return [at(0, 0.6), at(0.35, 1), at(0.72, 1), at(0.92, 0.6), at(1, 0), at(0.92, -0.6), at(0.72, -1), at(0.35, -1), at(0, -0.6)];
 };
 interface Plume { long: string; tip: string; mid: string; short: string; bone: string; sharp?: boolean }
 const ARM: readonly Point[] = [[3, 18], [6.6, 28], [11, 34.6], [15.6, 38]];
 /** 새의 날개. 긴 깃, 가운데 깃, 짧은 깃을 기왓장처럼 겹치고 날개뼈로 마무리한다. */
-const plumage = (put: Put, c: Plume, arm = ARM, reach = 1) => {
+export const plumage = (put: Put, c: Plume, arm = ARM, reach = 1) => {
   const row = (n: number, color: string, long: readonly [number, number], w: number, from: number, to: number, paint: (i: number) => Paint) => {
     for (let i = 0; i < n; i++) { const k = i / (n - 1); put(color, feather(along(arm, 0.08 + k * 0.92), mix(from, to, k ** 0.9), mix(long[0], long[1], Math.sin(k * 1.9)) * reach, w * (c.sharp ? 0.85 : 1), -1.2), paint(i)); }
   };
@@ -58,7 +58,7 @@ export const seraphWings = wings("back.seraph-wings", (put) => {
   plumage(put, { long: "#fbf4e6", tip: "#f0c878", mid: "#fffaf0", short: "#fffdf8", bone: "#f8d987" }, [[3, 22], [6, 33], [10, 40], [14, 43]], 0.68);
 }, 0.8);
 
-const web = (put: Put, skin: string, deep: string, bone: string, claw: string, tips: readonly Point[], elbow: Point) => {
+export const web = (put: Put, skin: string, deep: string, bone: string, claw: string, tips: readonly Point[], elbow: Point) => {
   // 손가락뼈 사이마다 막을 따로 그려 팽팽하게 늘어진 느낌을 낸다.
   for (let i = 0; i < tips.length - 1; i++) { const [a, b] = [tips[i]!, tips[i + 1]!], sag: Point = [mix((a[0] + b[0]) / 2, elbow[0], 0.24), mix((a[1] + b[1]) / 2, elbow[1], 0.24)]; put(skin, [elbow, a, sag, b, ...(i === tips.length - 2 ? [ROOT] : [])], { lift: i % 2 ? 0.08 : -0.1, fade: { to: deep, from: elbow[1] - 3, until: b[1] - 2 } }); }
   for (const [x, y] of tips.slice(0, -1)) { const dx = x - elbow[0], dy = y - elbow[1], d = Math.hypot(dx, dy); put(bone, [[elbow[0] - (dy / d) * 0.9, elbow[1] + (dx / d) * 0.9], [x, y], [elbow[0] + (dy / d) * 0.9, elbow[1] - (dx / d) * 0.9]], { cast: false, lift: 0.1 }); }
@@ -144,11 +144,11 @@ export const grandRibbon = wings("back.grand-ribbon", (put) => {
   put("#f0a8b4", [[-1, 19], [2.6, 19.4], [2.6, 12.6], [-1, 13]], { lift: 0.1 }); put("#f6d27a", ellipse(0, 16, 1.5, 1.5), { lift: 0.2 });
 }, 0.5);
 
-const wheel = (id: string, draw: (put: (color: string, points: readonly Point[], paint?: Paint) => void, side: boolean) => void): DrawnPart => back(id, (b) => {
+export const wheel = (id: string, draw: (put: (color: string, points: readonly Point[], paint?: Paint) => void, side: boolean) => void): DrawnPart => back(id, (b) => {
   const side = b.facing === "side", z = b.facing === "back" ? Z.cape : Z.behind, k = side ? 0.42 : 1, cx = side ? 9 : 16;
   draw((color, points, paint) => b.shape("float", color, points.map(([u, v]) => [(cx + u * k) * 1.5, (37 - v) * 1.5] as const), { z, ...paint, fade: paint?.fade && { ...paint.fade, from: (37 - paint.fade.from) * 1.5, until: (37 - paint.fade.until) * 1.5 } }), side);
 });
-const arc = (r: number, x: number, y: number, from: number, to: number, n = 32): Point[] => Array.from({ length: n + 1 }, (_, i) => { const a = ((from + ((to - from) * i) / n) * Math.PI) / 180; return [x + r * Math.cos(a), y + r * Math.sin(a)] as const; });
+export const arc = (r: number, x: number, y: number, from: number, to: number, n = 32): Point[] => Array.from({ length: n + 1 }, (_, i) => { const a = ((from + ((to - from) * i) / n) * Math.PI) / 180; return [x + r * Math.cos(a), y + r * Math.sin(a)] as const; });
 /** 등 뒤에 뜬 큰 초승달 */
 export const crescentMoon = wheel("back.crescent-moon", (put) => {
   put("#f3d076", [...arc(24, 0, 27, 52, -232), ...arc(20.6, 0, 33, -216, 36)], { fade: { to: "#c98444", from: 24, until: 2 }, lift: 0.12 });

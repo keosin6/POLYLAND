@@ -5,7 +5,7 @@ import { Z, type Brush, type DrawnPart } from "./sprite";
 type Palette = Readonly<Record<string, string>>;
 const LINE = "#1d1826";
 /** rows를 찍고 둘레에 외곽선을 두른다. step이 홀수인 장면에는 other를 쓴다. */
-const beast = (id: string, x: number, y: number, colors: Palette, rows: readonly string[], other: readonly string[] = rows, extra?: (b: Brush, at: (x: number) => number) => void): DrawnPart => ({
+export const beast = (id: string, x: number, y: number, colors: Palette, rows: readonly string[], other: readonly string[] = rows, extra?: (b: Brush, at: (x: number) => number) => void): DrawnPart => ({
   id, slot: "pet", moves: true,
   draw(b) {
     const art = b.frame % 2 ? other : rows, flip = b.facing === "back", at = (u: number) => (flip ? 31 - u : u);
@@ -18,7 +18,7 @@ const beast = (id: string, x: number, y: number, colors: Palette, rows: readonly
     extra?.(b, at);
   },
 });
-const swap = (rows: readonly string[], changes: Readonly<Record<number, string>>) => rows.map((r, i) => changes[i] ?? r);
+export const swap = (rows: readonly string[], changes: Readonly<Record<number, string>>) => rows.map((r, i) => changes[i] ?? r);
 
 const wolf = [
   "           w  w ",
