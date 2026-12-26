@@ -1,0 +1,1 @@
+ALTER TYPE "public"."avatar_slot" ADD VALUE 'effect';

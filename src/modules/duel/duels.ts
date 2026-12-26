@@ -86,18 +86,25 @@ export async function findMatch(db: Db, userId: string, game: DuelGameId, setup:
   if (busy) return busy;
   if (!(await isDuelOpen(db))) throw new DuelError("대결은 지금 쉬는 중이에요.");
   if (stake) await refuseUnlessBettable(db, userId, stake, new Date(now)).catch((error) => { throw refused(error); });
-  const waiting = await db.select({ id: duels.id }).from(duels).innerJoin(duelSeats, eq(duelSeats.duelId, duels.id)).where(and(eq(duels.gameId, game), eq(duels.stake, stake), eq(duels.phase, "wait"), gt(duelSeats.seenAt, new Date(now - ABSENT_MS)))).orderBy(duels.createdAt).limit(5);
-  for (const { id } of waiting) {
-    let sat = false;
-    await update(db, id, now, (s, g) => { if (s.phase !== "wait" || !s.seats.some(Boolean) || s.seats.every(Boolean)) return null; act(s, g, userId, { kind: "sit", setup }, { now, coin }); sat = true; return null; }, userId);
-    if (sat) return id;
+  const findWaiting = (tx: Pick<Db, "select">) => tx.select({ id: duels.id }).from(duels).innerJoin(duelSeats, eq(duelSeats.duelId, duels.id)).where(and(eq(duels.gameId, game), eq(duels.stake, stake), eq(duels.phase, "wait"), gt(duelSeats.seenAt, new Date(now - ABSENT_MS)))).orderBy(duels.createdAt).limit(5);
+  for (let attempt = 0; ; attempt++) {
+    for (const { id } of await findWaiting(db)) {
+      let sat = false;
+      await update(db, id, now, (s, g) => { if (s.phase !== "wait" || !s.seats.some(Boolean) || s.seats.every(Boolean)) return null; act(s, g, userId, { kind: "sit", setup }, { now, coin }); sat = true; return null; }, userId);
+      if (sat) return id;
+    }
+    const opened = await openRoom(attempt >= 5);
+    if (opened) return opened;
   }
-  return db.transaction(async (tx) => {
+  /** 새 방을 연다. 같은 순간에 찾은 사람들이 저마다 방을 열고 엇갈리지 않게, 한 명씩 다시 확인하고 연다. */
+  function openRoom(must: boolean) { return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`duel:${game}:${stake}`}))`);
+    if (!must && (await findWaiting(tx)).length) return null;
     const state = emptyDuel({ id: userId, setup }, now), [row] = await tx.insert(duels).values({ gameId: game, stake, state, until: state.until }).returning({ id: duels.id });
     const added = await tx.insert(duelSeats).values({ userId, duelId: row!.id, seat: 0, seenAt: new Date(now) }).onConflictDoNothing().returning({ seat: duelSeats.seat });
     if (!added.length) throw new DuelError("다른 창에서 이미 상대를 찾고 있어요.");
     return row!.id;
-  });
+  }); }
 }
 
 export interface PlayerView { id: string; name: string; items: string[] }

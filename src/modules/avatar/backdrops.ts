@@ -195,6 +195,34 @@ function skyIsles(rect: Rect) {
   rect("#f0e2e6", 0, 46, BACKDROP_W, 10); rect("#ffffff", 0, 46, BACKDROP_W, 1); for (let i = 0; i < 16; i++) rect(i % 2 ? "#dcc8d8" : "#ffffff", (i * 19) % 58, 48 + ((i * 3) % 8), 7, 1);
 }
 
+/** 별과 달이 비치는 밤바다 신전 */
+function moonTemple(rect: Rect) {
+  sky(rect, ["#1c2350", "#2a3470", "#454a8c", "#6c62a4", "#a884b4"], 40);
+  const random = createRandom("temple"); for (let i = 0; i < 46; i++) rect(i % 4 ? "#a8b4e8" : "#fff4d0", random.int(63), random.int(34), 1, 1);
+  for (let y = -10; y <= 10; y++) { const half = Math.floor(Math.sqrt(105 - y * y)); rect("#6a6cb0", 32 - half - 1, 15 + y, half * 2 + 2, 1); rect("#fbf0d0", 32 - half, 15 + y, half * 2, 1); } for (const [x, y, w] of [[27, 11, 4], [34, 16, 5], [29, 20, 3]] as const) rect("#e8d4b4", x, y, w, 2);
+  rect("#2c3c7c", 0, 38, BACKDROP_W, 20); for (let y = 39; y < 56; y += 2) { const w = 3 + (y - 38); rect("#f0dcc0", 32 - w / 2, y, w, 1); rect("#4c5ca4", (y * 7) % 20, y, 9, 1); rect("#4c5ca4", 42 + ((y * 5) % 12), y, 8, 1); }
+  for (const x of [2, 12, 48, 58]) { rect("#8a84b8", x, 10, 5, 34); rect("#d4cce8", x, 10, 2, 34); rect("#b4aad4", x + 2, 10, 1, 34); rect("#e8e0f4", x - 1, 8, 7, 2); rect("#a49cc8", x - 1, 44, 7, 3); } rect("#c4bce0", 0, 4, 20, 4); rect("#c4bce0", 46, 4, 18, 4); rect("#8a84b8", 0, 7, 20, 1); rect("#8a84b8", 46, 7, 18, 1);
+  rect("#a49cc8", 0, 48, BACKDROP_W, 8); rect("#dcd4f0", 0, 48, BACKDROP_W, 1); for (let x = 0; x < 64; x += 8) rect("#8078a8", x, 49, 1, 7);
+}
+/** 용암이 흐르는 화산 */
+function volcano(rect: Rect) {
+  sky(rect, ["#2c1830", "#4c2038", "#7c2c3c", "#b84838", "#f08a48"], 44);
+  for (let y = 0; y < 26; y++) { const half = 7 + y; rect("#4a2838", 32 - half, 16 + y, half * 2, 1); rect("#6c3a44", 32 - half, 16 + y, 4, 1); rect("#341c2c", 32 + half - 6, 16 + y, 6, 1); } rect("#ffd870", 26, 15, 12, 2); rect("#f0742c", 25, 17, 14, 1);
+  const random = createRandom("volcano"); for (let y = 17; y < 44; y++) { const x = 31 + Math.round(3 * Math.sin(y / 4)); rect("#d8482c", x - 1, y, 5, 1); rect("#ffc050", x, y, 2, 1); } for (let i = 0; i < 40; i++) rect(i % 3 ? "#f0843c" : "#ffe08a", random.int(63), random.int(40), 1, 1);
+  for (const [x, y, w] of [[8, 4, 18], [36, 2, 20], [2, 9, 14], [44, 8, 16]] as const) { rect("#3a2434", x, y, w, 3); rect("#5c3444", x + 2, y, w - 5, 1); }
+  rect("#e8602c", 0, 42, BACKDROP_W, 14); for (let i = 0; i < 14; i++) rect(i % 2 ? "#ffc458" : "#c03c2c", (i * 23) % 58, 43 + (i % 4), 6, 1);
+  for (let x = 0; x < 64; x++) { const h = 9 + Math.round(2 * Math.sin(x / 3) + 1.4 * Math.cos(x / 1.7)); rect("#3a2434", x, 57 - h, 1, h); rect("#7a4448", x, 57 - h, 1, 1); } for (let i = 0; i < 9; i++) rect("#f0743c", 3 + i * 7, 52 + (i % 3), 3, 1);
+}
+/** 밤의 경찰서 앞 네거리 */
+function policeStreet(rect: Rect) {
+  sky(rect, ["#232a54", "#38407a", "#5c5490", "#94709c", "#dc9c94"], 36);
+  const random = createRandom("street"); for (const [x, h, w, c] of [[0, 24, 12, "#3a3c68"], [50, 28, 14, "#3a3c68"], [10, 16, 10, "#4a4a7c"], [42, 18, 10, "#4a4a7c"]] as const) { rect(c, x, 44 - h, w, h); rect("#5c5c90", x, 44 - h, w, 1); for (let y = 47 - h; y < 42; y += 3) for (let u = x + 2; u < x + w - 1; u += 3) if (random.int(3)) rect(random.int(2) ? "#ffd890" : "#f0b470", u, y, 1, 2); }
+  rect("#c8bca8", 17, 20, 30, 25); rect("#e8dcc4", 17, 20, 30, 1); rect("#a89c94", 45, 20, 2, 25); rect("#34508a", 15, 24, 34, 5); rect("#5a78b8", 15, 24, 34, 1); for (const x of [23, 27, 31, 35, 39]) rect("#fff0c0", x, 26, 2, 1); rect("#7a4a3c", 28, 34, 8, 11); rect("#ffd890", 29, 36, 6, 5); rect("#7a4a3c", 32, 36, 1, 9); for (const x of [19, 39]) { rect("#54688c", x, 32, 6, 7); rect("#ffe0a0", x + 1, 33, 4, 5); rect("#54688c", x + 3, 33, 1, 5); }
+  rect("#f0503c", 29, 16, 3, 3); rect("#4f8cf8", 32, 16, 3, 3); rect("#ffd8d0", 29, 16, 1, 1); rect("#d8e8ff", 32, 16, 1, 1); rect("#c8bca8", 27, 19, 10, 1);
+  for (const x of [8, 55]) { rect("#2c3050", x, 22, 1, 24); rect("#ffe9a8", x - 1, 20, 3, 3); rect("#fffbe4", x, 21, 1, 1); }
+  rect("#5c5c84", 0, 44, BACKDROP_W, 12); rect("#8484ac", 0, 44, BACKDROP_W, 1); for (let x = 2; x < 64; x += 9) rect("#e8e0cc", x, 50, 5, 1); for (let i = 0; i < 12; i++) rect("#6c6c98", (i * 17) % 60, 46 + ((i * 5) % 9), 4, 1); rect("#e8b878", 28, 45, 8, 2);
+}
+
 export const BACKDROPS: Readonly<Record<string, (rect: Rect) => void>> = {
   "background.clock-tower": clockTower,
   "background.harbor": harbor,
@@ -205,6 +233,9 @@ export const BACKDROPS: Readonly<Record<string, (rect: Rect) => void>> = {
   "background.aurora": auroraField,
   "background.flower-hill": flowerHill,
   "background.sky-isles": skyIsles,
+  "background.moon-temple": moonTemple,
+  "background.volcano": volcano,
+  "background.police-street": policeStreet,
 };
 
 export function drawBackdrop(ctx: CanvasRenderingContext2D, id: string | undefined) {

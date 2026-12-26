@@ -126,7 +126,11 @@ export function fill(points: readonly Point[], colors: Ramp, { grain = "smooth",
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     if (!at(x, y)) continue;
     let v = lift + 0.42 * edge(x, y, -1, 0) + 0.62 * edge(x, y, 0, -1) - 0.52 * edge(x, y, 1, 0) - 0.66 * edge(x, y, 0, 1);
-    if (grain === "cloth") v += 0.16 * (((x + y) & 1) ? 1 : -1) + 0.16 * speck(x, y);
+    if (grain === "cloth") {
+      // 가운데서 바깥으로 퍼지며 내려오는 주름. 밝은 줄 옆에 그늘 줄이 온다.
+      const fold = (((Math.round(x - 16 - ((x - 16) * (y - 20)) * 0.018) % 4) + 4) % 4);
+      v += fold === 0 ? 0.3 : fold === 2 ? -0.26 : 0;
+    }
     if (grain === "hair") {
       // 벽돌처럼 두 줄마다 한 칸 어긋난 짧은 가닥. 굵은 점에서도 머릿결로 읽힌다.
       const strand = (x + (y >> 1)) & 1 ? 1 : -1;

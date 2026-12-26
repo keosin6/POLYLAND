@@ -43,7 +43,7 @@ export function Opening({ boxId, prizeId, look, note, actions, onClose }: Props)
       <ChestScene boxId={boxId} phase={phase} rarity={rarity} className={styles.backdrop} />
       {shown ? (
         <div className={styles.reveal} data-rarity={prize.rarity}>
-          <div className={styles.figure}><TurnableAvatar items={look} scale={5} /></div>
+          <div className={styles.figure}><TurnableAvatar items={look} scale={5} view="wide" /></div>
           <div className={styles.card}>
             <div role="status">
               <p className={styles.rarity}>{RARITY_NAMES[prize.rarity]}</p>

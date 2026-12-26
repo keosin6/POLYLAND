@@ -1,6 +1,6 @@
 "use client";
 
-import { FRAME_H, FRAME_W } from "@/modules/avatar/sprite";
+import { FRAME_H, FRAME_W, PAD_TOP, PAD_X } from "@/modules/avatar/sprite";
 import { PixelCanvas, useAvatarSheet, type Paint } from "../play/PixelCanvas";
 import { PadButton, RealtimeFrame, useKeys, useRealtime } from "../play/realtime";
 import type { GameViewProps } from "../views";
@@ -44,8 +44,8 @@ function draw(s: RunState, ctx: CanvasRenderingContext2D, paint: Paint, sheet: H
   if (!sheet) return;
   const frame = s.height > 0 ? 2 : 2 + (Math.floor(s.dist / 14) % 4), duck = s.ducking && s.height === 0;
   // 숙일 때는 다리를 접은 만큼 아래로 내려 그린다.
-  const rows = duck ? 23 : FRAME_H;
-  ctx.drawImage(sheet, frame * FRAME_W, 2 * FRAME_H, FRAME_W, rows, RUNNER_X - 10, Math.round(GROUND + 2 - rows - s.height), FRAME_W, rows);
+  const rows = duck ? 23 + PAD_TOP : FRAME_H - 2;
+  ctx.drawImage(sheet, frame * FRAME_W, 2 * FRAME_H, FRAME_W, rows, RUNNER_X - 10 - PAD_X, Math.round(GROUND + 2 - rows - s.height), FRAME_W, rows);
 }
 
 export default function EndlessRunView({ seed, mode, avatar, finish }: GameViewProps) {

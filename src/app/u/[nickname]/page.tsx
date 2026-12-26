@@ -35,7 +35,7 @@ export default async function ProfilePage({ params }: Props) {
     <SectionPage href="/hall" title={profile.nickname} summary={`${joined}에 폴리랜드에 왔어요`} icon="avatar">
       <div className={styles.layout}>
         <div className={styles.portrait}>
-          <AvatarPreview items={profile.items} scale={8} animated scenery />
+          <AvatarPreview items={profile.items} scale={6} animated scenery />
           {profile.userId === user.id && <Link href="/avatar">의상실에서 갈아입기</Link>}
         </div>
         <div>

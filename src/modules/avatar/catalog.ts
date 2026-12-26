@@ -1,6 +1,8 @@
 import type { AvatarSlot } from "./slots";
 import * as b from "./body";
+import * as z from "./beasts";
 import * as c from "./coiffure";
+import { effectsOf } from "./effects";
 import * as f from "./finery";
 import * as o2 from "./gala";
 import * as g from "./gear";
@@ -9,13 +11,14 @@ import * as n from "./held";
 import * as o from "./outfits";
 import * as p from "./pets";
 import type { AvatarColors, AvatarLook, AvatarPart } from "./sprite";
+import * as s from "./splendor";
 import * as w from "./wings";
 
 export type Rarity = "common" | "uncommon" | "rare" | "epic" | "limited";
 export const RARITY_NAMES: Readonly<Record<Rarity, string>> = { common: "일반", uncommon: "고급", rare: "희귀", epic: "특급", limited: "한정" };
 /** 그림이 있는 칸과 순서. 상점과 도감이 쓴다. */
 export const DRAWN_SLOTS = [
-  ["hair", "머리"], ["face", "얼굴"], ["outfit", "옷"], ["shoes", "신발"], ["hat", "모자"], ["glasses", "안경"], ["accessory", "소품"], ["back", "등 장식"], ["hand", "손에 든 것"], ["pet", "친구"], ["background", "배경"],
+  ["hair", "머리"], ["face", "얼굴"], ["outfit", "옷"], ["shoes", "신발"], ["hat", "모자"], ["glasses", "안경"], ["accessory", "소품"], ["back", "등 장식"], ["hand", "손에 든 것"], ["pet", "친구"], ["effect", "효과"], ["background", "배경"],
 ] as const satisfies readonly (readonly [AvatarSlot, string])[];
 /** 의상실에서는 칭호도 고른다. */
 export const DRESS_SLOTS = [...DRAWN_SLOTS, ["title", "칭호"]] as const satisfies readonly (readonly [AvatarSlot, string])[];
@@ -33,7 +36,7 @@ export interface CatalogItem {
   saleEndsAt?: Date;
   /** 머리색을 정하지 않았을 때의 색. 머리에만 있다. */
   hairColor?: string;
-  /** 배경은 파츠 대신 backdrops.ts에 같은 ID로 그린다. 칭호는 이름만 있다. */
+  /** 배경과 효과는 파츠 대신 backdrops.ts와 effects.ts에 같은 ID로 그린다. 칭호는 이름만 있다. */
   part?: AvatarPart;
 }
 
@@ -42,6 +45,7 @@ const item = (part: AvatarPart, name: string, rarity: Rarity, price: number | nu
 const hair = (part: AvatarPart, name: string, hairColor: string, rarity: Rarity, price: number | null): CatalogItem => ({ ...item(part, name, rarity, price), hairColor });
 const backdrop = (id: string, name: string, rarity: Rarity, price: number | null): CatalogItem => ({ id, slot: "background", name, rarity, price, stockLimit: null });
 
+const effect = (id: string, name: string, rarity: Rarity, price: number | null = null): CatalogItem => ({ id: `effect.${id}`, slot: "effect", name, rarity, price, stockLimit: null });
 const title = (id: string, name: string, rarity: Rarity): CatalogItem => ({ id, slot: "title", name, rarity, price: null, stockLimit: null });
 
 /** 모두가 처음부터 가지는 머리. 스타일 이름은 고르기 쉽게 나눈 것일 뿐이고 누구나 무엇이든 쓸 수 있다. */
@@ -225,6 +229,136 @@ export const ITEMS: readonly CatalogItem[] = [
   item(p.starPhoenix, "아기 불새", "epic", null),
   item(p.starRing, "별의 고리", "epic", null),
   item(f.halo, "후광", "epic", null),
+  // ---- 움직이는 효과와 더 공들인 차림 ----
+  // 상점
+  effect("hearts", "떠오르는 하트", "uncommon", 600),
+  effect("bubbles", "비눗방울", "uncommon", 600),
+  effect("fireflies", "반딧불이", "uncommon", 600),
+  effect("golden-aura", "황금빛 기운", "epic", 2400),
+  item(z.ribbonTeddy, "리본 곰 인형", "rare", 900),
+  item(z.cloudPuff, "꼬마 구름", "rare", 900),
+  item(s.windScarf, "바람 타는 목도리", "rare", 700),
+  item(s.silkBow, "푸른 비단 리본", "uncommon", 260),
+  item(s.jewelNecklace, "붉은 보석 목걸이", "uncommon", 320),
+  item(s.bellCollar, "방울 목띠", "uncommon", 260),
+  item(s.headphones, "분홍 헤드폰", "rare", 600),
+  item(s.chefHat, "요리사 모자", "uncommon", 260),
+  item(s.chefCoat, "요리사 옷", "uncommon", 400),
+  item(s.heartShades, "하트 안경", "uncommon", 300),
+  item(s.goggles, "황동 고글", "uncommon", 300),
+  item(s.bearSlippers, "곰 슬리퍼", "uncommon", 240),
+  item(s.ballet, "발레 신발", "uncommon", 240),
+  item(s.rollerSkates, "롤러스케이트", "rare", 500),
+  item(n.teaLute, "나그네의 비파", "rare", 700),
+  backdrop("background.police-street", "경찰서 앞 네거리", "rare", 800),
+  backdrop("background.moon-temple", "달빛 신전", "epic", 1200),
+  backdrop("background.volcano", "불의 산", "epic", 1200),
+  // 설빔
+  { ...item(s.tigerHanbok, "호랑이 저고리", "limited", 900), saleEndsAt: new Date("2027-03-01T00:00:00+09:00") },
+  // 머리 상자
+  hair(c.starBuns, "별 장식 똥머리", "#f0a8c8", "uncommon", null),
+  hair(c.undercut, "붉은 뒷머리", "#33303f", "uncommon", null),
+  hair(c.twinBraids, "꽃 땋은 양갈래", "#8f4a3a", "rare", null),
+  hair(c.featherCut, "깃털 층진 머리", "#6a4a3e", "rare", null),
+  hair(c.lionMane, "사자 갈기 머리", "#b8602c", "rare", null),
+  hair(c.comet, "혜성 꼬리 머리", "#3f4f9c", "epic", null),
+  hair(c.waterfall, "폭포수 긴 머리", "#3a5a9c", "epic", null),
+  hair(c.frostPony, "서리 높은 묶음", "#6f9cd8", "epic", null),
+  // 효과 상자
+  effect("melody", "춤추는 음표", "uncommon"),
+  effect("butterflies", "빛나는 나비 떼", "uncommon"),
+  effect("maple-storm", "단풍 회오리", "uncommon"),
+  effect("cherry-storm", "벚꽃 회오리", "uncommon"),
+  effect("gale", "푸른 바람", "uncommon"),
+  effect("water-ring", "물의 고리", "uncommon"),
+  effect("constellation", "별자리", "uncommon"),
+  effect("gold-rain", "금화 비", "uncommon"),
+  effect("inferno", "타오르는 불길", "rare"),
+  effect("azure-fire", "푸른 불길", "rare"),
+  effect("violet-fire", "보랏빛 불길", "rare"),
+  effect("jade-fire", "비취 불길", "rare"),
+  effect("blizzard", "눈보라", "rare"),
+  effect("ice-crystals", "얼음 수정", "rare"),
+  effect("fireworks", "불꽃놀이", "rare"),
+  effect("meteors", "쏟아지는 별똥별", "rare"),
+  effect("rose-sigil", "장미 마법진", "rare"),
+  effect("moon-sigil", "달의 마법진", "rare"),
+  effect("siren", "순찰차 경광등", "rare"),
+  effect("sun-sigil", "태양의 마법진", "epic"),
+  effect("thunder", "번개", "epic"),
+  effect("galaxy", "작은 은하", "epic"),
+  effect("heaven", "하늘의 빛", "epic"),
+  effect("spirit-swords", "맴도는 빛의 검", "epic"),
+  effect("azure-dragon", "청룡", "epic"),
+  effect("golden-dragon", "황룡", "epic"),
+  effect("phoenix", "불새 강림", "epic"),
+  effect("black-hole", "검은 별", "epic"),
+  // 출동 상자
+  item(n.policeBaton, "경광봉", "uncommon", null),
+  item(n.riotShield, "진압 방패", "uncommon", null),
+  item(s.radioSet, "무전기와 수갑", "uncommon", null),
+  item(s.goldBadge, "금빛 배지", "uncommon", null),
+  item(s.swatBoots, "특공대 군화", "uncommon", null),
+  item(s.racerSuit, "경주복", "uncommon", null),
+  item(s.skullMask, "해골 마스크", "uncommon", null),
+  item(s.honorSash, "훈장 어깨띠", "uncommon", null),
+  item(s.swatGear, "특공대 장비", "rare", null),
+  item(s.swatHelmet, "특공대 헬멧", "rare", null),
+  item(s.visor, "빛나는 바이저", "rare", null),
+  item(s.astronaut, "우주복", "rare", null),
+  item(s.spaceHelmet, "우주 헬멧", "rare", null),
+  item(z.patrolHound, "순찰견", "rare", null),
+  item(s.chiefCoat, "서장의 외투", "epic", null),
+  item(z.policeDrone, "순찰 드론", "epic", null),
+  // 전설 상자
+  item(s.furStole, "하얀 털목도리", "uncommon", null),
+  item(s.hipFlowers, "허리 꽃 장식", "uncommon", null),
+  item(s.potionBelt, "물약 허리띠", "uncommon", null),
+  item(s.flowerPatch, "장미 안대", "uncommon", null),
+  item(s.jokerShoes, "광대 신발", "uncommon", null),
+  item(s.harlequin, "광대 옷", "uncommon", null),
+  item(s.starHood, "별밤 두건", "uncommon", null),
+  item(z.jadeTurtle, "비취 거북", "uncommon", null),
+  item(w.auroraRibbon, "오로라 비단 띠", "rare", null),
+  item(w.clockworkWings, "태엽 날개", "rare", null),
+  item(w.cursedChains, "저주받은 사슬", "rare", null),
+  item(n.frostSpear, "서리 창", "rare", null),
+  item(n.royalLance, "왕실 기사창", "rare", null),
+  item(n.phoenixFan, "불새 깃 부채", "rare", null),
+  item(n.spiritOrb, "정령 구슬", "rare", null),
+  item(s.emeraldGown, "에메랄드 드레스", "rare", null),
+  item(s.moonPriest, "달 사제복", "rare", null),
+  item(s.samuraiPlate, "붉은 무사 갑옷", "rare", null),
+  item(s.mermaidDress, "인어 드레스", "rare", null),
+  item(s.antlers, "꽃사슴 뿔", "rare", null),
+  item(s.bridalVeil, "하얀 면사포", "rare", null),
+  item(s.valkyrieHelm, "날개 투구", "rare", null),
+  item(s.phoenixPin, "불새 비녀", "rare", null),
+  item(s.crystalMask, "수정 가면", "rare", null),
+  item(s.flameBoots, "불꽃 장화", "rare", null),
+  item(s.crystalBoots, "수정 장화", "rare", null),
+  item(s.cloudBoots, "구름 신발", "rare", null),
+  item(z.babyGriffin, "아기 그리핀", "rare", null),
+  item(z.spiritTrio, "세 정령", "rare", null),
+  item(z.goldenCarp, "하늘 금붕어", "rare", null),
+  item(w.seraphWings, "여섯 장 빛의 날개", "epic", null),
+  item(w.crystalWings, "수정 날개", "epic", null),
+  item(w.demonWings, "마왕의 날개", "epic", null),
+  item(w.sunWheel, "태양 바퀴", "epic", null),
+  item(w.lotusThrone, "연꽃 후광", "epic", null),
+  item(n.thunderHammer, "천둥 망치", "epic", null),
+  item(n.darkGreatsword, "어둠의 대검", "epic", null),
+  item(s.frostQueen, "얼음 여왕의 드레스", "epic", null),
+  item(s.sunEmperor, "태양 황제의 예복", "epic", null),
+  item(s.voidKnight, "심연의 기사 갑옷", "epic", null),
+  item(s.phoenixRobe, "불새의 예복", "epic", null),
+  item(s.flameCrown, "불꽃 왕관", "epic", null),
+  item(s.frostCrown, "얼음 왕관", "epic", null),
+  item(s.starCrown, "별이 도는 관", "epic", null),
+  item(z.frostWolf, "서리 늑대", "epic", null),
+  item(z.crystalFox, "수정 여우", "epic", null),
+  item(z.moonJelly, "달 해파리", "epic", null),
+  item(z.shoulderDragon, "어깨 위의 용", "epic", null),
   // 업적으로만 얻는다.
   item(g.laurel, "금빛 월계관", "epic", null),
   backdrop("background.clock-tower", "시계탑 꼭대기", "epic", null),
@@ -275,7 +409,7 @@ export const colorEntries = (c: { hairColor: string | null; outfitMain: string |
 
 /** 모습을 그릴 수 있는 파츠와 색으로 바꾼다. 그림이 없는 ID는 건너뛴다. */
 export function lookFromItems(look: readonly string[]): AvatarLook {
-  return { parts: [b.base, ...look.flatMap((id) => findItem(id)?.part ?? [])], colors: { ...DEFAULT_COLORS, hair: hairColorOf(look), main: dyeIn(look, "main"), sub: dyeIn(look, "sub") } };
+  return { parts: [b.base, ...look.flatMap((id) => findItem(id)?.part ?? [])], colors: { ...DEFAULT_COLORS, hair: hairColorOf(look), main: dyeIn(look, "main"), sub: dyeIn(look, "sub") }, effects: effectsOf(look) };
 }
 
 /** 광장 주민의 모습 */
@@ -286,6 +420,12 @@ export const TOWNSFOLK_LOOKS: readonly AvatarLook[] = [
 
 export const titleOf = (itemIds: readonly string[]) => itemIds.map(findItem).find((i) => i?.slot === "title")?.name;
 export const backdropOf = (itemIds: readonly string[]) => itemIds.find((id) => findItem(id)?.slot === "background");
+
+/** 몸 밖으로 넓게 펼쳐지는 칸 */
+const WIDE: ReadonlySet<string> = new Set(["back", "hand", "pet", "effect"]);
+export const isWide = (slot: string) => WIDE.has(slot);
+/** 펼쳐지는 것을 뺀 모습. 작은 그림과 아이템 목록에 쓴다. */
+export const slimLook = (look: readonly string[]) => look.filter((id) => !isWide(findItem(id)?.slot ?? ""));
 
 /** 같은 칸의 아이템을 바꿔 입은 모습. 옷을 갈아입으면 새 옷은 원래 색으로 보인다. */
 export function wearItem(itemIds: readonly string[], id: string): string[] {

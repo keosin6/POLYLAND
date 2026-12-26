@@ -113,6 +113,13 @@
       "when": 1798284431939,
       "tag": "0015_fancy_parts",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798286686865,
+      "tag": "0016_effect_slot",
+      "breakpoints": true
     }
   ]
 }

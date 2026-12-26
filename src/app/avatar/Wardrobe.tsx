@@ -3,7 +3,7 @@
 import Link from "@/ui/Link";
 import { useDeferredValue, useState, useTransition } from "react";
 import { DRESS_SLOTS, dyeOf, findItem, hairColorOf, HAIR_COLOR, isDye, ITEMS, wearItem, withDye, withHairColor, withoutDyes, type DressSlot, type Dye } from "@/modules/avatar/catalog";
-import { AvatarPreview } from "@/ui/AvatarPreview";
+import { ItemPicture } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
 import { ChoiceTabs, DressingRoom, itemGrid, ItemTile, SlotTabs, tileClass } from "@/ui/DressingRoom";
 import { ColorPicker } from "@/ui/ColorPicker";
@@ -68,8 +68,8 @@ export function Wardrobe({ owned, equipped }: { owned: readonly string[]; equipp
         {slot !== "face" && (
           <li>
             <button type="button" className={tileClass} data-text={slot === "title" || undefined} aria-pressed={!worn.some((id) => findItem(id)?.slot === slot)} onClick={() => change(bare)}>
-              {slot !== "title" && <AvatarPreview items={shownBare} scale={slot === "background" ? 2 : 3} scenery={slot === "background"} />}
-              <strong>{slot === "background" ? "저녁 하늘" : slot === "title" ? "칭호 없이" : "벗기"}</strong>
+              {slot !== "title" && <ItemPicture worn={shownBare} slot={slot} />}
+              <strong>{slot === "background" ? "저녁 하늘" : slot === "title" ? "칭호 없이" : slot === "effect" ? "효과 없이" : "벗기"}</strong>
             </button>
           </li>
         )}

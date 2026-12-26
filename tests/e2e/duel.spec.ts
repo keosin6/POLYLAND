@@ -64,8 +64,10 @@ test("두 사람이 짝지어 체스를 두고 한 판 더 하며, 다른 사람
   await mine.goto("/duel");
   await mine.getByRole("button", { name: "체스 상대 찾기" }).click();
   await expect(status(mine)).toHaveText("상대가 오면 바로 시작해요");
-  await guest.goto("/");
-  await guest.getByRole("link", { name: /체스 상대를 기다려요/ }).click();
+  // 광장은 기다리는 사람을 한 명만 알린다. 함께 도는 다른 시험의 사람이 먼저일 수 있다.
+  const call = guest.getByRole("link", { name: /체스 상대를 기다려요/ });
+  await expect(async () => { await guest.goto("/"); await expect(call).toBeVisible({ timeout: 1500 }); }).toPass({ timeout: 40_000 });
+  await call.click();
   await expect(guest.getByRole("button", { name: "상대하기" })).toBeVisible();
   await yours.goto("/duel");
   await yours.getByRole("button", { name: "체스 바로 두기" }).click();

@@ -1,0 +1,319 @@
+import type { Facing } from "./sprite";
+import type { Glyph } from "./glyphs";
+import { handPoint } from "./hold";
+
+/** dot은 한 점, glow는 둘레가 번지는 빛이다. */
+export type Shape = Glyph | "dot" | "glow";
+/**
+ * 움직이는 효과. 그림 파일이나 저장된 상태 없이 시각만으로 모든 입자의 자리를 계산한다.
+ * 그래서 의상실의 2D 화면과 광장의 3D 화면이 같은 식을 쓰고, 언제 시작해도 끊기지 않는다.
+ * 좌표는 캐릭터의 점 단위다. x는 오른쪽, y는 발바닥에서 위, z는 보는 사람 쪽이다.
+ */
+export interface Stage {
+  /** 초 */
+  t: number;
+  facing: Facing;
+  /** age는 태어난 뒤 지난 초. 걸으면 오래된 입자일수록 뒤에 남는다. */
+  emit(shape: Shape, color: string, x: number, y: number, z: number, alpha?: number, size?: number, age?: number): void;
+}
+export type Effect = (s: Stage) => void;
+
+const TAU = Math.PI * 2, { sin, cos, floor, abs, min, max, hypot } = Math;
+/** 같은 번호면 언제나 같은 0에서 1 사이의 값 */
+const chance = (a: number, b: number, c = 0) => { const n = sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return n - floor(n); };
+/** 나타났다 사라지는 밝기 */
+const swell = (p: number) => min(1, p * 5, (1 - p) * 2.4);
+const pickAt = <T,>(list: readonly T[], p: number) => list[min(list.length - 1, max(0, floor(p * list.length)))]!;
+
+type Spawn = (p: number, age: number, r: (k: number) => number, i: number) => void;
+/** 입자 n개를 고르게 어긋나게 되풀이한다. p는 0에서 1까지의 일생이다. */
+const stream = (s: Stage, n: number, life: number, spawn: Spawn) => {
+  for (let i = 0; i < n; i++) { const k = s.t / life + i / n + chance(i, 1) * 0.6, turn = floor(k), p = k - turn; spawn(p, p * life, (key) => chance(i, turn, key), i); }
+};
+
+type Fire = readonly [core: string, bright: string, body: string, edge: string];
+const EMBER: Fire = ["#fff0b0", "#ffc04e", "#f0722c", "#a8323a"], AZURE: Fire = ["#eefcff", "#8fe0f6", "#3f94e0", "#3a4ab0"], VIOLET: Fire = ["#fbe6ff", "#cf8cf0", "#8a4ac8", "#432c80"], JADE: Fire = ["#f2ffd8", "#a4f0b0", "#3fb890", "#23707c"];
+/** 밑에서 위로 타오르는 불꽃 하나 */
+const flame = (s: Stage, n: number, c: Fire, at: (r: (k: number) => number) => readonly [x: number, y: number, z: number], tall: number, life = 0.8, sway = 1.6, fat = 4) => stream(s, n, life, (p, age, r) => {
+  const [x, y, z] = at(r), size = max(1, (p < 0.3 ? 4 : p < 0.6 ? 3 : p < 0.85 ? 2 : 1) - 4 + fat);
+  s.emit("dot", pickAt(c, p * 1.05), x * (1 - p * 0.3) + sin(p * 7 + r(9) * 6) * sway * p, y + p * tall * (0.55 + r(8) * 0.7), z, 0.9 * (1 - p * 0.45), size, age);
+});
+const around = (r: (k: number) => number, rx: number, rz: number): readonly [number, number, number] => { const a = r(1) * TAU, d = 0.72 + r(2) * 0.28; return [cos(a) * rx * d, 0, sin(a) * rz * d]; };
+const motes = (s: Stage, n: number, colors: readonly string[], w: number, tall: number, life: number, shape: Shape = "dot") => stream(s, n, life, (p, age, r, i) => s.emit(shape, colors[i % colors.length]!, (r(1) - 0.5) * w + sin(age * 2 + i) * 1.5, 1 + r(2) * tall * 0.5 + p * tall * 0.6, (r(3) - 0.5) * w * 0.6, swell(p), shape === "dot" ? 1 + (i % 3 === 0 ? 1 : 0) : 1, age));
+const line = (s: Stage, color: string, a: readonly number[], b: readonly number[], alpha: number, step = 1, size = 1) => { const n = max(1, Math.round(hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) / step)); for (let i = 0; i < n; i++) { const k = i / n; s.emit("dot", color, a[0]! + (b[0]! - a[0]!) * k, a[1]! + (b[1]! - a[1]!) * k, a[2]! + (b[2]! - a[2]!) * k, alpha, size); } };
+const ring = (s: Stage, color: string, r: number, y: number, alpha: number, { dash = 0, spin = 0, n = Math.round(r * 5), size = 1 } = {}) => { for (let i = 0; i < n; i++) { if (dash && i % dash === 0) continue; const a = (i / n) * TAU + spin; s.emit("dot", color, cos(a) * r, y, sin(a) * r, alpha, size); } };
+/** 바닥에서 도는 마법진 */
+const sigil = (s: Stage, main: string, light: string, points: number, skip: number) => {
+  const beat = 0.75 + 0.25 * sin(s.t * 2.4), R = 23, spin = s.t * 0.5;
+  s.emit("glow", main, 0, 2, 0, 0.4 * beat, 46);
+  ring(s, light, R, 0.5, 0.95 * beat); ring(s, main, R - 2.4, 0.5, 0.8, { dash: 5, spin: -spin }); ring(s, main, 11, 0.5, 0.85, { spin });
+  const corner = (i: number) => { const a = (i / points) * TAU + spin; return [cos(a) * (R - 3), 0.5, sin(a) * (R - 3)]; };
+  for (let i = 0; i < points; i++) line(s, main, corner(i), corner(i + skip), 0.7, 1.3);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU - spin * 1.4; s.emit((["rune1", "rune2", "rune3", "rune4"] as const)[i % 4]!, light, cos(a) * (R + 4), 5 + sin(s.t * 2 + i) * 1.4, sin(a) * (R + 4), 0.95); }
+  stream(s, 26, 1.7, (p, age, r) => { const a = r(1) * TAU, d = R * (0.35 + r(2) * 0.6); s.emit("dot", p < 0.5 ? light : main, cos(a) * d, p * 30, sin(a) * d, swell(p), r(3) > 0.6 ? 2 : 1, age); });
+};
+/** 몸을 감아 오르는 회오리 */
+const whirl = (s: Stage, n: number, shapes: readonly Shape[], colors: readonly string[], life = 3.4, turns = 2.2) => stream(s, n, life, (p, age, r, i) => {
+  const a = p * turns * TAU + r(1) * TAU, d = 13 + 11 * p + sin(age * 3 + i) * 2;
+  s.emit(shapes[floor(age * 6 + i) % shapes.length]!, colors[i % colors.length]!, cos(a) * d, 1 + p * 44 + r(2) * 6, sin(a) * d, swell(p), 1, age * 0.6);
+});
+const bolt = (s: Stage, seed: number, from: readonly number[], to: readonly number[], color: string, core: string, bend = 5) => {
+  const joints = 6; let prev = from;
+  for (let i = 1; i <= joints; i++) { const k = i / joints, off = i === joints ? 0 : bend, next = [0, 1, 2].map((d) => from[d]! + (to[d]! - from[d]!) * k + (chance(seed, i, d) - 0.5) * 2 * (d === 2 ? off * 0.5 : off)); line(s, color, prev, next, 0.8, 1, 2); line(s, core, prev, next, 1, 1, 1); prev = next; }
+};
+/** 글자로 그린 그림을 점으로 찍는다. (x, y)는 그림의 가운데다. */
+const picture = (s: Stage, rows: readonly string[], colors: Readonly<Record<string, string>>, x: number, y: number, z: number, flip = false, alpha = 1) => rows.forEach((row, j) => [...row].forEach((key, i) => {
+  if (key !== " ") s.emit("dot", colors[key]!, x + (i - (row.length - 1) / 2) * (flip ? -1 : 1), y - j + (rows.length - 1) / 2, z, alpha, 1);
+}));
+const DRAGON = [
+  "  hh    hh     ",
+  "   hh  hh  m   ",
+  " mm hoooh mm   ",
+  "mmmoobbbboo    ",
+  " mmobbbbbbboo  ",
+  "mmmobbbwkbbbbo ",
+  " mmobbbbbbbbbbo",
+  "mm oobbbttttt  ",
+  " m  obbb       ",
+  "     oobbtttt  ",
+  "  m    oooooo  ",
+] as const;
+const PHOENIX = [
+  "f  f      ",
+  " ff ff    ",
+  "  fffff   ",
+  "  obbbbo  ",
+  " obbbkbyy ",
+  " obbbbbbyy",
+  " obbbbbo  ",
+  "  obbbo   ",
+  "  obbbo   ",
+  " obbbbbo  ",
+] as const;
+/** 몸을 감고 도는 긴 용 */
+const serpent = (s: Stage, body: string, belly: string, glow: string, dark: string) => {
+  const n = 50, at = (k: number) => { const a = s.t * 1.4 - k * 0.15, d = 23 + 2.5 * sin(k * 0.3 + s.t); return [cos(a) * d, 25 + 13 * sin(a * 0.5 + s.t * 0.3) + 2.6 * sin(k * 0.42 - s.t * 3), sin(a) * d * 0.8] as const; };
+  for (let k = n; k > 1; k--) {
+    const [x, y, z] = at(k), w = min(1, (n - k + 2) / 18, 0.55 + k * 0.08);
+    if (k % 4 === 0) s.emit("glow", glow, x, y, z, 0.26 * w, 13);
+    for (const [size, color, up] of [[7, dark, 0], [5, body, 0], [3, belly, -1]] as const) s.emit("dot", color, x, y + up * w, z, 1, max(1, Math.round(size * w)));
+    if (k % 3 === 0) { s.emit("dot", glow, x, y + 4 * w, z, 1, 2); s.emit("dot", belly, x, y + 5.4 * w, z, 1, 1); }
+  }
+  // 가는 쪽을 바라본다. 머리는 앞에 있을 때 가장 잘 보인다.
+  const [x, y, z] = at(0), left = x < at(1.5)[0];
+  s.emit("glow", glow, x, y, z, 0.6, 24);
+  picture(s, DRAGON, { o: dark, b: body, h: "#fff0c0", m: glow, w: "#ffffff", k: "#20142c", t: belly }, x + (left ? -3 : 3), y + 1, z + 0.6, left);
+  for (const k of [0, 1]) for (let i = 0; i < 7; i++) s.emit("dot", belly, x + (left ? -1 : 1) * (10 - i * 1.4), y - 1 - k * 2 + sin(s.t * 4 + i * 0.7 + k) * (i * 0.35), z + 0.7, 0.9, 1);
+  motes(s, 16, [glow, "#ffffff"], 46, 40, 1.8);
+};
+const inferno = (c: Fire): Effect => (s) => {
+  const breath = 0.8 + 0.2 * sin(s.t * 9) * sin(s.t * 5.3);
+  s.emit("glow", c[2], 0, 14, -8, 0.5 * breath, 58); s.emit("glow", c[1], 0, 3, 0, 0.4 * breath, 38);
+  flame(s, 86, c, (r) => around(r, 17, 10), 30, 0.95, 2.6);
+  flame(s, 30, c, (r) => [(r(1) - 0.5) * 24, 6 + r(2) * 8, -9], 36, 1.1, 3);
+  stream(s, 20, 1.6, (p, age, r) => s.emit("dot", p < 0.6 ? c[1] : c[2], (r(1) - 0.5) * 34 + sin(age * 5 + r(2) * 6) * 3, 8 + p * 48, (r(3) - 0.5) * 16, 1 - p, 1, age));
+};
+
+/** 효과 칸에 끼는 효과 */
+export const EFFECTS: Readonly<Record<string, Effect>> = {
+  "effect.inferno": inferno(EMBER),
+  "effect.azure-fire": inferno(AZURE),
+  "effect.violet-fire": inferno(VIOLET),
+  "effect.jade-fire": inferno(JADE),
+  "effect.golden-aura": (s) => {
+    s.emit("glow", "#f0b040", 0, 20, -9, 0.5 + 0.12 * sin(s.t * 3), 66);
+    stream(s, 34, 1.1, (p, age, r) => { const [x, , z] = around(r, 18, 11), tall = 4 + r(4) * 9; for (let k = 0; k < tall; k += 2) s.emit("dot", k < 3 ? "#fffbe0" : "#ffcf62", x, p * 40 + k, z, swell(p) * (1 - k / tall) * 0.9, 1, age); });
+    stream(s, 9, 1.3, (p, age, r) => s.emit("star", "#fff0a8", (r(1) - 0.5) * 38, 4 + r(2) * 36, (r(3) - 0.5) * 18, sin(p * Math.PI), 0.6 + 0.7 * sin(p * Math.PI), age));
+    ring(s, "#ffe08a", 12 + ((s.t * 14) % 14), 0.5, 1 - ((s.t * 14) % 14) / 14);
+  },
+  "effect.thunder": (s) => {
+    const tick = floor(s.t * 9);
+    s.emit("glow", "#5a8cf0", 0, 20, -8, 0.4 + 0.08 * sin(s.t * 3), 58);
+    for (let i = 0; i < 4; i++) { const seed = tick + i * 71; if (chance(seed, 3) < 0.4) continue; const a = chance(seed, 1) * TAU, b = a + 0.8 + chance(seed, 2) * 1.6; bolt(s, seed, [cos(a) * 19, chance(seed, 4) * 42, sin(a) * 12], [cos(b) * 19, chance(seed, 6) * 42, sin(b) * 12], "#5f9cf8", "#f4fbff"); }
+    const strike = s.t % 2.6; if (strike < 0.24) { const seed = floor(s.t / 2.6), x = (chance(seed, 1) - 0.5) * 30; bolt(s, seed + floor(strike * 20), [x + 6, 60, -5], [x, 0, 4], "#8ab8ff", "#ffffff", 7); s.emit("glow", "#c8e0ff", x, 2, 4, 0.9, 34); }
+    stream(s, 26, 0.6, (p, age, r) => { const a = r(1) * TAU; s.emit(r(2) > 0.75 ? "spark" : "dot", r(3) > 0.5 ? "#ffffff" : "#8fc4ff", cos(a) * (10 + p * 14), 2 + r(4) * 32 - p * 5, sin(a) * 11, 1 - p, 1, age); });
+  },
+  "effect.sun-sigil": (s) => { sigil(s, "#f59a3c", "#ffe9a0", 7, 3); },
+  "effect.moon-sigil": (s) => { sigil(s, "#5f8cf0", "#d4ecff", 6, 2); for (const x of [-20, -10, 0, 10, 20]) s.emit("glow", "#5f8cf0", x, 18, -14, 0.16, 40); },
+  "effect.rose-sigil": (s) => { sigil(s, "#e8608c", "#ffd8e4", 5, 2); whirl(s, 12, ["petal", "petal2"], ["#d8486c", "#f08aa4"], 4, 1); },
+  "effect.cherry-storm": (s) => { s.emit("glow", "#f090b0", 0, 18, -9, 0.32, 56); whirl(s, 46, ["petal", "petal2"], ["#f7b4c8", "#fbd8e0", "#ee8cab"]); motes(s, 14, ["#ffe0ea"], 40, 34, 2); },
+  "effect.maple-storm": (s) => { s.emit("glow", "#e8843c", 0, 16, -9, 0.3, 54); whirl(s, 34, ["leaf", "leaf2"], ["#d9562f", "#ee9a38", "#b83a34", "#f0c050"]); },
+  "effect.blizzard": (s) => {
+    s.emit("glow", "#8fc8f0", 0, 18, -9, 0.34, 58);
+    stream(s, 70, 1.5, (p, age, r, i) => s.emit(i % 6 === 0 ? "flake" : "dot", i % 3 ? "#ffffff" : "#b4e0fa", 32 - p * 64 + sin(age * 4 + i) * 3, 46 - p * 40 + (r(2) - 0.5) * 24, (r(3) - 0.5) * 30, swell(p), i % 6 === 0 ? 1 : 1 + (i % 2), age * 0.4));
+    ring(s, "#bfe8ff", 17 + sin(s.t * 2) * 1.5, 0.5, 0.7, { dash: 4, spin: s.t });
+  },
+  "effect.ice-crystals": (s) => {
+    s.emit("glow", "#6fc0f0", 0, 20, -9, 0.4, 54);
+    for (let i = 0; i < 6; i++) { const a = s.t * 0.9 + (i / 6) * TAU, x = cos(a) * 22, z = sin(a) * 15, y = 22 + sin(s.t * 2 + i * 1.7) * 4; s.emit("glow", "#58b0f0", x, y, z, 0.5, 15); s.emit("crystal", "#6cc4f4", x, y, z + 0.4, 1, 1.15); }
+    stream(s, 26, 1.4, (p, age, r) => { const a = s.t * 0.9 + r(1) * TAU; s.emit(r(2) > 0.8 ? "twinkle" : "dot", "#e4f8ff", cos(a) * 22, 22 - p * 20, sin(a) * 15, 1 - p, 1, age); });
+  },
+  "effect.galaxy": (s) => {
+    s.emit("glow", "#7a5ad8", 0, 20, -8, 0.5, 62); s.emit("glow", "#e07ab8", 6, 18, -6, 0.26, 34);
+    const colors = ["#ffffff", "#c8b4ff", "#8fb4ff", "#ffb4dc", "#ffe9b0"];
+    for (let i = 0; i < 130; i++) { const k = i / 130, arm = i % 2, d = 13 + k * 17, a = -s.t * (1.5 - k * 0.8) + k * 4.4 + arm * Math.PI + (chance(i, 2) - 0.5) * 0.7, x = cos(a) * d, z = sin(a) * d * 0.9; s.emit("dot", colors[i % 5]!, x, 19 + x * 0.32 + (chance(i, 3) - 0.5) * 4, z, 0.55 + 0.45 * sin(s.t * 4 + i), i % 7 ? 1 : 2); }
+    for (let i = 0; i < 5; i++) { const p = (s.t * 0.7 + i / 5) % 1; s.emit("star", "#fff4d0", (chance(i, floor(s.t * 0.7 + i / 5)) - 0.5) * 50, 6 + chance(i, floor(s.t * 0.7 + i / 5), 2) * 42, -6, sin(p * Math.PI)); }
+  },
+  "effect.meteors": (s) => {
+    s.emit("glow", "#4a5ac0", 0, 24, -10, 0.36, 60);
+    stream(s, 7, 1.5, (p, age, r) => { const x = 34 - p * 46 + r(1) * 18 - 9, y = 58 - p * 58, z = (r(2) - 0.5) * 26; if (p < 0.9) { for (let k = 0; k < 13; k++) s.emit("dot", k < 3 ? "#ffffff" : k < 7 ? "#ffe08a" : "#f0884a", x + k * 1.3, y + k * 1.65, z, (1 - k / 13) * min(1, p * 8), k < 4 ? 2 : 1, age * 0.2); s.emit("star", "#fff4c0", x, y, z, 1); s.emit("glow", "#ffc862", x, y, z, 0.6, 16); } else { const q = (p - 0.9) * 10; for (let k = 0; k < 7; k++) s.emit("dot", "#ffe08a", x + cos(k * 0.9) * q * 9, 1 + abs(sin(k * 0.9)) * q * 8, z, 1 - q, 2); } });
+    motes(s, 14, ["#fff4d0", "#a8b8ff"], 46, 44, 2.2, "twinkle");
+  },
+  "effect.fireworks": (s) => {
+    const palettes = [["#ffd870", "#ff8a4a"], ["#8fe0ff", "#5a8cf0"], ["#ffb0d0", "#e85a8c"], ["#c0f0a0", "#4ab88a"]] as const;
+    for (let i = 0; i < 4; i++) { const k = s.t / 1.9 + i / 4, turn = floor(k), p = k - turn, x = (chance(i, turn) - 0.5) * 50, y = 38 + chance(i, turn, 2) * 14, [a, b] = palettes[(turn + i) % 4]!; if (p < 0.28) { const q = p / 0.28; for (let n = 0; n < 6; n++) s.emit("dot", "#ffe9b0", x * q, y * q - n * 1.6, -8, 1 - n / 6, 1); } else { const q = (p - 0.28) / 0.72, d = 17 * (1 - (1 - q) ** 3); s.emit("glow", b, x, y, -9, 0.7 * (1 - q), 40); for (let n = 0; n < 30; n++) { const t = (n / 30) * TAU, m = n % 2 ? 1 : 0.62; for (let tail = 0; tail < 4; tail++) { const e = d * m * (1 - tail * 0.13 * (0.4 + q)); s.emit("dot", !tail && q < 0.3 ? "#fffbe8" : tail < 2 ? a : b, x + cos(t) * e, y + sin(t) * e - q * q * 9, -8, (1 - q * q) * (1 - tail * 0.24), tail || q > 0.6 ? 1 : 2); } } } }
+  },
+  "effect.hearts": (s) => { s.emit("glow", "#f07898", 0, 16, -9, 0.32 + 0.12 * abs(sin(s.t * 3.2)), 52); stream(s, 16, 2.4, (p, age, r, i) => { const a = r(1) * TAU; s.emit("heart", ["#f0587c", "#ff9ab4", "#e03c64"][i % 3]!, cos(a) * 20 + sin(age * 3 + i) * 2.4, 3 + p * 42, sin(a) * 13, swell(p), 0.6 + r(2) * 0.7, age); }); motes(s, 16, ["#ffd4de"], 40, 34, 1.8, "twinkle"); },
+  "effect.melody": (s) => {
+    s.emit("glow", "#6fa8e8", 0, 18, -9, 0.26, 52);
+    for (let k = 0; k < 5; k++) for (let i = 0; i < 40; i++) { const a = (i / 40) * TAU; s.emit("dot", "#cfe0ff", cos(a) * 23, 17 + k * 2.4 + sin(a * 2 + s.t * 2) * 3, sin(a) * 15, 0.34); }
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU - s.t * 0.9; s.emit(i % 2 ? "note" : "note2", ["#ffd870", "#ff9ab8", "#8fe0f0", "#c0a8ff"][i % 4]!, cos(a) * 23, 22 + sin(a * 2 + s.t * 2) * 3 + abs(sin(s.t * 4 + i)) * 3, sin(a) * 15, 1, 1.1); }
+  },
+  "effect.bubbles": (s) => { s.emit("glow", "#68c8d8", 0, 14, -9, 0.24, 48); stream(s, 20, 3, (p, age, r, i) => { const x = (r(1) - 0.5) * 46 + sin(age * 2 + i) * 3, y = 1 + p * 48, z = (r(2) - 0.5) * 26; if (p < 0.93) s.emit("bubble", ["#a8ecff", "#ffc8ec", "#d0ffd8"][i % 3]!, x, y, z, 0.9, 0.5 + r(3) * 0.9, age); else for (let k = 0; k < 6; k++) s.emit("dot", "#ffffff", x + cos(k) * (p - 0.9) * 60, y + sin(k) * (p - 0.9) * 60, z, 0.8, 1, age); }); },
+  "effect.fireflies": (s) => { for (let i = 0; i < 26; i++) { const x = sin(s.t * (0.5 + chance(i, 1) * 0.6) + i * 2.1) * 26, y = 20 + sin(s.t * (0.4 + chance(i, 2) * 0.6) + i) * 18, z = cos(s.t * 0.7 + i * 1.3) * 15, on = max(0.08, sin(s.t * 2.4 + i * 1.9)); s.emit("glow", "#b8e05a", x, y, z, on * 0.55, 11); s.emit("dot", "#f8ffc0", x, y, z, on, 2); } },
+  "effect.heaven": (s) => {
+    for (const x of [-15, -8, 0, 8, 15]) for (let y = 4; y < 62; y += 12) s.emit("glow", "#ffe0a0", x, y, -12, 0.16 + 0.05 * sin(s.t * 1.7 + x), 26);
+    stream(s, 40, 2, (p, age, r) => s.emit("dot", "#fff6d8", (r(1) - 0.5) * 34, p * 58, (r(2) - 0.5) * 20 - 2, swell(p) * 0.9, r(3) > 0.7 ? 2 : 1, age));
+    stream(s, 11, 4, (p, age, r, i) => s.emit(floor(age * 2.4 + i) % 2 ? "feather" : "feather2", "#e0d4c0", (r(1) - 0.5) * 46 + sin(age * 2 + i) * 6, 56 - p * 55, (r(2) - 0.5) * 26, swell(p), 1, age * 0.5));
+    ring(s, "#ffe9b0", 15, 0.5, 0.8, { dash: 3, spin: s.t * 0.7 }); ring(s, "#fff8e0", 19, 0.5, 0.6, { spin: 0 });
+  },
+  "effect.azure-dragon": (s) => serpent(s, "#2f8fa8", "#a4ece0", "#62dcf0", "#174c6c"),
+  "effect.golden-dragon": (s) => serpent(s, "#d08a2c", "#ffe08a", "#ffc850", "#7c3f1c"),
+  "effect.spirit-swords": (s) => {
+    s.emit("glow", "#6aa0f0", 0, 26, -10, 0.42, 58);
+    for (let i = 0; i < 9; i++) { const k = i - 4, a = k * 0.36, sway = sin(s.t * 2 + i) * 1.4, x = sin(a) * 27, y = 18 + cos(a) * 25 + sway; s.emit("glow", "#5a94f0", x, y, -7, 0.5, 14); s.emit("sword", "#a8ccf4", x, y, -6.5, 1, 1.35); }
+    stream(s, 26, 1, (p, age, r) => { const a = (r(1) - 0.5) * 2.9; s.emit("dot", "#d4ecff", sin(a) * 27, 12 + cos(a) * 25 - p * 15, -6, 1 - p, 1, age); });
+    ring(s, "#8fc0ff", 18, 0.5, 0.7, { dash: 4, spin: s.t });
+  },
+  "effect.siren": (s) => {
+    // 1초에 한 번만 번갈아 켜 눈이 부시지 않게 한다.
+    const red = 0.5 + 0.5 * sin(s.t * Math.PI), blue = 1 - red;
+    s.emit("glow", "#f04a3c", -19, 22, -4, 0.75 * red, 48); s.emit("glow", "#3c78f8", 19, 22, -4, 0.75 * blue, 48);
+    for (const [c, light, phase] of [["#f0503c", "#ffc0a8", 0], ["#3f7cf8", "#b8d4ff", Math.PI]] as const) for (let k = -5; k <= 5; k++) for (let d = 7; d < 28; d += 2) { const a = s.t * 2.4 + phase + k * 0.05; s.emit("dot", abs(k) < 2 ? light : c, cos(a) * d, 0.5, sin(a) * d, (1 - d / 29) * (1 - abs(k) / 7) * 0.75, 2); }
+    ring(s, "#f8e8c0", 28, 0.5, 0.5, { dash: 3, spin: s.t * 0.4 });
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + s.t * 0.8; s.emit("star", i % 2 ? "#7ab0ff" : "#ff9a80", cos(a) * 24, 25 + sin(s.t * 2 + i) * 3, sin(a) * 15, 0.95, 1.2); }
+  },
+  "effect.gold-rain": (s) => { s.emit("glow", "#f0b040", 0, 12, -9, 0.36, 54); stream(s, 26, 1.5, (p, age, r, i) => { const x = (r(1) - 0.5) * 50, z = (r(2) - 0.5) * 26, y = p < 0.8 ? 56 * (1 - (p / 0.8) ** 2) : 6 * sin(((p - 0.8) / 0.2) * Math.PI); s.emit(floor(age * 9 + i) % 2 ? "coin" : "coin2", "#f0b83c", x, y + 2, z, min(1, p * 8, (1 - p) * 8), 1, age * 0.3); }); motes(s, 12, ["#fff0a8"], 44, 40, 1, "twinkle"); },
+  "effect.butterflies": (s) => { s.emit("glow", "#a08af0", 0, 20, -9, 0.3, 54); for (let i = 0; i < 12; i++) { const a = s.t * (0.7 + (i % 3) * 0.16) + (i / 12) * TAU, d = 17 + (i % 4) * 3; const x = cos(a) * d, y = 9 + ((i * 11) % 34) + sin(s.t * 3 + i) * 3, z = sin(a) * d * 0.7; s.emit("glow", ["#5a94f0", "#c070e0", "#f08ab0"][i % 3]!, x, y, z, 0.42, 11); s.emit(floor(s.t * 8 + i) % 2 ? "butterfly" : "butterfly2", ["#5f9cf0", "#b478e0", "#f090b4"][i % 3]!, x, y, z + 0.4, 1); } stream(s, 28, 1.6, (p, age, r) => s.emit("dot", "#e8dcff", (r(1) - 0.5) * 44, 8 + r(2) * 34 - p * 9, (r(3) - 0.5) * 24, 1 - p, 1, age)); },
+  "effect.water-ring": (s) => {
+    s.emit("glow", "#3f98d8", 0, 16, -8, 0.36, 54);
+    for (let band = 0; band < 2; band++) for (let i = 0; i < 74; i++) { const a = (i / 74) * TAU + s.t * (band ? -1.6 : 1.9), x = cos(a) * (20 + band * 3), z = sin(a) * (15 + band * 2), y = 13 + band * 14 + sin(a * 3 + s.t * 4) * 2.4 + (band ? x : -x) * 0.3; s.emit("dot", i % 7 === 0 ? "#ffffff" : i % 2 ? "#7fd4f4" : "#3f94dc", x, y, z, 0.9, i % 3 ? 2 : 3); }
+    stream(s, 30, 0.9, (p, age, r) => { const a = r(1) * TAU, d = 20 + p * 7; s.emit("dot", "#c4f0ff", cos(a) * d, 16 + r(2) * 14 + p * 11 - p * p * 24, sin(a) * d * 0.7, 1 - p, r(3) > 0.7 ? 2 : 1, age); });
+  },
+  "effect.constellation": (s) => {
+    s.emit("glow", "#3f58b0", 0, 30, -11, 0.5, 70);
+    const p = [[-25, 26], [-18, 41], [-7, 50], [5, 47], [15, 53], [24, 40], [27, 25], [18, 14], [-19, 12]] as const;
+    const at = (i: number) => [p[i]![0], p[i]![1] + sin(s.t + i) * 1.2, -8] as const;
+    for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 4], [3, 5], [5, 6], [6, 7], [0, 8]] as const) { line(s, "#8fa8f0", at(a), at(b), 0.55, 1.6); const k = (s.t * 0.5 + a * 0.2) % 1, [x, y] = at(a), [u, v] = at(b); s.emit("dot", "#ffffff", x + (u - x) * k, y + (v - y) * k, -7.8, 1, 2); }
+    p.forEach((_, i) => { const [x, y, z] = at(i), on = 0.7 + 0.3 * sin(s.t * 3 + i * 2); s.emit("glow", "#8fb0ff", x, y, z, 0.6 * on, 15); s.emit("star", "#fff0c0", x, y, z + 0.4, on, i % 3 ? 1 : 1.5); });
+    motes(s, 20, ["#ffffff", "#a8b8ff"], 54, 50, 2.6);
+  },
+  "effect.gale": (s) => { s.emit("glow", "#8fd8c0", 0, 16, -9, 0.26, 52); for (let i = 0; i < 6; i++) for (let k = 0; k < 24; k++) { const a = s.t * (3.4 - i * 0.2) + i * 1.9 - k * 0.075, d = 13 + i * 2.3; s.emit("dot", k < 5 ? "#ffffff" : "#a4e8d0", cos(a) * d, 2 + i * 7.4 + sin(a) * 1.4, sin(a) * d * 0.8, 1 - k / 24, k < 8 ? 2 : 1); } whirl(s, 9, ["leaf2"], ["#8fc070", "#5f9c60"], 2.4, 2.6); },
+  "effect.phoenix": (s) => {
+    const beat = sin(s.t * 3.2), c = EMBER, tick = floor(s.t * 10);
+    s.emit("glow", "#f07a2c", 0, 28, -10, 0.55, 78); s.emit("glow", "#ffd060", 0, 40, -10, 0.34, 34);
+    // 꼬리깃이 몸 뒤에서 아래로 흘러내린다.
+    for (const side of [-1, 1]) for (let f = 0; f < 3; f++) for (let k = 0; k < 24; k += 1.4) { const q = k / 24, x = side * (3 + f * 3.4 + q * q * (7 + f * 5)) + sin(s.t * 2.6 - k * 0.24 + f) * 2 * q, y = 24 - k * (1 - f * 0.12); s.emit(q > 0.88 ? "glow" : "dot", q > 0.88 ? "#ffd060" : pickAt(c, 0.95 - q * 0.75), x, max(1, y), -8.6, 0.95, q > 0.88 ? 7 : 2); }
+    // 날개. 위쪽 깃일수록 길고, 끝은 살짝 위로 휜다.
+    for (const side of [-1, 1]) for (let f = 6; f >= 0; f--) { const long = 27 - f * 2.3; for (let k = 2; k < long; k += 1.4) { const q = k / long, a = 0.98 - f * 0.2 + beat * 0.16 * q + q * 0.16; s.emit("dot", pickAt(c, q * 0.92 + chance(tick, f, floor(k)) * 0.14), side * (4 + cos(a) * k * 1.2), 27 + sin(a) * k * 1.05, -8, 1, q < 0.55 ? 3 : q < 0.85 ? 2 : 1); } }
+    picture(s, PHOENIX, { f: "#ffd870", o: "#c8442c", b: "#ff9a3c", k: "#2c1420", y: "#fff0b0" }, 0, 42 + beat * 0.6, -7.6);
+    stream(s, 34, 1.2, (p, age, r) => s.emit("dot", pickAt(c, p), (r(1) - 0.5) * 62, 34 - r(2) * 18 - p * 16, -7, 1 - p, r(3) > 0.6 ? 2 : 1, age));
+  },
+  "effect.black-hole": (s) => {
+    s.emit("glow", "#5a2ca0", 0, 34, -10, 0.75, 76); s.emit("glow", "#f07a4a", 0, 34, -9.6, 0.4, 46);
+    for (let y = -10; y <= 10; y += 2) for (let x = -10; x <= 10; x += 2) if (hypot(x, y) < 10.6) s.emit("dot", "#0e0818", x, 34 + y, -9.4, 1, 3);
+    for (let i = 0; i < 56; i++) { const a = (i / 56) * TAU; s.emit("dot", i % 7 === floor(s.t * 9) % 7 ? "#ffffff" : "#ffd8a0", cos(a) * 12, 34 + sin(a) * 12, -9, 1, 2); }
+    // 기울어 도는 원반이 앞뒤로 지나간다.
+    for (let i = 0; i < 170; i++) { const k = chance(i, 1), d = 15 + ((k * 17 - s.t * 5) % 17 + 17) % 17, a = s.t * (46 / d) + i * 2.4, u = cos(a) * d, v = sin(a) * d * 0.24, front = sin(a) < 0; if (!front && abs(u) < 12) continue; s.emit("dot", d < 18 ? "#fff0d0" : d < 22 ? "#ffb070" : d < 27 ? "#e070b8" : "#8a58e0", u * 0.96 - v * 0.3, 34 + v + u * 0.3, front ? -8.6 : -9.2, 1.15 - (d - 15) / 19, d < 22 ? 2 : 1); }
+  },
+};
+
+// ---- 아이템에 붙은 효과 ----
+type Held = { tilt: number; left?: boolean };
+const hand = (s: Stage, { tilt, left = false }: Held, x: number, y: number) => handPoint(s.facing, left, tilt, x, y);
+/** 칼날을 따라 도는 빛과 흩어지는 점 */
+const edge = (s: Stage, h: Held, from: number, to: number, light: string, body: string) => {
+  const [gx, gy] = hand(s, h, 0, (from + to) / 2); s.emit("glow", body, gx, gy, 2, 0.34 + 0.08 * sin(s.t * 3), 26);
+  const run = (s.t * 0.75) % 1.6; if (run < 1) { const [x, y] = hand(s, h, 0, from + (to - from) * run); s.emit("star", light, x, y, 4, sin(run * Math.PI), 1.1); s.emit("glow", light, x, y, 4, 0.7 * sin(run * Math.PI), 10); }
+  stream(s, 12, 1.1, (p, age, r) => { const [x, y] = hand(s, h, (r(1) - 0.5) * 7, from + (to - from) * r(2)); s.emit("dot", p < 0.4 ? light : body, x + (r(3) - 0.5) * 8 * p, y + p * 5, 3, 1 - p, 1, age); });
+};
+const blaze = (s: Stage, h: Held, from: number, to: number, c: Fire, n = 40) => { const [gx, gy] = hand(s, h, 0, (from + to) / 2); s.emit("glow", c[2], gx, gy, 2, 0.5 + 0.1 * sin(s.t * 11), 34); flame(s, n, c, (r) => { const [x, y] = hand(s, h, (r(1) - 0.5) * 5, from + (to - from) * r(2)); return [x, y, 3 - r(3) * 3]; }, 11, 0.6, 1.6, 3); };
+const orb = (s: Stage, h: Held, y: number, light: string, body: string) => { const [x, v] = hand(s, h, 0, y), beat = 0.75 + 0.25 * sin(s.t * 3); s.emit("glow", body, x, v, 3, 0.7 * beat, 26); s.emit("glow", light, x, v, 3.4, 0.6 * beat, 9); for (let i = 0; i < 6; i++) { const a = s.t * 2.2 + (i / 6) * TAU; s.emit(i % 3 ? "dot" : "twinkle", light, x + cos(a) * 8, v + sin(a) * 3.4, 3 + sin(a) * 3, 0.95, 1); } stream(s, 9, 1.4, (p, age, r) => s.emit("dot", light, x + (r(1) - 0.5) * 12, v - p * 14, 3, 1 - p, 1, age)); };
+/** 날개 둘레에서 떨어지는 것. 옆모습의 날개는 등 뒤에 있다. */
+const shed = (s: Stage, n: number, shapes: readonly Shape[], colors: readonly string[], life = 2.4, light?: string) => {
+  const side = s.facing === "side", z = s.facing === "back" ? 3 : -3;
+  if (light) for (const k of side ? [-12] : [-17, 17]) s.emit("glow", light, k, 24, z - 2, 0.36 + 0.08 * sin(s.t * 2.2), 36);
+  stream(s, n, life, (p, age, r, i) => { const x = side ? -6 - r(1) * 20 : (i % 2 ? 1 : -1) * (9 + r(1) * 19); s.emit(shapes[floor(age * 3 + i) % shapes.length]!, colors[i % colors.length]!, x + sin(age * 2.4 + i) * 2.4, 36 - r(2) * 20 - p * 18, z, swell(p), 1, age); });
+};
+const petAt = (s: Stage, x: number) => (s.facing === "back" ? -x : x);
+const petGlow = (s: Stage, y: number, body: string, light: string, n = 7) => { const x = petAt(s, -14); s.emit("glow", body, x, y, 1, 0.5 + 0.1 * sin(s.t * 3), 22); stream(s, n, 1.3, (p, age, r) => s.emit("dot", light, x + (r(1) - 0.5) * 13, y - 4 + p * 13, 2, 1 - p, 1, age)); };
+const crownGlow = (s: Stage, y: number, color: string, light: string) => { s.emit("glow", color, 0, y, 1, 0.42 + 0.1 * sin(s.t * 2.6), 24); stream(s, 4, 1.2, (p, age, r) => s.emit("star", light, (r(1) - 0.5) * 20, y + (r(2) - 0.4) * 9, 3, sin(p * Math.PI), 0.8, age)); };
+/** 옷자락에서 피어오르는 빛 */
+const drift = (s: Stage, colors: readonly string[], n = 12, shape: Shape = "dot") => stream(s, n, 1.9, (p, age, r, i) => s.emit(shape, colors[i % colors.length]!, (r(1) - 0.5) * 24, 2 + r(2) * 16 + p * 9, r(3) > 0.4 ? 3 : -3, swell(p), 1, age));
+
+export const ITEM_EFFECTS: Readonly<Record<string, Effect>> = {
+  "hand.holy-sword": (s) => edge(s, { tilt: 16 }, 6, 34, "#ffffff", "#6fb4f4"),
+  "hand.ember-sword": (s) => blaze(s, { tilt: 16 }, 5, 32, EMBER),
+  "hand.moon-scythe": (s) => { const [x, y] = hand(s, { tilt: 8 }, -10, 29); s.emit("glow", "#8a94f0", x, y, 2, 0.45, 32); stream(s, 14, 1.4, (p, age, r) => s.emit("dot", p < 0.5 ? "#e4ecff" : "#8a94f0", x + (r(1) - 0.5) * 22, y + 3 - p * 13, 3, 1 - p, 1, age)); },
+  "hand.moon-staff": (s) => orb(s, { tilt: 8 }, 28, "#e4f6ff", "#5a9cf0"),
+  "hand.star-wand": (s) => { orb(s, { tilt: 14 }, 16, "#fff4c0", "#f8b850"); const [x, y] = hand(s, { tilt: 14 }, 0, 16); stream(s, 6, 1.6, (p, age, r) => s.emit("star", ["#ffe08a", "#ffb0cc", "#a8d8ff"][floor(r(4) * 3)]!, x + (r(1) - 0.5) * 20, y - p * 18, 3, swell(p), 0.9, age)); },
+  "hand.crystal-bow": (s) => edge(s, { tilt: 0 }, -10, 18, "#ffffff", "#5fd0c8"),
+  "hand.grimoire": (s) => { const [x, y] = hand(s, { tilt: 0 }, 0, 6); s.emit("glow", "#a070f0", x, y + 2, 2, 0.55, 28); stream(s, 7, 1.9, (p, age, r, i) => s.emit((["rune1", "rune2", "rune3", "rune4"] as const)[i % 4]!, i % 2 ? "#f0d0ff" : "#ffe9a0", x + sin(age * 3 + i) * 6, y + 3 + p * 20, 3, swell(p), 1, age)); },
+  "hand.silk-lantern": (s) => { const [x, y] = hand(s, { tilt: 0 }, 5, -1); s.emit("glow", "#ffb450", x, y, 3, 0.75 + 0.08 * sin(s.t * 7), 32); },
+  "hand.rose-bouquet": (s) => { const [x, y] = hand(s, { tilt: 0 }, 0, 6); stream(s, 5, 2.2, (p, age, r, i) => s.emit(floor(age * 4) % 2 ? "petal" : "petal2", i % 2 ? "#d8486c" : "#f3a6b8", x + (r(1) - 0.5) * 12 + sin(age * 3) * 2, y - p * 14, 3, swell(p), 1, age)); },
+  "hand.frost-spear": (s) => { edge(s, { tilt: 12 }, 16, 38, "#ffffff", "#68c4f4"); const [x, y] = hand(s, { tilt: 12 }, 0, 30); stream(s, 7, 1.7, (p, age, r) => s.emit("flake", "#d8f4ff", x + (r(1) - 0.5) * 16, y - p * 20, 3, swell(p), 1, age)); },
+  "hand.thunder-hammer": (s) => { const h = { tilt: 12 }, [x, y] = hand(s, h, 0, 22), tick = floor(s.t * 10); s.emit("glow", "#5a90f8", x, y, 2, 0.6, 32); for (let i = 0; i < 2; i++) if (chance(tick, i) > 0.3) { const a = chance(tick, i, 2) * TAU; bolt(s, tick + i * 9, [x, y, 3], [x + cos(a) * 14, y + sin(a) * 14, 3], "#6fa8ff", "#f4fbff", 3); } },
+  "hand.dark-greatsword": (s) => blaze(s, { tilt: 18 }, 6, 38, VIOLET, 34),
+  "hand.royal-lance": (s) => edge(s, { tilt: 12 }, 14, 40, "#fffbe0", "#f8c050"),
+  "hand.phoenix-fan": (s) => blaze(s, { tilt: 70 }, 9, 18, EMBER, 22),
+  "hand.police-baton": (s) => { const red = sin(s.t * Math.PI) > 0, [x, y] = hand(s, { tilt: 16 }, 0, 15); s.emit("glow", red ? "#f0503c" : "#ff8a5a", x, y, 3, red ? 0.75 : 0.4, 28); },
+  "hand.spirit-orb": (s) => { const [x, y] = hand(s, { tilt: 0 }, 0, 8); s.emit("glow", "#58c8f0", x, y, 2, 0.7, 30); flame(s, 18, AZURE, (r) => [x + (r(1) - 0.5) * 7, y - 2, 3], 11, 0.7); },
+  "back.angel-wings": (s) => shed(s, 9, ["feather", "feather2"], ["#e8dcc8"], 3.4, "#ffe4a8"),
+  "back.seraph-wings": (s) => { shed(s, 12, ["feather", "feather2"], ["#f0dca8", "#fff4e0"], 3.2, "#ffd070"); shed(s, 14, ["dot", "twinkle"], ["#fff4c0"], 1.6); },
+  "back.raven-wings": (s) => shed(s, 8, ["feather", "feather2"], ["#4a4268", "#6a4a8c"], 3, "#7a4ac0"),
+  "back.phoenix-wings": (s) => { const side = s.facing === "side", z = s.facing === "back" ? 3 : -3; for (const k of side ? [-14] : [-18, 18]) s.emit("glow", "#f0762c", k, 26, z, 0.5, 42); flame(s, 52, EMBER, (r) => [side ? -5 - r(1) * 23 : (r(4) > 0.5 ? 1 : -1) * (8 + r(1) * 22), 12 + r(2) * 24, z], 12, 0.8, 2, 2); },
+  "back.dragon-wings": (s) => shed(s, 18, ["dot"], ["#ffb050", "#f0683a", "#ffe08a"], 1.5, "#d8443a"),
+  "back.fairy-wings": (s) => shed(s, 22, ["dot", "twinkle"], ["#d8fff0", "#fff6c0", "#9af0d8"], 1.8, "#6fe0c0"),
+  "back.butterfly-wings": (s) => shed(s, 18, ["dot", "twinkle"], ["#b8e4ff", "#ffc8e4", "#fff0c0"], 1.9, "#5a90e8"),
+  "back.fox-tails": (s) => { for (const k of s.facing === "side" ? [-14, -20] : [-20, -10, 10, 20]) s.emit("glow", "#f0a050", k, 22, -4, 0.3, 24); for (let i = 0; i < 4; i++) { const a = s.t * 0.9 + i * 1.57, x = cos(a) * 25, y = 34 + sin(a * 2) * 5, z = sin(a) * 12; s.emit("glow", "#58a8f8", x, y, z, 0.7, 15); s.emit("dot", "#e4f8ff", x, y, z, 1, 3); s.emit("dot", "#8fd0ff", x, y + 3, z, 0.9, 2); } },
+  "back.crescent-moon": (s) => { s.emit("glow", "#f0c860", 0, 26, -6, 0.42, 66); motes(s, 12, ["#fff6d0"], 50, 46, 2, "twinkle"); },
+  "back.crystal-wings": (s) => shed(s, 18, ["twinkle", "dot"], ["#ffffff", "#a8e4ff", "#d8c0ff"], 1.7, "#68b0f8"),
+  "back.demon-wings": (s) => shed(s, 22, ["dot"], ["#b040d8", "#e04a78", "#5a2ca0"], 1.6, "#8a2cb8"),
+  "back.clockwork-wings": (s) => shed(s, 12, ["spark", "dot"], ["#ffd060", "#fff0b0"], 1.1, "#e0983c"),
+  "back.sun-wheel": (s) => { s.emit("glow", "#f8b040", 0, 28, -7, 0.66, 74); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + s.t * 0.4; for (let d = 21; d < 28; d += 1.6) s.emit("dot", d < 24 ? "#fff4c0" : "#ffc050", cos(a) * d, 28 + sin(a) * d, -6, 1 - (d - 20) / 11, 2); } },
+  "back.lotus-throne": (s) => { s.emit("glow", "#f090b8", 0, 24, -7, 0.45, 60); motes(s, 14, ["#ffe0ec", "#fff4c8"], 50, 42, 2.2); },
+  "back.aurora-ribbon": (s) => { for (let i = 0; i < 70; i++) { const k = i / 69 - 0.5, x = k * 62, y = 28 + sin(k * 7 + s.t * 2) * 5 + abs(k) * 16; for (let h = 0; h < 5; h++) s.emit("dot", ["#d0fff0", "#7ff0d0", "#58b8f0", "#9a80f0", "#d880e0"][h]!, x, y - h * 2, -6, 0.75 - h * 0.12, 2); } },
+  "back.cursed-chains": (s) => shed(s, 16, ["dot"], ["#8af0b0", "#3fa890"], 1.7, "#3fa880"),
+  "pet.wisp": (s) => { petGlow(s, 23, "#4a94f0", "#c0f0ff"); const x = petAt(s, -13); flame(s, 16, AZURE, (r) => [x + (r(1) - 0.5) * 6, 26, 1], 9, 0.7); },
+  "pet.fire-chick": (s) => { petGlow(s, 23, "#f0762c", "#ffe08a"); flame(s, 14, EMBER, (r) => [petAt(s, -13) + (r(1) - 0.5) * 8, 24, 1], 9, 0.7); },
+  "pet.ghost": (s) => petGlow(s, 21, "#8a80d8", "#e0dcff", 5),
+  "pet.baby-dragon": (s) => { const x = petAt(s, -13), p = (s.t % 2.6) / 0.8; if (p < 1) flame({ ...s, t: s.t * 1.4 }, 14, EMBER, (r) => [x - petAt(s, 6) - petAt(s, 1) * p * 9 + (r(1) - 0.5) * 4, 24, 2], 4, 0.4); },
+  "pet.star-ring": (s) => { for (let i = 0; i < 30; i++) { const a = s.t * 1.6 + (i / 30) * TAU * 0.55; s.emit(i % 9 ? "dot" : "star", i % 2 ? "#ffe9a0" : "#a8c0ff", cos(a) * 19, 15 + sin(a) * 1.5, sin(a) * 12, i / 30, 1); } },
+  "pet.butterflies": (s) => stream(s, 9, 1.6, (p, age, r) => s.emit("dot", "#fff0c8", (r(1) - 0.5) * 34, 10 + r(2) * 26 - p * 8, 3, 1 - p, 1, age)),
+  "pet.frost-wolf": (s) => petGlow(s, 11, "#68b8f0", "#e0f8ff", 9),
+  "pet.moon-jelly": (s) => petGlow(s, 24, "#b070f0", "#ffd0f4", 9),
+  "pet.crystal-fox": (s) => petGlow(s, 11, "#e08af0", "#ffe0ff", 8),
+  "pet.police-drone": (s) => { const x = petAt(s, -13), red = sin(s.t * Math.PI) > 0; s.emit("glow", red ? "#f0503c" : "#3f7cf8", x, 32, 2, 0.75, 20); for (let k = 0; k < 14; k++) for (const w of [-1, 0, 1]) s.emit("dot", "#ffe9b0", x + w * k * 0.32 + sin(s.t) * k * 0.4, 24 - k * 1.6, 2, 0.34 * (1 - k / 15), 2); },
+  "pet.golden-carp": (s) => { petGlow(s, 26, "#f0a040", "#ffe9a0", 6); const x = petAt(s, -13); stream(s, 5, 1.6, (p, age, r) => s.emit("bubble", "#a8e4ff", x + (r(1) - 0.5) * 12, 26 + p * 14, 2, swell(p), 0.5, age)); },
+  "hat.halo": (s) => crownGlow(s, 41, "#ffd060", "#fff8d8"),
+  "hat.royal-crown": (s) => crownGlow(s, 38, "#f0b040", "#fff4c0"),
+  "hat.crystal-tiara": (s) => crownGlow(s, 36, "#68b8f0", "#ffffff"),
+  "hat.demon-horns": (s) => { for (const k of s.facing === "side" ? [0] : [-8, 8]) { s.emit("glow", "#e03c4a", k, 38, 1, 0.4, 14); } },
+  "hat.flame-crown": (s) => { s.emit("glow", "#f0762c", 0, 38, 1, 0.55, 30); flame(s, 34, EMBER, (r) => { const a = r(1) * TAU; return [cos(a) * 9, 34, sin(a) * 6]; }, 12, 0.7); },
+  "hat.frost-crown": (s) => { crownGlow(s, 38, "#58b0f0", "#f0fcff"); stream(s, 6, 1.8, (p, age, r) => s.emit("flake", "#d8f4ff", (r(1) - 0.5) * 24, 38 - p * 22, 4, swell(p), 0.8, age)); },
+  "hat.star-crown": (s) => { for (let i = 0; i < 6; i++) { const a = s.t * 1.4 + (i / 6) * TAU, x = cos(a) * 13, z = sin(a) * 9; s.emit("glow", "#f8c858", x, 38, z, 0.45, 11); s.emit("star", i % 2 ? "#fff4c0" : "#ffd870", x, 38 + sin(s.t * 3 + i), z, 1, 1.2); } },
+  "outfit.star-gown": (s) => drift(s, ["#e4dcff", "#fff4c0"], 12, "twinkle"),
+  "outfit.celestial": (s) => drift(s, ["#ffe0f0", "#c0f4ff"], 14),
+  "outfit.archmage": (s) => { ring(s, "#a080f0", 14, 0.5, 0.7, { dash: 3, spin: s.t }); drift(s, ["#d0b0ff", "#a0e0ff"], 10); },
+  "outfit.dragon-armor": (s) => drift(s, ["#ffb050", "#f0683a"], 14),
+  "outfit.shadow": (s) => stream(s, 18, 1.5, (p, age, r) => s.emit("dot", p < 0.4 ? "#a070e0" : "#5a3ca0", (r(1) - 0.5) * 28, p * 13, (r(2) - 0.5) * 12, (1 - p) * 0.9, p < 0.5 ? 3 : 2, age)),
+  "outfit.frost-queen": (s) => drift(s, ["#ffffff", "#a8e0ff"], 14, "twinkle"),
+  "outfit.sun-emperor": (s) => drift(s, ["#ffe08a", "#fff8d8"], 14),
+  "outfit.void-knight": (s) => drift(s, ["#d060f0", "#8040d0"], 16),
+  "outfit.phoenix-robe": (s) => { drift(s, ["#ffd060", "#f0683a"], 10); flame(s, 16, EMBER, (r) => around(r, 11, 6), 9, 0.7); },
+  "outfit.swat": (s) => s.emit("glow", "#58c8d8", 0, 15, 2, 0.26 + 0.06 * sin(s.t * 3), 28),
+};
+
+/** 이 모습에서 그릴 효과. 효과 칸의 것을 먼저, 입은 아이템의 것을 뒤에 그린다. */
+export const effectsOf = (itemIds: readonly string[]): string[] => itemIds.filter((id) => id in EFFECTS || id in ITEM_EFFECTS).sort((a, b) => Number(b in EFFECTS) - Number(a in EFFECTS));
+export function playEffects(ids: readonly string[], stage: Stage) { for (const id of ids) (EFFECTS[id] ?? ITEM_EFFECTS[id])?.(stage); }

@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { DRAWN_SLOTS, DRESS_SLOTS, findItem, RARITY_NAMES, titleOf, wearItem, type DressSlot } from "@/modules/avatar/catalog";
-import { AvatarPreview } from "./AvatarPreview";
+import { DRAWN_SLOTS, DRESS_SLOTS, findItem, RARITY_NAMES, titleOf, type DressSlot } from "@/modules/avatar/catalog";
+import { ItemPicture } from "./AvatarPreview";
 import { TurnableAvatar } from "./TurnableAvatar";
 import styles from "./dressing.module.css";
 
@@ -12,7 +12,7 @@ export function DressingRoom({ worn, panel, children }: { worn: readonly string[
   return (
     <div className={styles.room}>
       <section className={styles.stage} aria-label="내 모습">
-        <TurnableAvatar items={worn} scale={8} scenery />
+        <TurnableAvatar items={worn} scale={6} scenery />
         <div className={styles.panel}>{title && <strong className={styles.title}>{title}</strong>}{panel}</div>
       </section>
       <div className={styles.shelf}>{children}</div>
@@ -37,11 +37,10 @@ export function ChoiceTabs<T extends string>({ label, options, value, onChange }
 /** 지금 모습에 이 아이템을 걸친 그림을 보여 준다. */
 export function ItemTile({ id, worn, selected, note, onSelect }: { id: string; worn: readonly string[]; selected: boolean; note?: ReactNode; onSelect(): void }) {
   const item = findItem(id)!;
-  const background = item.slot === "background";
   return (
     <li>
       <button type="button" className={styles.tile} data-text={item.slot === "title" || undefined} aria-pressed={selected} onClick={onSelect}>
-        {item.slot !== "title" && <AvatarPreview items={wearItem(worn, id)} scale={background ? 2 : 3} scenery={background} />}
+        {item.slot !== "title" && <ItemPicture worn={worn} slot={item.slot} id={id} />}
         <strong>{item.name}</strong>
         <small data-rarity={item.rarity}>{RARITY_NAMES[item.rarity]}</small>
         {note && <span className={styles.note}>{note}</span>}

@@ -73,7 +73,7 @@ export default async function HallPage({ searchParams }: { searchParams: Promise
           <ol className={styles.podium} aria-label="1위부터 3위">
             {top.map((r) => (
               <li key={r.userId} data-rank={r.rank}>
-                <AvatarPreview items={looks[r.userId] ?? []} scale={r.rank === 1 ? 4 : 3} animated />
+                <AvatarPreview items={looks[r.userId] ?? []} scale={r.rank === 1 ? 4 : 3} view="wide" animated />
                 <div>
                   <b>{r.rank}</b>
                   <Link href={profileHref(r.nickname)}>{r.nickname}</Link>

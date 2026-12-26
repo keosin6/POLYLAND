@@ -13,6 +13,7 @@ export const BOXES: readonly Box[] = [
       "hair.slick", "hair.low-tail", "hair.half-up", "hair.braid", "hair.buns", "hair.wolf", "hair.twin-tails", "hair.spiky", "hair.flowing", "hair.princess",
       "hair.warrior-tail", "hair.pompadour", "hair.top-knot", "hair.binyeo", "hair.drill-tails", "hair.hime", "hair.ember-tips", "hair.mermaid-braid",
       "hair.aurora", "hair.crown-braid",
+      "hair.star-buns", "hair.undercut", "hair.twin-braids", "hair.feather-cut", "hair.lion", "hair.comet-tail", "hair.waterfall", "hair.frost-ponytail",
     ],
   },
   {
@@ -39,6 +40,33 @@ export const BOXES: readonly Box[] = [
       "hat.fox-ears", "hat.bunny-ears", "glasses.star-shades", "back.raven-wings", "back.fairy-wings", "back.butterfly-wings", "back.royal-mantle", "hand.holy-sword",
       "hand.moon-scythe", "hand.moon-staff", "hand.grimoire", "hand.crystal-bow", "pet.owl", "hat.demon-horns", "glasses.fox-mask", "back.dragon-wings",
       "back.phoenix-wings", "back.fox-tails", "back.crescent-moon", "hand.ember-sword", "pet.baby-dragon", "pet.fire-chick", "pet.star-ring", "hat.halo",
+    ],
+  },
+  {
+    id: "effect", name: "효과 상자", summary: "불길과 번개, 용처럼 몸을 감싸고 움직이는 효과가 들어 있어요", price: 400,
+    items: [
+      "effect.melody", "effect.butterflies", "effect.maple-storm", "effect.cherry-storm", "effect.gale", "effect.water-ring", "effect.constellation", "effect.gold-rain",
+      "effect.inferno", "effect.azure-fire", "effect.violet-fire", "effect.jade-fire", "effect.blizzard", "effect.ice-crystals", "effect.fireworks", "effect.meteors",
+      "effect.rose-sigil", "effect.moon-sigil", "effect.siren", "effect.sun-sigil", "effect.thunder", "effect.galaxy", "effect.heaven", "effect.spirit-swords",
+      "effect.azure-dragon", "effect.golden-dragon", "effect.phoenix", "effect.black-hole",
+    ],
+  },
+  {
+    id: "police", name: "출동 상자", summary: "특공대 장비와 순찰견, 순찰 드론이 들어 있어요", price: 400,
+    items: [
+      "hand.police-baton", "hand.riot-shield", "accessory.police-radio", "accessory.gold-badge", "shoes.swat-boots", "outfit.racer", "glasses.skull-mask", "accessory.honor-sash",
+      "outfit.swat", "hat.swat-helmet", "glasses.cyber-visor", "outfit.astronaut", "hat.space-helmet", "pet.police-dog", "outfit.chief", "pet.police-drone",
+    ],
+  },
+  {
+    id: "legend", name: "전설 상자", summary: "빛나는 날개와 무기, 왕관과 신비한 친구가 들어 있어요", price: 400,
+    items: [
+      "accessory.fur-stole", "accessory.hip-flowers", "accessory.potion-belt", "glasses.rose-patch", "shoes.jester-shoes", "outfit.harlequin", "hat.star-hood", "pet.jade-turtle",
+      "back.aurora-ribbon", "back.clockwork-wings", "back.cursed-chains", "hand.frost-spear", "hand.royal-lance", "hand.phoenix-fan", "hand.spirit-orb", "outfit.emerald-gown",
+      "outfit.moon-priest", "outfit.samurai", "outfit.mermaid", "hat.antlers", "hat.bridal-veil", "hat.valkyrie", "hat.phoenix-pin", "glasses.crystal-mask",
+      "shoes.flame-boots", "shoes.crystal-boots", "shoes.cloud-boots", "pet.griffin", "pet.spirit-trio", "pet.golden-carp", "back.seraph-wings", "back.crystal-wings",
+      "back.demon-wings", "back.sun-wheel", "back.lotus-throne", "hand.thunder-hammer", "hand.dark-greatsword", "outfit.frost-queen", "outfit.sun-emperor", "outfit.void-knight",
+      "outfit.phoenix-robe", "hat.flame-crown", "hat.frost-crown", "hat.star-crown", "pet.frost-wolf", "pet.crystal-fox", "pet.moon-jelly", "pet.shoulder-dragon",
     ],
   },
 ];

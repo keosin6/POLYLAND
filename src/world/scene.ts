@@ -6,12 +6,13 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { createRandom } from "@/games/sdk/rng";
 import { TOWNSFOLK_LOOKS } from "@/modules/avatar/catalog";
-import { composeAvatar, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W, GROUND_Y, IDLE_FRAMES, WALK_FRAMES, type AvatarLook, type Facing } from "@/modules/avatar/sprite";
+import { BODY_H, composeAvatar, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W, GROUND_Y, IDLE_FRAMES, WALK_FRAMES, type AvatarLook, type Facing } from "@/modules/avatar/sprite";
 import { buildLandmarks } from "./landmarks";
 import { GROUND, HEDGES, inLake, LAMPS, OBSTACLES, paving, PLOTS, PROPS, reach, ZONES } from "./map";
 import { mergeStill } from "./merge";
 import { blocked, stepToward, type Vec2 } from "./movement";
 import { facade, flowers, paint, pixelTexture, PPU, roofTiles, speckled, stripes, tree, type WallStyle, type WindowSpec, worldGround } from "./pixels";
+import { createParticles, type Dressed } from "./particles";
 import { createPace, isSoftware, qualityFor, tooSoon, type Quality } from "./quality";
 import { createWalker, type TrailPoint } from "./walker";
 
@@ -314,7 +315,7 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
   mergeStill(scene);
 
   // ---- 캐릭터 ----
-  const CH = 2.2, CW = (CH * FRAME_W) / FRAME_H, STAND = (CH / 2) - (CH * (FRAME_H - GROUND_Y)) / FRAME_H;
+  const UNIT = 2.2 / BODY_H, CH = UNIT * FRAME_H, CW = (CH * FRAME_W) / FRAME_H, STAND = (CH / 2) - (CH * (FRAME_H - GROUND_Y)) / FRAME_H;
   const actor = (look: AvatarLook, x: number, z: number) => {
     const texture = pixelTexture(composeAvatar(look), [1 / FRAME_COUNT, 1 / FACINGS.length]);
     // 시트의 칸이 서로 번지지 않도록 밉맵을 끈다.
@@ -322,13 +323,22 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
     texture.generateMipmaps = false;
     const mesh = add(new THREE.PlaneGeometry(CW, CH), matte(texture, { alphaTest: 0.5, side: THREE.DoubleSide, emissive: "#ffffff", emissiveMap: texture, emissiveIntensity: 0.14 }), x, STAND, z);
     mesh.rotation.x = -0.12;
+    const dressed: Dressed = { effects: look.effects ?? [], x, z, facing: "front", flip: false, vx: 0, vz: 0, phase: random.next() * 9 };
     const show = (facing: Facing, frame: number, flip: boolean) => {
+      Object.assign(dressed, { facing, flip });
       texture.offset.set(frame / FRAME_COUNT, 1 - (FACINGS.indexOf(facing) + 1) / FACINGS.length);
       mesh.scale.x = flip ? -1 : 1;
     };
     show("front", 0, false);
     const remove = () => { scene.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); texture.dispose(); };
-    return { mesh, show, remove };
+    /** 자리를 옮긴다. 효과가 따라올 수 있게 걷는 빠르기를 부드럽게 재 둔다. */
+    const place = (toX: number, toZ: number, dt: number) => {
+      const ease = Math.min(1, dt * 6), speed = (d: number) => THREE.MathUtils.clamp(d / Math.max(dt, 0.001), -8, 8);
+      dressed.vx += (speed(toX - dressed.x) - dressed.vx) * ease; dressed.vz += (speed(toZ - dressed.z) - dressed.vz) * ease;
+      dressed.x = toX; dressed.z = toZ;
+      mesh.position.set(toX, STAND, toZ);
+    };
+    return { mesh, show, remove, place, dressed };
   };
   /** 걷는 방향으로 몸을 돌리고 걸음을 옮긴다. */
   const turn = (dx: number, dz: number): { facing: Facing; flip: boolean } => (Math.abs(dx) > Math.abs(dz) * 0.8 ? { facing: "side", flip: dx < 0 } : { facing: dz > 0 ? "front" : "back", flip: false });
@@ -344,6 +354,8 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
   const coming = new Map<string, WorldPerson>();
   const folk = [actor(TOWNSFOLK_LOOKS[0]!, -4.7, 2.0), actor(TOWNSFOLK_LOOKS[1]!, 6.4, 2.3)];
   folk[0]!.show("side", 0, false);
+  const particles = createParticles(scene, UNIT);
+  function* everyone() { if (player) yield player.dressed; for (const o of others.values()) yield o.actor.dressed; }
 
   // ---- 후처리 ----
   let width = 1, height = 1;
@@ -390,6 +402,7 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
     composer.setPixelRatio(dpr);
     composer.setSize(quality === "low" ? 1 : width, quality === "low" ? 1 : height);
     tilt.uniforms.uTexel!.value.set(1 / width, 1 / height);
+    particles.resize(height * dpr, camera.fov);
   };
   /** 이 화질로 한 장면을 그리는 데 걸리는 시간. 첫 장면은 준비 시간이 섞여 버린다. */
   const pixel = new Uint8Array(4);
@@ -449,15 +462,16 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
     }
     const [arrival] = coming.values();
     if (arrival) { coming.delete(arrival.nickname); welcome(arrival); }
-    player?.mesh.position.set(position.x, STAND, position.z);
+    player?.place(position.x, position.z, dt);
     if (player) pose(player, heading, moving, elapsed);
     for (const other of others.values()) {
       const step = other.walker.step(dt * 1000);
       if (step.moving) other.heading = turn(step.dx, step.dz);
       other.x = step.x; other.z = step.z;
-      other.actor.mesh.position.set(step.x, STAND, step.z - 0.01);
+      other.actor.place(step.x, step.z - 0.01, dt);
       pose(other.actor, other.heading, step.moving, elapsed + other.phase);
     }
+    particles.draw(everyone(), position, reducedMotion ? 1.7 : elapsed, quality);
     lightLamps(focus.x, focus.z + 1, reducedMotion ? () => 0 : (i) => Math.sin(elapsed * 5 + i * 2) * 0.7);
     if (!reducedMotion) {
       folk[0]!.show("side", Math.floor(elapsed * 1.4 + 0.5) % 2, false);
@@ -558,6 +572,7 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
           m.dispose();
         }
       });
+      particles.dispose();
       sun.shadow.map?.dispose();
       composer.dispose();
       renderer.dispose();

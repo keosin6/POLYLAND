@@ -4,10 +4,10 @@ import { getDb } from "@/db";
 import { findGame, GAME_CATALOG } from "@/games/catalog";
 import { getAchievements, type AchievementStatus } from "@/modules/achievements/achievements";
 import { requireUser } from "@/modules/auth/session";
-import { DRAWN_SLOTS, findItem, RARITY_NAMES, wearItem } from "@/modules/avatar/catalog";
+import { DRAWN_SLOTS, findItem, RARITY_NAMES } from "@/modules/avatar/catalog";
 import { completion, getDex, type DexEntry } from "@/modules/collection/collection";
 import { getEquippedItems } from "@/modules/profile/profile";
-import { AvatarPreview } from "@/ui/AvatarPreview";
+import { ItemPicture } from "@/ui/AvatarPreview";
 import { SectionPage } from "@/ui/SectionPage";
 import styles from "./collection.module.css";
 
@@ -31,8 +31,6 @@ function ItemDex({ entries, worn }: { entries: readonly DexEntry[]; worn: readon
       <Meter label="모았어요" {...completion(entries)} />
       {DRAWN_SLOTS.map(([slot, title]) => {
         const list = entries.filter((e) => findItem(e.id)?.slot === slot);
-        // 머리는 모자에 가리지 않게 벗은 모습으로 보여 준다.
-        const base = slot === "hair" ? worn.filter((id) => findItem(id)?.slot !== "hat") : worn;
         return (
           <section key={slot} aria-label={title}>
             <h2 className={styles.heading}>{title} <small>{list.filter((e) => e.acquiredAt).length} / {list.length}</small></h2>
@@ -41,7 +39,7 @@ function ItemDex({ entries, worn }: { entries: readonly DexEntry[]; worn: readon
                 const item = findItem(e.id)!;
                 return (
                   <li key={e.id} data-owned={!!e.acquiredAt}>
-                    <AvatarPreview items={wearItem(base, e.id)} scale={slot === "background" ? 2 : 3} scenery={slot === "background"} />
+                    <ItemPicture worn={worn} slot={slot} id={e.id} />
                     <strong>{item.name}</strong>
                     <small>{RARITY_NAMES[item.rarity]}</small>
                     <span>{e.acquiredAt ? `${day(e.acquiredAt)}에 얻음` : e.source}</span>

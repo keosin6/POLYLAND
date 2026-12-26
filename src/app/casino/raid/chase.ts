@@ -1,5 +1,5 @@
 import { lookFromItems, STARTER_BASICS, STARTER_HAIR, STARTER_OUTFITS } from "@/modules/avatar/catalog";
-import { composeAvatar, FRAME_H, FRAME_W, GROUND_Y, IDLE_FRAMES, loadSheets, WALK_FRAMES } from "@/modules/avatar/sprite";
+import { composeAvatar, FRAME_H, FRAME_W, GROUND_Y, IDLE_FRAMES, loadSheets, PAD_X, WALK_FRAMES } from "@/modules/avatar/sprite";
 
 export const CHASE_W = 240, CHASE_H = 96;
 const FLOOR = 84, SIDE = 2;
@@ -31,7 +31,7 @@ export async function createChase(ctx: CanvasRenderingContext2D, items: readonly
       const frames = moving ? WALK_FRAMES : IDLE_FRAMES, frame = frames[Math.floor(time * (moving ? 11 : 1.6) + phase) % frames.length]!;
       ctx.fillStyle = "rgb(20 12 30 / 0.4)";
       ctx.fillRect(Math.round(x) + 9, FLOOR - 1, 14, 3);
-      ctx.drawImage(sheet, frame * FRAME_W, SIDE * FRAME_H, FRAME_W, FRAME_H, Math.round(x), FLOOR - GROUND_Y, FRAME_W, FRAME_H);
+      ctx.drawImage(sheet, frame * FRAME_W, SIDE * FRAME_H, FRAME_W, FRAME_H, Math.round(x) - PAD_X, FLOOR - GROUND_Y, FRAME_W, FRAME_H);
     };
     draw(officer, 10, 0);
     draw(officer, 40, 1);

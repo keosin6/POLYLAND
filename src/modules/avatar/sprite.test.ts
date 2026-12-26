@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { BACKDROPS } from "./backdrops";
 import { boxOdds, BOXES, pick } from "./boxes";
 import { DEFAULT_COLORS, findItem, hairColorOf, ITEMS, lookFromItems, STARTER_HAIR, withHairColor } from "./catalog";
+import { EFFECTS, ITEM_EFFECTS, playEffects } from "./effects";
+import { GLYPHS } from "./glyphs";
 import { parseHex, ramp } from "./shading";
-import { composePixels, drawOps, DROP, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W } from "./sprite";
+import { BODY_H, BODY_W, composePixels, drawOps, DROP, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W, PAD_TOP, PAD_X } from "./sprite";
 
 const LOOK = ["hair.short-chestnut", "face.calm", "hat.patrol", "shoes.boots", "outfit.patrol"];
 const drawn = ITEMS.flatMap((i) => (i.part && "draw" in i.part ? [[i.id, i.part] as const] : []));
@@ -26,10 +28,10 @@ describe("아바타 레이어", () => {
   });
 
   it("떠 있는 것은 숨 쉴 때 몸과 반대로 움직이고, 빛나는 점은 번갈아 켜진다", () => {
-    const part = findItem("back.angel-wings")!.part!, glow = drawOps([part], DEFAULT_COLORS, "front").filter((o) => o.glow !== undefined);
+    const part = findItem("hat.halo")!.part!, glow = drawOps([part], DEFAULT_COLORS, "front").filter((o) => o.glow !== undefined);
     expect(new Set(glow.map((o) => o.glow))).toEqual(new Set([0, 1]));
-    const data = composePixels(lookFromItems([...LOOK, "back.angel-wings"])), W = FRAME_W * FRAME_COUNT;
-    const lit = (frame: number, op: (typeof glow)[number], dy: number) => { const [x, y, ...rgb] = op.pixels[0]!, i = ((y + DROP + dy) * W + frame * FRAME_W + x) * 4; return rgb.every((v, k) => data[i + k] === v); };
+    const data = composePixels(lookFromItems([...LOOK.filter((id) => id !== "hat.patrol"), "hat.halo"])), W = FRAME_W * FRAME_COUNT;
+    const lit = (frame: number, op: (typeof glow)[number], dy: number) => { const [x, y, ...rgb] = op.pixels[0]!, i = ((y + PAD_TOP + DROP + dy) * W + frame * FRAME_W + x + PAD_X) * 4; return rgb.every((v, k) => data[i + k] === v); };
     for (const op of glow) { expect(lit(0, op, 0)).toBe(op.glow === 0); expect(lit(1, op, -1)).toBe(op.glow === 1); }
   });
 
@@ -38,7 +40,7 @@ describe("아바타 레이어", () => {
     expect(sheets.length).toBeGreaterThan(0);
     for (const sheet of sheets) {
       const png = readFileSync(`public${sheet}`);
-      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([FRAME_W * FRAME_COUNT, FRAME_H * FACINGS.length]);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([BODY_W * FRAME_COUNT, BODY_H * FACINGS.length]);
     }
   });
 
@@ -46,6 +48,7 @@ describe("아바타 레이어", () => {
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
     for (const item of ITEMS) {
       if (item.slot === "background") expect(BACKDROPS).toHaveProperty([item.id]);
+      else if (item.slot === "effect") expect(EFFECTS).toHaveProperty([item.id]);
       else if (item.slot === "title") expect(item.price).toBeNull();
       else expect(item.part?.slot).toBe(item.slot);
     }
@@ -53,11 +56,32 @@ describe("아바타 레이어", () => {
 
   it.each(drawn)("%s는 모든 방향에서 프레임 안에 그려진다", (_, part) => {
     let count = 0;
-    for (const facing of FACINGS) for (const { pixels } of drawOps([part], DEFAULT_COLORS, facing)) for (const [x, y] of pixels) {
+    for (const facing of FACINGS) for (let frame = 0; frame < (part.moves ? FRAME_COUNT : 1); frame++) for (const { pixels } of drawOps([part], DEFAULT_COLORS, facing, frame)) for (const [x, y] of pixels) {
       count++;
-      if (x < 0 || y + DROP < 0 || x >= FRAME_W || y >= FRAME_H) expect.fail(`${facing} (${x}, ${y})`);
+      if (x < -PAD_X || y + DROP < -PAD_TOP || x >= BODY_W + PAD_X || y + DROP >= FRAME_H - PAD_TOP) expect.fail(`${facing} (${x}, ${y})`);
     }
     expect(count).toBeGreaterThan(0);
+  });
+});
+
+describe("움직이는 효과", () => {
+  const all = [...Object.keys(EFFECTS), ...Object.keys(ITEM_EFFECTS)];
+  it("효과는 모두 목록에 있는 아이템의 것이다", () => { for (const id of all) expect(findItem(id)?.id).toBe(id); });
+
+  it.each(all)("%s는 언제 어느 방향에서나 셀 수 있는 만큼만 제자리에 그린다", (id) => {
+    let shown = 0;
+    for (const facing of FACINGS) for (let t = 0; t < 12; t += 0.37) {
+      let count = 0;
+      playEffects([id], { t, facing, emit(shape, color, x, y, z, alpha = 1, size = 1, age = 0) {
+        count++;
+        if (![x, y, z, alpha, size, age].every(Number.isFinite) || Math.abs(x) > 60 || y < -12 || y > 90 || Math.abs(z) > 45 || size > 90 || size <= 0) expect.fail(`${facing} ${t} ${shape} ${[x, y, z, alpha, size, age]}`);
+        if (shape !== "dot" && shape !== "glow" && !(shape in GLYPHS)) expect.fail(shape);
+        if (!/^#[0-9a-f]{6}$/i.test(color)) expect.fail(color);
+      } });
+      expect(count).toBeLessThanOrEqual(600);
+      shown += count;
+    }
+    expect(shown).toBeGreaterThan(0);
   });
 });
 

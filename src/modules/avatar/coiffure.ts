@@ -74,3 +74,31 @@ export const mermaidBraid = hair("hair.mermaid-braid", {
     if (b.facing === "front") { b.shape("head", "#f3d27a", ellipse(17.4, 13.6, 2.5, 2.3), { z: Z.hair + 2 }); b.dot("head", "#a8702f", 11, 9, 1, 1, Z.hair + 3); }
   },
 });
+
+// ---- 머리 상자에 더한 모양 ----
+export const comet = hair("hair.comet-tail", {
+  fringe: SWEPT, lock: 25, length: 25, volume: 0.5, tip: "#8fd0f8", spikes: spikesOf([20, 9, 17, 4.6, 2.6], [29, 9.6, 33, 6, 2.6]),
+  extra(b) {
+    const k = b.facing === "back" ? -1 : 1, path = ([[30, 8, 2.2], [40, 2, 4], [50, 8, 5], [55, 22, 4.6], [53, 37, 3.4], [58, 48, 0.8]] as const).map(([x, y, w]) => [b.facing === "side" ? 42 - x : 24 + (x - 24) * k, y, w] as const);
+    tail(b, path, { z: Z.behind + 1, fade: { to: "#9fe0ff", from: 12, until: 48 } }); tie(b, "#f2c868", b.facing === "side" ? 16 : k > 0 ? 19 : 11, 6);
+    for (const [i, [x, y]] of ([[44, 6], [54, 24], [55, 44]] as const).entries()) b.spark("head", "#f0fbff", Math.round((b.facing === "side" ? 42 - x : 24 + (x - 24) * k) / 1.5), Math.round(y / 1.5), i % 2 ? 1 : 0);
+  },
+});
+export const lionMane = hair("hair.lion", { fringe: JAGGED, lock: 30, length: 38, spread: 14, tips: 8, wave: 0.8, volume: 2.4, tip: "#f2b04c", spikes: spikesOf([14, 18, 6, 16, 6], [15, 13, 8, 7, 6], [19, 10, 15, 2, 6], [24, 9, 24, -0.6, 6], [29, 10, 33, 2, 6], [33, 13, 40, 7, 6], [34, 18, 42, 16, 6]) });
+export const starBuns = hair("hair.star-buns", { fringe: STRAIGHT, lock: 27, length: 40, spread: 10, tips: 6, volume: 0.6, tip: "#e88ac8", extra(b) { for (const x of b.facing === "side" ? [17] : [12, 36]) { ball(b, x, 7.6, 5, { z: Z.hair + 1 }); const [cx, cy] = [x, 7.6]; b.shape("head", "#f8d060", Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 1.5 : 3.6; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as const; }), { z: Z.hair + 3 }); } } });
+export const waterfall = hair("hair.waterfall", { fringe: PARTED, lock: 40, length: 57, spread: 12.6, tips: 8, wave: 0.5, volume: 0.8, tip: "#7fe0e0", extra(b) { for (const [x, y, i] of b.facing === "back" ? ([[11, 22, 0], [18, 27, 1], [14, 33, 0]] as const) : ([[8, 27, 0], [23, 31, 1], [9, 35, 1]] as const)) b.spark("head", "#e4ffff", x, y, i); } });
+export const twinBraids = hair("hair.twin-braids", {
+  fringe: SWEPT, lock: 25, length: 25, volume: 0.5,
+  extra(b) { for (const [x, k] of b.facing === "side" ? ([[17, -0.3]] as const) : ([[12, -0.9], [36, 0.9]] as const)) { braid(b, Array.from({ length: 8 }, (_, i) => [x + k * i * 0.8 + (i % 2 ? 0.8 : -0.8), 23 + i * 3.4] as const), b.facing === "back" ? Z.hair + 1 : Z.hair - 1, "#d8485c"); blossom(b, "#f4b0c0", x, 21.6, 2.4); blossom(b, "#fff0e0", x + k * 6, 48, 1.8); } },
+});
+export const undercut = hair("hair.undercut", { fringe: ONE_SIDE, lock: 19, length: 23, volume: 0.9, tip: "#e84a5c", sideFringe: [[33, 21], [30, 23], [27, 19.6], [25, 19]], spikes: spikesOf([19, 10, 17, 4.6, 5], [25, 8.6, 26, 2.6, 6], [30, 10, 33, 5, 5]) });
+export const featherCut = hair("hair.feather-cut", { fringe: SWEPT, lock: 30, length: 33, spread: 12, tips: 6, wave: 1, volume: 1.2, tip: "#f0dcc0", spikes: spikesOf([13, 22, 6, 25, 3], [35, 22, 42, 25, 3], [14, 27, 8, 32, 3], [34, 27, 40, 32, 3]) });
+export const frostPony = hair("hair.frost-ponytail", {
+  fringe: ONE_SIDE, lock: 29, length: 26, volume: 0.6, tip: "#e4f4ff",
+  extra(b) {
+    if (b.facing === "front") for (const k of [1]) tail(b, [[24, 4, 3], [24 + 14 * k, 0, 4], [24 + 21 * k, 12, 5], [24 + 20 * k, 30, 4.4], [24 + 23 * k, 46, 0.8]], { z: Z.behind, fade: { to: "#f0faff", from: 10, until: 46 } });
+    if (b.facing === "back") tail(b, [[24, 4, 3], [24, 14, 6], [26, 30, 6.4], [22, 46, 4], [25, 57, 0.8]], { z: Z.hair + 1, fade: { to: "#f0faff", from: 14, until: 54 } });
+    if (b.facing === "side") tail(b, [[18, 5, 2.6], [8, 2, 4.4], [1, 14, 5], [2, 32, 4.4], [-2, 48, 0.8]], { z: Z.hair - 1, fade: { to: "#f0faff", from: 12, until: 46 } });
+    const x = b.facing === "side" ? 18 : 24; b.shape("head", "#6fb8f0", [[x - 5, 8.6], [x - 3, 2], [x, 6], [x + 3, 2], [x + 5, 8.6]], { z: Z.hair + 3, lift: 0.2 });
+  },
+});

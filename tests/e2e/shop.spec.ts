@@ -80,7 +80,7 @@ test("PNG로 그린 파츠도 내려받아 캐릭터에 그린다", async ({ pag
   expect((await sheet).status()).toBe(200);
   const canvas = page.getByRole("button", { name: "마을 고양이" }).locator("canvas");
   // 고양이는 캐릭터의 오른발 옆에 앉는다. 그 자리에 고양이 털색이 있어야 한다.
-  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(25 * 3, 30 * 3, 1, 1).data])).toEqual([217, 142, 74, 255]);
+  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(41 * 2, 46 * 2, 1, 1).data])).toEqual([217, 142, 74, 255]);
 });
 
 test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다", async ({ page }) => {
@@ -88,7 +88,7 @@ test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다"
   await page.goto("/");
   await page.getByLabel("주 메뉴").getByRole("link", { name: "뽑기" }).click();
   const box = page.getByRole("region", { name: "머리 상자" });
-  await expect(box.getByText("20개 가운데 0개를 모았어요")).toBeVisible();
+  await expect(box.getByText("28개 가운데 0개를 모았어요")).toBeVisible();
   await box.getByRole("button", { name: "300포인트로 뽑기" }).click();
   const opening = page.getByRole("dialog", { name: "뽑기" });
   await expect(opening.getByText("상자를 여는 중이에요")).toBeVisible();
@@ -100,9 +100,9 @@ test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다"
   await opening.getByRole("button", { name: "닫기" }).click();
   await expect(opening).toHaveCount(0);
   await expect(page.getByTestId("balance")).toHaveText("100포인트");
-  await expect(box.getByText("20개 가운데 1개를 모았어요")).toBeVisible();
+  await expect(box.getByText("28개 가운데 1개를 모았어요")).toBeVisible();
   await expect(box.getByText("200포인트가 더 필요해요")).toBeVisible();
-  await expect(box.getByRole("listitem").filter({ hasText: name })).toContainText("보유 중");
+  await expect(box.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) })).toContainText("보유 중");
   await page.goto("/shop/history");
   await expect(page.getByRole("listitem").filter({ hasText: `랜덤 상자: ${name}` })).toContainText("−300");
   await page.goto("/avatar");

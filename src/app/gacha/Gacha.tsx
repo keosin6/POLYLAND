@@ -5,7 +5,7 @@ import { saveMyLook } from "@/app/avatar/actions";
 import { findBox } from "@/modules/avatar/boxes";
 import { findItem, RARITY_NAMES, wearItem } from "@/modules/avatar/catalog";
 import type { BoxStatus } from "@/modules/shop/box";
-import { AvatarPreview } from "@/ui/AvatarPreview";
+import { ItemPicture } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
 import Link from "@/ui/Link";
 import { openMyBox } from "./actions";
@@ -81,7 +81,7 @@ export function Gacha({ boxes, equipped, balance }: { boxes: readonly BoxStatus[
                   const item = findItem(id)!, chance = box.odds.find((o) => o.id === id)?.chance;
                   return (
                     <li key={id} data-owned={chance === undefined} data-rarity={item.rarity}>
-                      <AvatarPreview items={looking(id)} scale={3} />
+                      <ItemPicture worn={equipped} slot={item.slot} id={id} />
                       <strong>{item.name}</strong>
                       <small>{RARITY_NAMES[item.rarity]}</small>
                       <b>{chance === undefined ? "보유 중" : percent(chance)}</b>
