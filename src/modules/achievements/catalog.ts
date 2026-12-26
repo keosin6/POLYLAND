@@ -1,6 +1,6 @@
 /**
  * runs: 보상 기준을 넘긴 기록 수, games: 서로 다른 게임 수, days: 기록을 남긴 날 수,
- * missions: 채운 미션 수, items: 상점에서 산 아이템 수,
+ * missions: 채운 미션 수, items: 상점에서 사거나 상자에서 얻은 아이템 수,
  * score: 높을수록 좋은 게임의 최고 점수, within: 낮을수록 좋은 게임에서 filter.within 이내의 기록(target은 1)
  */
 export type AchievementMetric = "runs" | "games" | "days" | "missions" | "items" | "score" | "within";
@@ -32,8 +32,8 @@ export const ACHIEVEMENTS: readonly AchievementSeed[] = [
   { id: "days-30", title: "시계탑지기", description: "30일 동안 기록 남기기", metric: "days", target: 30, rewardPoints: 200, rewardItemId: "background.clock-tower" },
   { id: "missions-10", title: "맡은 일은 끝까지", description: "미션 10개 채우기", metric: "missions", target: 10, rewardPoints: 60 },
   { id: "missions-50", title: "믿고 맡기는 사람", description: "미션 50개 채우기", metric: "missions", target: 50, rewardPoints: 200, rewardItemId: "title.trusted" },
-  { id: "items-5", title: "옷장이 생겼다", description: "상점에서 아이템 5개 사기", metric: "items", target: 5, rewardPoints: 40 },
-  { id: "items-20", title: "옷장이 모자라다", description: "상점에서 아이템 20개 사기", metric: "items", target: 20, rewardPoints: 200, rewardItemId: "title.stylish" },
+  { id: "items-5", title: "옷장이 생겼다", description: "상점이나 상자에서 아이템 5개 얻기", metric: "items", target: 5, rewardPoints: 40 },
+  { id: "items-20", title: "옷장이 모자라다", description: "상점이나 상자에서 아이템 20개 얻기", metric: "items", target: 20, rewardPoints: 200, rewardItemId: "title.stylish" },
   score("2048", 5000, "차곡차곡", 30),
   score("2048", 10_000, "손끝의 계산", 60),
   score("2048", 20_000, "합치기의 달인", 150, "title.merger"),

@@ -5,6 +5,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db";
+import { BOXES } from "@/modules/avatar/boxes";
+import { openBox } from "@/modules/shop/box";
 import * as schema from "@/db/schema";
 import { ITEMS } from "@/modules/avatar/catalog";
 import { completeWelcome, syncNickname } from "@/modules/profile/profile";
@@ -99,6 +101,21 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     expect(results.filter((r) => r.ok)).toHaveLength(2);
     expect(await db.select().from(schema.purchases).where(eq(schema.purchases.itemId, itemId))).toHaveLength(2);
     expect(await db.select().from(schema.userItems).where(eq(schema.userItems.itemId, itemId))).toHaveLength(2);
+  });
+
+  it("한 회원이 상자를 동시에 여덟 번 열어도 낼 수 있는 만큼만 열리고 아이템이 겹치지 않는다", async () => {
+    const [box] = BOXES;
+    await db.insert(schema.items).values(ITEMS.map(({ id, slot, name }) => ({ id, slot, name }))).onConflictDoNothing();
+    const { id: userId } = await createUser(db);
+    await applyPoints(db, { userId, amount: box!.price * 3, reason: "admin_adjust", idempotencyKey: `admin:${userId}` });
+    const same = randomUUID();
+    const results = await Promise.all([same, same, ...Array.from({ length: 6 }, () => randomUUID())].map((id) => openBox(db, userId, box!.id, id, box!.price)));
+    const opens = await db.select().from(schema.boxOpens).where(eq(schema.boxOpens.userId, userId));
+    expect(opens).toHaveLength(3);
+    expect(new Set(opens.map((o) => o.itemId)).size).toBe(3);
+    expect(new Set(results.flatMap((r) => (r.ok ? [r.itemId] : []))).size).toBe(3);
+    const [account] = await db.select().from(schema.pointAccounts).where(eq(schema.pointAccounts.userId, userId));
+    expect(account!.balance).toBe(0);
   });
 
   it("잔액 100으로 30짜리 차감을 동시에 10번 하면 3번만 성공한다", async () => {

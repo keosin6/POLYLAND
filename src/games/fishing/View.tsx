@@ -1,6 +1,6 @@
 "use client";
 
-import { FRAME_H, FRAME_W } from "@/modules/avatar/sprite";
+import { FRAME_H, FRAME_W, GROUND_Y } from "@/modules/avatar/sprite";
 import { PixelCanvas, useAvatarSheet, type Paint } from "../play/PixelCanvas";
 import { RealtimeFrame, useKeys, useRealtime } from "../play/realtime";
 import type { GameViewProps } from "../views";
@@ -22,7 +22,7 @@ function draw(s: FishingState, ctx: CanvasRenderingContext2D, paint: Paint, shee
   paint("#4a2f33", 0, 116, 74, 4); paint("#9b6c4a", 0, 108, 78, 8); paint("#c08c5e", 0, 108, 78, 2);
   for (let x = 10; x < 78; x += 13) paint("#6c4637", x, 110, 1, 6);
   for (const x of [14, 62]) { paint("#6c4637", x, 116, 5, 26); paint("#4a2f33", x, 128, 5, 14); }
-  if (sheet) ctx.drawImage(sheet, (Math.floor(s.ticks / 12) % 2) * FRAME_W, 2 * FRAME_H, FRAME_W, FRAME_H, 38, 110 - FRAME_H, FRAME_W, FRAME_H);
+  if (sheet) ctx.drawImage(sheet, (Math.floor(s.ticks / 12) % 2) * FRAME_W, 2 * FRAME_H, FRAME_W, FRAME_H, 38, 110 - GROUND_Y, FRAME_W, FRAME_H);
   const bent = s.phase === "reel" ? 7 : 0;
   for (let i = 0; i < 30; i++) paint("#5a3a2b", 62 + i, 96 - i * 1.1 + (i * i * bent) / 900, 2, 2);
   const tip = { x: 92, y: 63 + bent };

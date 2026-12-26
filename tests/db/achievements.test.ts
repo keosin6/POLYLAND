@@ -71,10 +71,10 @@ it("상점에서 다섯 번째 아이템을 사면 바로 달성하고 잔액에
   const user = await member();
   await applyPoints(db, { userId: user, amount: 1000, reason: "admin_adjust", idempotencyKey: `admin:${user}` });
   const now = new Date(T0);
-  for (const [id, price] of [["face.smile", 100], ["face.sleepy", 100], ["shoes.canvas", 120], ["hair.bob-ink", 120]] as const) {
+  for (const [id, price] of [["face.smile", 100], ["face.sleepy", 100], ["shoes.canvas", 120], ["hat.straw", 280]] as const) {
     expect(await purchaseItem(db, user, id, price, now)).toMatchObject({ ok: true, achievements: [] });
   }
-  expect(await purchaseItem(db, user, "glasses.round", 150, now)).toEqual({ ok: true, balance: 1000 - 590 + 40, achievements: [{ title: "옷장이 생겼다", points: 40, itemName: null }] });
+  expect(await purchaseItem(db, user, "glasses.round", 150, now)).toEqual({ ok: true, balance: 1000 - 750 + 40, achievements: [{ title: "옷장이 생겼다", points: 40, itemName: null }] });
 });
 
 it("기록을 취소하면 근거를 잃은 업적과 칭호를 거두고, 다시 달성해도 포인트는 또 주지 않는다", async () => {

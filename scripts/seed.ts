@@ -1,18 +1,20 @@
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { achievements, games, items, missions } from "@/db/schema";
+import * as schema from "@/db/schema";
 import { GAME_CATALOG } from "@/games/catalog";
 import { connect } from "@/db/connect";
 import { serverEnv } from "@/lib/env";
 import { ACHIEVEMENTS } from "@/modules/achievements/catalog";
 import { MISSIONS } from "@/modules/missions/catalog";
 import { ITEMS } from "@/modules/avatar/catalog";
+import { grantStarterHair } from "@/modules/avatar/wardrobe";
 
 // 여러 번 실행해도 안전하다. 운영자가 바꾼 게임과 미션의 공개 여부, 판매 기간, 한정 수량은 덮어쓰지 않는다.
 const client = connect(serverEnv().DATABASE_URL, { max: 1 });
 try {
   const rows = GAME_CATALOG.map(({ id, title, scoreOrder }) => ({ id, title, scoreOrder }));
-  const db = drizzle(client);
+  const db = drizzle(client, { schema });
+  const { achievements, games, items, missions } = schema;
   await db
     .insert(games)
     .values(rows)
@@ -22,6 +24,7 @@ try {
     .values(ITEMS.map(({ id, slot, name, rarity, price, stockLimit, saleEndsAt }) => ({ id, slot, name, rarity, price, stockLimit, saleEndsAt })))
     .onConflictDoUpdate({ target: items.id, set: { name: sql`excluded.name`, rarity: sql`excluded.rarity`, price: sql`excluded.price` } });
   console.log(`아이템 ${ITEMS.length}종을 동기화했습니다.`);
+  await grantStarterHair(db);
   await db
     .insert(missions)
     .values([...MISSIONS])

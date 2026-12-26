@@ -1,6 +1,6 @@
 import { and, desc, eq, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { achievements, gameRuns, items, missions, pointTransactions, purchases } from "@/db/schema";
+import { achievements, boxOpens, gameRuns, items, missions, pointTransactions, purchases } from "@/db/schema";
 
 export interface PointEntry {
   id: number;
@@ -23,7 +23,8 @@ export function getPointHistory(db: Db, userId: string, limit: number, before?: 
     })
     .from(pointTransactions)
     .leftJoin(purchases, eq(purchases.transactionId, pointTransactions.id))
-    .leftJoin(items, eq(items.id, purchases.itemId))
+    .leftJoin(boxOpens, eq(boxOpens.transactionId, pointTransactions.id))
+    .leftJoin(items, eq(items.id, sql`coalesce(${purchases.itemId}, ${boxOpens.itemId})`))
     // 멱등 키 규칙이 run:<판 id>이다. 조건을 case로 묶어 다른 키를 uuid로 바꾸지 않게 한다.
     .leftJoin(gameRuns, sql`${gameRuns.id} = case when ${pointTransactions.reason} = 'game_reward' and ${pointTransactions.idempotencyKey} ~ '^run:[0-9a-f-]{36}$' then substr(${pointTransactions.idempotencyKey}, 5)::uuid end`)
     .leftJoin(missions, sql`${pointTransactions.reason} = 'mission_reward' and ${missions.id} = split_part(${pointTransactions.idempotencyKey}, ':', 3)`)

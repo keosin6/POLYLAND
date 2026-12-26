@@ -80,10 +80,54 @@ test("PNG로 그린 파츠도 내려받아 캐릭터에 그린다", async ({ pag
   expect((await sheet).status()).toBe(200);
   const canvas = page.getByRole("button", { name: "마을 고양이" }).locator("canvas");
   // 고양이는 캐릭터의 오른발 옆에 앉는다. 그 자리에 고양이 털색이 있어야 한다.
-  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(25 * 2, 30 * 2, 1, 1).data])).toEqual([217, 142, 74, 255]);
+  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(25 * 3, 30 * 3, 1, 1).data])).toEqual([217, 142, 74, 255]);
 });
 
-for (const path of ["/shop/history", "/shop?slot=background", "/avatar"]) {
+test("랜덤 상자를 열어 나온 아이템을 입고, 내역과 도감에서 확인한다", async ({ page }) => {
+  await grant(await enterPlaza(page), 400);
+  await page.goto("/shop");
+  await page.getByRole("link", { name: "랜덤 상자 열기" }).click();
+  const box = page.getByRole("region", { name: "머리 상자" });
+  await expect(box.getByText("10개 가운데 0개를 모았어요")).toBeVisible();
+  await box.getByRole("button", { name: "300포인트로 열기" }).click();
+  await expect(box.getByText("나왔어요!")).toBeVisible();
+  await expect(page.getByTestId("balance")).toHaveText("100포인트");
+  await expect(box.getByText("10개 가운데 1개를 모았어요")).toBeVisible();
+  await expect(box.getByText("200포인트가 더 필요해요")).toBeVisible();
+  const name = await box.locator("[role=status] b").innerText();
+  await expect(box.getByRole("listitem").filter({ hasText: name })).toContainText("보유 중");
+  await box.getByRole("button", { name: "지금 입기" }).click();
+  await expect(box.getByText("입었어요")).toBeVisible();
+  await page.goto("/shop/history");
+  await expect(page.getByRole("listitem").filter({ hasText: `랜덤 상자: ${name}` })).toContainText("−300");
+  await page.goto("/avatar");
+  await expect(page.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("머리색을 RGB 값으로 바꿔 저장하면 다시 열어도 그대로다", async ({ page }) => {
+  const id = await enterPlaza(page);
+  await page.goto("/avatar");
+  const save = page.getByRole("button", { name: "저장하기" });
+  for (const [label, value] of [["빨강 값", "18"], ["초록 값", "171"], ["파랑 값", "52"]] as const) await page.getByLabel(label).fill(value);
+  await expect(page.getByText("#12AB34")).toBeVisible();
+  await save.click();
+  await expect(page.getByText("저장했어요")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("#12AB34")).toBeVisible();
+  // 프로필에 그려진 머리카락에도 그 색이 있다.
+  await page.goto(`/u/${encodeURIComponent(`순찰${id.slice(-8)}`)}`);
+  await expect.poll(() => page.locator("canvas").first().evaluate((c: HTMLCanvasElement) => {
+    const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+    for (let i = 0; i < d.length; i += 4) if (d[i] === 18 && d[i + 1] === 171 && d[i + 2] === 52) return true;
+    return false;
+  })).toBe(true);
+  await page.goto("/avatar");
+  await page.getByRole("button", { name: "머리 모양의 원래 색으로" }).click();
+  await save.click();
+  await expect(page.getByText("저장했어요")).toBeVisible();
+});
+
+for (const path of ["/shop/history", "/shop/boxes", "/shop?slot=background", "/avatar"]) {
   test(`${path} 화면은 가로로 넘치지 않는다`, async ({ page }) => {
     await enterPlaza(page);
     await page.goto(path);

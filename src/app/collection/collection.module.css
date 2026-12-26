@@ -15,7 +15,7 @@
 .heading small { margin-left: 8px; font: 15px/1 var(--font-pixel-15); color: var(--mist); }
 .items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
 .items li { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 14px 8px 12px; text-align: center; font-size: 14px; background: var(--ink-raised); clip-path: var(--pixel-corner); }
-.items canvas { height: 80px; width: auto; max-width: 100%; object-fit: contain; image-rendering: pixelated; margin-bottom: 4px; }
+.items canvas { height: auto; width: auto; max-width: 100%; object-fit: contain; image-rendering: pixelated; margin-bottom: 4px; }
 .items strong { font-weight: 600; }
 .items small, .items span { font-size: 13px; color: var(--mist); }
 /* 아직 없는 아이템은 빈 자리처럼 가라앉힌다. */

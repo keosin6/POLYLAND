@@ -41,7 +41,7 @@ function ItemDex({ entries, worn }: { entries: readonly DexEntry[]; worn: readon
                 const item = findItem(e.id)!;
                 return (
                   <li key={e.id} data-owned={!!e.acquiredAt}>
-                    <AvatarPreview items={wearItem(base, e.id)} scale={2} scenery={slot === "background"} />
+                    <AvatarPreview items={wearItem(base, e.id)} scale={slot === "background" ? 2 : 3} scenery={slot === "background"} />
                     <strong>{item.name}</strong>
                     <small>{RARITY_NAMES[item.rarity]}</small>
                     <span>{e.acquiredAt ? `${day(e.acquiredAt)}에 얻음` : e.source}</span>

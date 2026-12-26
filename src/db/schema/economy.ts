@@ -3,10 +3,10 @@ import { bigint, check, foreignKey, index, integer, pgEnum, pgTable, primaryKey,
 import { AVATAR_SLOTS } from "@/modules/avatar/slots";
 import { at, users } from "./identity";
 
-export const pointReason = pgEnum("point_reason", ["game_reward", "mission_reward", "achievement_reward", "purchase", "refund", "admin_adjust"]);
+export const pointReason = pgEnum("point_reason", ["game_reward", "mission_reward", "achievement_reward", "purchase", "refund", "admin_adjust", "box"]);
 export const avatarSlot = pgEnum("avatar_slot", AVATAR_SLOTS);
 export const itemRarity = pgEnum("item_rarity", ["common", "uncommon", "rare", "epic", "limited"]);
-export const itemSource = pgEnum("item_source", ["starter", "purchase", "achievement", "event", "admin"]);
+export const itemSource = pgEnum("item_source", ["starter", "purchase", "achievement", "event", "admin", "box"]);
 
 /** 현재 잔액. 직접 고치지 말고 modules/points/ledger.ts의 applyPoints만 사용한다. */
 export const pointAccounts = pgTable(
@@ -89,6 +89,21 @@ export const purchases = pgTable(
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("purchases_history").on(t.userId, t.createdAt.desc()), check("purchases_price_positive", sql`${t.price} > 0`)],
+);
+
+/** 랜덤 상자를 연 내역. id는 브라우저가 한 번 누를 때마다 새로 만드는 값이라, 같은 요청이 다시 와도 한 번만 열린다. */
+export const boxOpens = pgTable(
+  "box_opens",
+  {
+    id: uuid().primaryKey(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    boxId: text("box_id").notNull(),
+    itemId: text("item_id").notNull().references(() => items.id, { onDelete: "restrict" }),
+    price: integer().notNull(),
+    transactionId: bigint("transaction_id", { mode: "number" }).notNull().unique().references(() => pointTransactions.id, { onDelete: "restrict" }),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [unique("box_opens_no_repeat").on(t.userId, t.itemId), check("box_opens_price_positive", sql`${t.price} > 0`)],
 );
 
 /** 칸마다 하나씩 장착. 두 복합 FK가 "보유한 아이템만", "맞는 칸에만"을 보장한다. */

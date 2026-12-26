@@ -28,7 +28,7 @@ test("첫 입장: 디스코드 이름이 닉네임이 되고, 겹치면 숫자�
   await login(page, "member", undefined, { nick: `🌙 ${name}!`, globalName: "표시이름" });
   await expect(page).toHaveURL(/\/welcome$/);
   await expect(page.getByText(`${name}2`, { exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByLabel(/닉네임/)).toHaveCount(0);
   await page.getByText("마을 외투").click();
   // 브라우저가 닉네임을 끼워 보내도 무시한다.
   await page.locator("form").evaluate((form) => {

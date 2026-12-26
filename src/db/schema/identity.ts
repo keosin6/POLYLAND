@@ -17,6 +17,8 @@ export const users = pgTable(
     image: text(),
     /** 폴리랜드 안에서 표시되는 이름. 첫 입장 때 디스코드 이름(name)을 다듬어 정하고, 그 전에는 비어 있다. */
     nickname: text(),
+    /** 직접 정한 머리색 "#rrggbb". null이면 머리 모양의 원래 색을 쓴다. */
+    hairColor: text("hair_color"),
     role: userRole().notNull().default("member"),
     /** pending은 조직원 확인은 끝났지만 첫 입장을 아직 마치지 않은 상태. */
     status: userStatus().notNull().default("pending"),
@@ -29,6 +31,7 @@ export const users = pgTable(
   (t) => [
     uniqueIndex("users_nickname_ci").on(sql`lower(${t.nickname})`),
     check("users_nickname_length", sql`char_length(${t.nickname}) between 2 and 12`),
+    check("users_hair_color", sql`${t.hairColor} ~ '^#[0-9a-f]{6}$'`),
     check("users_active_has_nickname", sql`${t.status} <> 'active' or ${t.nickname} is not null`),
   ],
 );

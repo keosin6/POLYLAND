@@ -54,7 +54,7 @@ export default async function HallPage({ searchParams }: { searchParams: Promise
   const row = (r: Row) => (
     <li key={r.userId} data-me={r.userId === user.id || undefined}>
       <span className={styles.rank}>{r.rank}</span>
-      <span className={styles.head}><AvatarPreview items={looks[r.userId] ?? []} scale={2} /></span>
+      <span className={styles.head}><AvatarPreview items={looks[r.userId] ?? []} scale={3} /></span>
       <span className={styles.name}><Link href={profileHref(r.nickname)}>{r.nickname}</Link>{title(r)}</span>
       <strong>{r.value}</strong>
       <small>{r.detail}</small>

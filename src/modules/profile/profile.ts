@@ -2,13 +2,15 @@ import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
 import { avatarEquips, userItems, users } from "@/db/schema";
-import { STARTER_BASICS, STARTER_HAIR, STARTER_HAT, STARTER_OUTFITS } from "@/modules/avatar/catalog";
+import { HAIR_COLOR, STARTER_BASICS, STARTER_HAIR, STARTER_HAT, STARTER_OUTFITS } from "@/modules/avatar/catalog";
 import { cleanName, comesFrom, nicknameCandidates } from "./nickname";
 
 const input = z.object({
   hair: z.enum(STARTER_HAIR.map((i) => i.id)),
   outfit: z.enum(STARTER_OUTFITS.map((i) => i.id)),
   hat: z.boolean(),
+  /** 없으면 고른 머리의 원래 색을 쓴다. */
+  hairColor: z.string().regex(HAIR_COLOR).nullish(),
 });
 
 export type WelcomeResult = { ok: true } | { ok: false; message: string };
@@ -57,7 +59,7 @@ export async function syncNickname(db: Db, userId: string, discordName: string):
 export async function completeWelcome(db: Db, userId: string, raw: unknown): Promise<WelcomeResult> {
   const parsed = input.safeParse(raw);
   if (!parsed.success) return { ok: false, message: "고른 모습을 확인하지 못했어요. 다시 골라 주세요." };
-  const { hair, outfit, hat } = parsed.data;
+  const { hair, outfit, hat, hairColor } = parsed.data;
   const [user] = await db.select({ name: users.name }).from(users).where(eq(users.id, userId));
   if (!user) return { ok: false, message: "회원 정보를 찾지 못했어요. 다시 로그인해 주세요." };
 
@@ -65,20 +67,21 @@ export async function completeWelcome(db: Db, userId: string, raw: unknown): Pro
     db.transaction(async (tx) => {
       const changed = await tx
         .update(users)
-        .set({ nickname, status: "active", updatedAt: sql`now()` })
+        .set({ nickname, status: "active", hairColor: hairColor ?? null, updatedAt: sql`now()` })
         .where(and(eq(users.id, userId), eq(users.status, "pending")))
         .returning({ id: users.id });
       if (!changed.length) return;
-      const owned = [...STARTER_BASICS, ...STARTER_HAIR.filter((i) => i.id === hair), ...STARTER_OUTFITS.filter((i) => i.id === outfit)];
+      const owned = [...STARTER_BASICS, ...STARTER_HAIR, ...STARTER_OUTFITS.filter((i) => i.id === outfit)];
       await tx.insert(userItems).values(owned.map(({ id }) => ({ userId, itemId: id, source: "starter" as const })));
-      const worn = owned.filter((i) => hat || i.id !== STARTER_HAT.id);
+      const worn = owned.filter((i) => (hat || i.id !== STARTER_HAT.id) && (i.slot !== "hair" || i.id === hair));
       await tx.insert(avatarEquips).values(worn.map(({ id, slot }) => ({ userId, itemId: id, slot })));
     }),
   );
   return { ok: true };
 }
 
+/** 입은 아이템 ID와 직접 정한 머리색. */
 export async function getEquippedItems(db: Db, userId: string): Promise<string[]> {
-  const rows = await db.select({ id: avatarEquips.itemId }).from(avatarEquips).where(eq(avatarEquips.userId, userId));
-  return rows.map((r) => r.id);
+  const rows = await db.select({ id: avatarEquips.itemId, color: users.hairColor }).from(avatarEquips).innerJoin(users, eq(users.id, avatarEquips.userId)).where(eq(avatarEquips.userId, userId));
+  return [...rows.map((r) => r.id), ...(rows[0]?.color ? [rows[0].color] : [])];
 }

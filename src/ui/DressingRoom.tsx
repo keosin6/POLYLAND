@@ -11,7 +11,7 @@ export function DressingRoom({ worn, panel, children }: { worn: readonly string[
   return (
     <div className={styles.room}>
       <section className={styles.stage} aria-label="내 모습">
-        <AvatarPreview items={worn} scale={6} animated scenery />
+        <AvatarPreview items={worn} scale={8} animated scenery />
         <div className={styles.panel}>{title && <strong className={styles.title}>{title}</strong>}{panel}</div>
       </section>
       <div className={styles.shelf}>{children}</div>
@@ -36,7 +36,7 @@ export function ItemTile({ id, worn, selected, note, onSelect }: { id: string; w
   return (
     <li>
       <button type="button" className={styles.tile} data-text={item.slot === "title" || undefined} aria-pressed={selected} onClick={onSelect}>
-        {item.slot !== "title" && <AvatarPreview items={wearItem(worn, id)} scale={2} scenery={background} />}
+        {item.slot !== "title" && <AvatarPreview items={wearItem(worn, id)} scale={background ? 2 : 3} scenery={background} />}
         <strong>{item.name}</strong>
         <small data-rarity={item.rarity}>{RARITY_NAMES[item.rarity]}</small>
         {note && <span className={styles.note}>{note}</span>}

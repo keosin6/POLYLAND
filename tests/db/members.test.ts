@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db";
+import { STARTER_HAIR } from "@/modules/avatar/catalog";
 import { accounts, auditLogs, avatarEquips, items, pointAccounts, sessions, userItems, users } from "@/db/schema";
 import { ITEMS } from "@/modules/avatar/catalog";
 import type { Membership } from "@/modules/auth/discord";
@@ -83,14 +84,14 @@ describe("첫 입장", () => {
     return id;
   };
 
-  it("디스코드 이름이 닉네임이 되고 고른 것만 받아 입는다", async () => {
+  it("디스코드 이름이 닉네임이 되고, 기본 머리와 고른 옷을 받아 고른 것만 입는다", async () => {
     const id = await named("🚓 순찰왕 ");
     expect(await pickNickname(db, id, "🚓 순찰왕 ")).toBe("순찰왕");
     expect(await completeWelcome(db, id, { nickname: "브라우저가보낸이름", ...choice })).toEqual({ ok: true });
     const [row] = await db.select().from(users).where(eq(users.id, id));
     expect(row).toMatchObject({ nickname: "순찰왕", status: "active" });
     const owned = (await db.select().from(userItems).where(eq(userItems.userId, id))).map((i) => i.itemId).sort();
-    expect(owned).toEqual(["face.calm", "hair.bob-ink", "hat.patrol", "outfit.town", "shoes.boots"]);
+    expect(owned).toEqual(["face.calm", "hat.patrol", "outfit.town", "shoes.boots", ...STARTER_HAIR.map((i) => i.id)].sort());
     expect((await getEquippedItems(db, id)).sort()).toEqual(["face.calm", "hair.bob-ink", "outfit.town", "shoes.boots"]);
   });
 

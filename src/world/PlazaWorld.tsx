@@ -37,7 +37,7 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
     void (async () => {
       try {
         const look = itemKey === undefined ? null : lookFromItems(itemKey.split(","));
-        const [{ createWorld }] = await Promise.all([import("./scene"), loadSheets(look ?? [])]);
+        const [{ createWorld }] = await Promise.all([import("./scene"), look && loadSheets(look)]);
         if (cancelled) return;
         let first = true;
         const world = createWorld({

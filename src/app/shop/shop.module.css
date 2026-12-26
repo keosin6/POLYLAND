@@ -1,5 +1,9 @@
 .wallet { display: flex; align-items: baseline; gap: 18px; margin-bottom: 20px; }
 .wallet strong { font: 700 24px/1.3 var(--font-pixel); color: var(--lamp); }
+.boxes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 20px; }
+.boxes a { padding: 14px 18px; font: 15px/1 var(--font-pixel-15); color: #2a1b22; background: var(--lamp); clip-path: var(--pixel-corner); text-decoration: none; }
+.boxes a:hover { background: #f8cb7c; }
+.boxes span { font-size: 14px; color: var(--mist); }
 .history { max-width: 720px; }
 .history ol { list-style: none; margin: 0; padding: 0; }
 .history li { display: grid; grid-template-columns: 1fr auto; gap: 2px 20px; padding: 13px 0; border-top: 1px solid #343d60; }

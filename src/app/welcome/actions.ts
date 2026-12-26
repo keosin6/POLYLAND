@@ -12,6 +12,7 @@ export async function submitWelcome(_previous: string | null, form: FormData): P
     hair: form.get("hair"),
     outfit: form.get("outfit"),
     hat: form.get("hat") === "on",
+    hairColor: form.get("hairColor"),
   });
   if (!result.ok) return result.message;
   redirect("/");

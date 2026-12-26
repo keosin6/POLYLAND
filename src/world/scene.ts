@@ -5,15 +5,15 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { createRandom } from "@/games/sdk/rng";
-import { TOWNSFOLK_LOOKS } from "@/modules/avatar/parts";
-import { composeAvatar, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W, IDLE_FRAMES, WALK_FRAMES, type AvatarPart, type Facing } from "@/modules/avatar/sprite";
+import { TOWNSFOLK_LOOKS } from "@/modules/avatar/catalog";
+import { composeAvatar, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W, GROUND_Y, IDLE_FRAMES, WALK_FRAMES, type AvatarLook, type Facing } from "@/modules/avatar/sprite";
 import { blocked, stepToward, type Vec2 } from "./movement";
 import { facade, flowers, paint, pixelTexture, plazaGround, PPU, roofTiles, speckled, stripes, tree, type WallStyle, type WindowSpec } from "./pixels";
 
 export interface WorldOptions {
   canvas: HTMLCanvasElement;
   /** 내 캐릭터의 모습. null이면 주민만 있는 광장을 그린다. */
-  look: readonly AvatarPart[] | null;
+  look: AvatarLook | null;
   reducedMotion: boolean;
   /** 매 프레임 표지판과 캐릭터의 화면 좌표를 알려 준다. */
   onFrame(project: (x: number, y: number, z: number) => { x: number; y: number; visible: boolean }, player: Vec2): void;
@@ -255,13 +255,13 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
   scene.add(new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: "#ffdc9a", size: 0.07, transparent: true, opacity: 0.75, depthWrite: false })));
 
   // ---- 캐릭터 ----
-  const CH = 1.95, CW = (CH * FRAME_W) / FRAME_H;
-  const actor = (look: readonly AvatarPart[], x: number, z: number) => {
+  const CH = 2.2, CW = (CH * FRAME_W) / FRAME_H, STAND = (CH / 2) - (CH * (FRAME_H - GROUND_Y)) / FRAME_H;
+  const actor = (look: AvatarLook, x: number, z: number) => {
     const texture = pixelTexture(composeAvatar(look), [1 / FRAME_COUNT, 1 / FACINGS.length]);
     // 시트의 칸이 서로 번지지 않도록 밉맵을 끈다.
     texture.minFilter = THREE.NearestFilter;
     texture.generateMipmaps = false;
-    const mesh = add(new THREE.PlaneGeometry(CW, CH), matte(texture, { alphaTest: 0.5, side: THREE.DoubleSide, emissive: "#ffffff", emissiveMap: texture, emissiveIntensity: 0.14 }), x, CH / 2, z);
+    const mesh = add(new THREE.PlaneGeometry(CW, CH), matte(texture, { alphaTest: 0.5, side: THREE.DoubleSide, emissive: "#ffffff", emissiveMap: texture, emissiveIntensity: 0.14 }), x, STAND, z);
     mesh.rotation.x = -0.12;
     const show = (facing: Facing, frame: number, flip: boolean) => {
       texture.offset.set(frame / FRAME_COUNT, 1 - (FACINGS.indexOf(facing) + 1) / FACINGS.length);
@@ -325,7 +325,7 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
       if (Math.abs(wish.x) > Math.abs(wish.z) * 0.8) { facing = "side"; flip = wish.x < 0; }
       else { facing = wish.z > 0 ? "front" : "back"; flip = false; }
     }
-    player?.mesh.position.set(position.x, CH / 2, position.z);
+    player?.mesh.position.set(position.x, STAND, position.z);
     const frames = moving ? WALK_FRAMES : IDLE_FRAMES;
     player?.show(facing, frames[Math.floor(elapsed * (moving ? 8 : 1.6)) % frames.length]!, flip);
     if (!reducedMotion) {

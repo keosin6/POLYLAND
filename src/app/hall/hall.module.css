@@ -24,6 +24,7 @@
 .list li[data-me] { background: #2f3a60; }
 .rank { text-align: right; font: 15px/1 var(--font-pixel-15); color: var(--mist); }
 .head { width: 64px; height: 48px; overflow: hidden; }
+.head canvas { margin: -18px 0 0 -16px; }
 .list a { overflow: hidden; text-overflow: ellipsis; }
 .name { display: grid; min-width: 0; }
 .name i { font-style: normal; font-size: 13px; color: #e0b3dc; }
@@ -35,11 +36,12 @@
 .rule { margin-top: 14px; max-width: 64ch; font-size: 14px; color: var(--mist); }
 @media (max-width: 560px) {
   .podium { padding: 20px 8px 0; }
-  .podium canvas { width: 88px; height: auto; }
-  .podium li[data-rank="1"] canvas { width: 104px; }
+  .podium canvas { width: 96px; height: auto; }
+  .podium li[data-rank="1"] canvas { width: 112px; }
   .podium div { padding-inline: 4px; }
   .podium a { font-size: 14px; }
   .list li { grid-template-columns: 26px 52px minmax(0, 1fr) auto; gap: 8px; }
   .head { width: 52px; }
+  .head canvas { margin-left: -22px; }
   .list small { display: none; }
 }

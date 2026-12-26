@@ -29,7 +29,7 @@ async function getStats(db: Db, userId: string): Promise<Stats> {
   const byGame = await db.select({ gameId: gameRuns.gameId, n: count() }).from(gameRuns).where(counted).groupBy(gameRuns.gameId);
   const [days] = await db.select({ n: sql<number>`count(distinct (${gameRuns.endedAt} at time zone 'Asia/Seoul')::date)::int` }).from(gameRuns).where(counted);
   const [missions] = await db.select({ n: count() }).from(missionProgress).where(eq(missionProgress.userId, userId));
-  const [bought] = await db.select({ n: count() }).from(userItems).where(and(eq(userItems.userId, userId), eq(userItems.source, "purchase")));
+  const [bought] = await db.select({ n: count() }).from(userItems).where(and(eq(userItems.userId, userId), inArray(userItems.source, ["purchase", "box"])));
   const bests = await db.select({ gameId: gameBests.gameId, mode: gameBests.mode, score: gameBests.score }).from(gameBests).where(eq(gameBests.userId, userId));
   return { runsByGame: new Map(byGame.map((r) => [r.gameId, r.n])), days: days!.n, missions: missions!.n, items: bought!.n, bests };
 }

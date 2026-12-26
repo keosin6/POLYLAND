@@ -35,6 +35,7 @@ export function Shop({ items, equipped, balance, initialSlot }: { items: readonl
         <strong data-testid="balance">{points(balance)}</strong>
         <Link href="/shop/history">포인트 내역</Link>
       </p>
+      <p className={styles.boxes}><Link href="/shop/boxes">랜덤 상자 열기</Link><span>여기서 팔지 않는 머리와 옷이 나와요</span></p>
       <DressingRoom
         worn={selected ? wearItem(equipped, selected.id) : equipped}
         panel={
@@ -57,7 +58,7 @@ export function Shop({ items, equipped, balance, initialSlot }: { items: readonl
         <SlotTabs value={slot} onChange={setSlot} withAll />
         <ul className={itemGrid}>
           {shown.map((item) => (
-            <ItemTile key={item.id} id={item.id} worn={equipped} selected={item.id === selectedId} note={noteOf(item)} onSelect={() => { setSelectedId(item.id); setMessage(null); }} />
+            <ItemTile key={item.id} id={item.id} worn={findItem(item.id)!.slot === "hair" ? equipped.filter((id) => findItem(id)?.slot !== "hat") : equipped} selected={item.id === selectedId} note={noteOf(item)} onSelect={() => { setSelectedId(item.id); setMessage(null); }} />
           ))}
         </ul>
         {!shown.length && <p>지금 파는 아이템이 없어요.</p>}

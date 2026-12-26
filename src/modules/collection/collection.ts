@@ -1,6 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import type { Db } from "@/db";
 import { achievements, items, userItems } from "@/db/schema";
+import { boxOf } from "@/modules/avatar/boxes";
 
 export interface DexEntry {
   id: string;
@@ -22,6 +23,8 @@ export async function getDex(db: Db, userId: string, now = new Date()): Promise<
   return rows.flatMap(({ item, acquiredAt, achievement, hidden }) => {
     if (!acquiredAt && item.saleStartsAt && item.saleStartsAt > now) return [];
     if (achievement) return [{ id: item.id, acquiredAt, source: hidden && !acquiredAt ? "숨은 업적 보상" : `업적 '${achievement}' 보상`, gone: false }];
+    const box = boxOf(item.id);
+    if (box) return [{ id: item.id, acquiredAt, source: `${box.name}에서 나와요`, gone: false }];
     if (item.price === null) return [{ id: item.id, acquiredAt, source: "첫 입장 선물", gone: false }];
     const ended = !!item.saleEndsAt && item.saleEndsAt <= now, soldOut = item.stockLimit !== null && item.stockSold >= item.stockLimit;
     return [{ id: item.id, acquiredAt, source: ended ? "판매가 끝났어요" : soldOut ? "모두 팔렸어요" : `상점에서 ${item.price.toLocaleString("ko-KR")}포인트`, gone: ended || soldOut }];

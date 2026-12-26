@@ -38,7 +38,14 @@ const CHECKS = sql`
     group by i.id having i.stock_sold <> count(p.id)
   union all
   select '구매했지만 받지 못한 아이템', p.id::text, 1, 0
-    from purchases p left join user_items u on u.user_id = p.user_id and u.item_id = p.item_id where u.item_id is null`;
+    from purchases p left join user_items u on u.user_id = p.user_id and u.item_id = p.item_id where u.item_id is null
+  union all
+  select '상자 내역과 차감', coalesce(b.id::text, t.idempotency_key), coalesce(b.price, 0)::float8, coalesce(-t.amount, 0)::float8
+    from box_opens b full join (select * from point_transactions where reason = 'box') t on t.id = b.transaction_id
+    where coalesce(b.price, 0) <> coalesce(-t.amount, 0) or b.user_id <> t.user_id
+  union all
+  select '상자에서 나왔지만 받지 못한 아이템', b.id::text, 1, 0
+    from box_opens b left join user_items u on u.user_id = b.user_id and u.item_id = b.item_id where u.item_id is null`;
 
 /** 원장과 파생 값이 서로 맞는지 확인한다. 읽기만 하며, 한 시점의 스냅샷에서 계산한다. */
 export async function auditPoints(db: Db): Promise<AuditReport> {

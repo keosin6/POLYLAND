@@ -44,7 +44,7 @@ function draw(s: RunState, ctx: CanvasRenderingContext2D, paint: Paint, sheet: H
   if (!sheet) return;
   const frame = s.height > 0 ? 2 : 2 + (Math.floor(s.dist / 14) % 4), duck = s.ducking && s.height === 0;
   // 숙일 때는 다리를 접은 만큼 아래로 내려 그린다.
-  const rows = duck ? 25 : FRAME_H;
+  const rows = duck ? 23 : FRAME_H;
   ctx.drawImage(sheet, frame * FRAME_W, 2 * FRAME_H, FRAME_W, rows, RUNNER_X - 10, Math.round(GROUND + 2 - rows - s.height), FRAME_W, rows);
 }
 
