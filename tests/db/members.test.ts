@@ -1,12 +1,13 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db";
-import { accounts, auditLogs, avatarEquips, items, sessions, userItems, users } from "@/db/schema";
+import { accounts, auditLogs, avatarEquips, items, pointAccounts, sessions, userItems, users } from "@/db/schema";
 import { ITEMS } from "@/modules/avatar/catalog";
 import type { Membership } from "@/modules/auth/discord";
 import { restoreUser, suspendUser, withdrawUser } from "@/modules/auth/lifecycle";
 import { ensureMembership } from "@/modules/auth/membership";
-import { completeWelcome, getEquippedItems } from "@/modules/profile/profile";
+import { completeWelcome, getEquippedItems, pickNickname, syncNickname } from "@/modules/profile/profile";
+import { applyPoints } from "@/modules/points/ledger";
 import { createTestDb, createUser } from "./helpers";
 
 const HOUR = 3_600_000;
@@ -70,9 +71,22 @@ describe("조직원 재확인", () => {
 describe("첫 입장", () => {
   const choice = { hair: "hair.bob-ink", outfit: "outfit.town", hat: false };
 
-  it("닉네임을 정하고 고른 것만 받아 입는다", async () => {
+  const named = async (name: string) => {
     const { id } = await createUser(db);
-    expect(await completeWelcome(db, id, { nickname: " 순찰왕 ", ...choice })).toEqual({ ok: true });
+    await db.update(users).set({ name }).where(eq(users.id, id));
+    return id;
+  };
+  const nicknameOf = async (id: string) => (await db.select().from(users).where(eq(users.id, id)))[0]!.nickname;
+  const enter = async (name: string) => {
+    const id = await named(name);
+    expect(await completeWelcome(db, id, choice)).toEqual({ ok: true });
+    return id;
+  };
+
+  it("디스코드 이름이 닉네임이 되고 고른 것만 받아 입는다", async () => {
+    const id = await named("🚓 순찰왕 ");
+    expect(await pickNickname(db, id, "🚓 순찰왕 ")).toBe("순찰왕");
+    expect(await completeWelcome(db, id, { nickname: "브라우저가보낸이름", ...choice })).toEqual({ ok: true });
     const [row] = await db.select().from(users).where(eq(users.id, id));
     expect(row).toMatchObject({ nickname: "순찰왕", status: "active" });
     const owned = (await db.select().from(userItems).where(eq(userItems.userId, id))).map((i) => i.itemId).sort();
@@ -81,24 +95,68 @@ describe("첫 입장", () => {
   });
 
   it("두 번 보내도 닉네임과 아이템이 바뀌지 않는다", async () => {
-    const { id } = await createUser(db);
-    await completeWelcome(db, id, { nickname: "처음이름", ...choice });
-    await completeWelcome(db, id, { nickname: "바꿀이름", ...choice, outfit: "outfit.patrol" });
+    const id = await enter("처음이름");
+    await completeWelcome(db, id, { ...choice, outfit: "outfit.patrol" });
     const [row] = await db.select().from(users).where(eq(users.id, id));
     expect(row!.nickname).toBe("처음이름");
     expect(await db.select().from(userItems).where(eq(userItems.itemId, "outfit.patrol"))).toHaveLength(0);
   });
 
-  it("대소문자만 다른 닉네임도 겹친 것으로 보고 아무것도 남기지 않는다", async () => {
-    const a = await createUser(db), b = await createUser(db);
-    await completeWelcome(db, a.id, { nickname: "Night", ...choice });
-    expect(await completeWelcome(db, b.id, { nickname: "nIGHT", ...choice })).toMatchObject({ ok: false, message: expect.stringContaining("이미") });
-    expect(await db.select().from(avatarEquips).where(eq(avatarEquips.userId, b.id))).toHaveLength(0);
+  it("대소문자만 다른 이름도 겹친 것으로 보고 숫자를 붙인다", async () => {
+    await enter("Night");
+    const b = await enter("nIGHT");
+    expect(await nicknameOf(b)).toBe("nIGHT2");
+    expect(await db.select().from(avatarEquips).where(eq(avatarEquips.userId, b))).toHaveLength(4);
+  });
+
+  it("쓸 수 없는 이름은 조직원 번호를 받는다", async () => {
+    expect([await nicknameOf(await enter("🌙🌙")), await nicknameOf(await enter("운영자"))]).toEqual(["조직원1", "조직원2"]);
+  });
+
+  it("같은 이름이 50명을 넘어도 빈 번호를 찾는다", async () => {
+    for (let i = 0; i < 53; i++) await db.update(users).set({ nickname: i ? `많은이름${i + 1}` : "많은이름" }).where(eq(users.id, await named("많은이름")));
+    expect(await nicknameOf(await enter("많은이름"))).toBe("많은이름54");
+  });
+
+  it("이름을 바꾸고 다시 로그인하면 닉네임만 바뀐다", async () => {
+    const id = await enter("바꾸기전");
+    await db.update(users).set({ role: "moderator" }).where(eq(users.id, id));
+    await applyPoints(db, { userId: id, amount: 70, reason: "admin_adjust", idempotencyKey: `sync:${id}` });
+    const owned = () => db.select().from(userItems).where(eq(userItems.userId, id));
+    const before = await owned();
+    await syncNickname(db, id, "바꾼 뒤");
+    const [row] = await db.select().from(users).where(eq(users.id, id));
+    expect(row).toMatchObject({ nickname: "바꾼뒤", name: "바꾼 뒤", role: "moderator", status: "active" });
+    expect((await db.select().from(pointAccounts).where(eq(pointAccounts.userId, id)))[0]!.balance).toBe(70);
+    expect(await owned()).toEqual(before);
+  });
+
+  it("다듬은 이름이 그대로면 번호가 붙은 닉네임도 바뀌지 않는다", async () => {
+    const first = await enter("그대로"), second = await enter("그대로"), third = await enter("그대로");
+    await syncNickname(db, first, "비켜줌");
+    for (const name of ["그대로", "그대로!!", "그대로"]) await syncNickname(db, third, name);
+    expect([await nicknameOf(second), await nicknameOf(third)]).toEqual(["그대로2", "그대로3"]);
+  });
+
+  it("끝 숫자만 뗀 이름으로 바꿔도 반영하고, 직접 정했던 예전 닉네임은 디스코드 이름으로 바꾼다", async () => {
+    const numbered = await enter("야간7");
+    await syncNickname(db, numbered, "야간");
+    expect(await nicknameOf(numbered)).toBe("야간");
+    const old = await enter("디코이름");
+    await db.update(users).set({ nickname: "직접정한이름" }).where(eq(users.id, old));
+    await syncNickname(db, old, "디코이름");
+    expect(await nicknameOf(old)).toBe("디코이름");
+  });
+
+  it("첫 입장을 마치지 않은 회원은 다시 로그인해도 닉네임이 생기지 않는다", async () => {
+    const id = await named("아직");
+    await syncNickname(db, id, "아직이름");
+    expect(await nicknameOf(id)).toBeNull();
   });
 
   it("목록에 없는 아이템을 요청하면 거부한다", async () => {
     const { id } = await createUser(db);
-    expect((await completeWelcome(db, id, { nickname: "욕심쟁이", ...choice, hair: "glasses.round" })).ok).toBe(false);
+    expect((await completeWelcome(db, id, { ...choice, hair: "glasses.round" })).ok).toBe(false);
   });
 });
 

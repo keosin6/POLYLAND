@@ -16,41 +16,85 @@ test("로그인하지 않으면 어떤 화면도 볼 수 없다", async ({ reque
   }
 });
 
-test("첫 입장: 겹치는 닉네임은 고친 뒤 들어가고, 새로고침해도 로그인이 유지된다", async ({ page, browser }) => {
+test("첫 입장: 디스코드 이름이 닉네임이 되고, 겹치면 숫자가 붙고, 새로고침해도 로그인이 유지된다", async ({ page, browser }) => {
   const cspErrors: string[] = [];
   page.on("console", (m) => { if (/content security policy/i.test(m.text())) cspErrors.push(m.text()); });
   const other = await browser.newPage({ baseURL: "http://127.0.0.1:3100" });
   await withoutWebGL(other);
-  const taken = `순찰${(await enterPlaza(other)).slice(-8)}`;
+  const name = `밤산책${newDiscordId().slice(-6)}`;
+  await enterPlaza(other, "member", { nick: name });
   await other.close();
 
-  await login(page);
+  await login(page, "member", undefined, { nick: `🌙 ${name}!`, globalName: "표시이름" });
   await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page.getByText(`${name}2`, { exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
   await page.getByText("마을 외투").click();
-  await page.getByLabel("닉네임").fill(taken);
-  await page.getByRole("button", { name: "광장으로 들어가기" }).click();
-  await expect(page.getByText("이미 다른 조직원이")).toBeVisible();
-  await expect(page.getByRole("radio", { name: "마을 외투" })).toBeChecked();
-  const nickname = `밤산책${newDiscordId().slice(-6)}`;
-  await page.getByLabel("닉네임").fill(nickname);
+  // 브라우저가 닉네임을 끼워 보내도 무시한다.
+  await page.locator("form").evaluate((form) => {
+    const input = Object.assign(document.createElement("input"), { type: "hidden", name: "nickname", value: "끼워넣은이름" });
+    form.append(input);
+  });
   await page.getByRole("button", { name: "광장으로 들어가기" }).click();
   // 첫 입장 화면의 이름표에도 닉네임이 보이므로 광장에 도착했는지 먼저 확인한다.
   await expect(page).toHaveURL(/:\d+\/$/);
-  await expect(page.getByText(nickname)).toBeVisible();
+  await expect(page.getByText(`${name}2`, { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByText(nickname)).toBeVisible();
+  await expect(page.getByText(`${name}2`, { exact: true })).toBeVisible();
   await expect(page.getByText("0 포인트")).toBeVisible();
   expect(cspErrors).toEqual([]);
 });
 
-test("다시 로그인하면 같은 계정으로 들어온다", async ({ page }) => {
-  const id = await enterPlaza(page);
+test("별명이 없으면 표시 이름을, 그것도 없으면 사용자명을 쓴다", async ({ page }) => {
+  const shown = `표시${newDiscordId().slice(-7)}`;
+  await login(page, "member", undefined, { globalName: shown });
+  await expect(page.getByText(shown, { exact: true })).toBeVisible();
+  await page.context().clearCookies();
+  const id = await login(page, "member", undefined, {});
+  // 사용자명 "user" + 19자리 ID를 앞 12자로 줄인 것
+  await expect(page.getByText(`user${id}`.slice(0, 12))).toBeVisible();
+});
+
+test("다시 로그인하면 같은 계정이고, 디스코드 이름을 바꿨을 때만 닉네임이 바뀐다", async ({ page }) => {
+  const id = await enterPlaza(page), nickname = `순찰${id.slice(-8)}`, renamed = `새벽${id.slice(-8)}`;
+  const sql = postgres(DATABASE_URL, { max: 1 });
+  const account = async () => (await sql`select u.id, u.nickname, u.role, (select array_agg(item_id order by item_id) from user_items where user_id = u.id) as items from users u join accounts a on a.user_id = u.id where a.account_id = ${id}`)[0]!;
+  try {
+    const before = await account();
+    await page.getByRole("button", { name: "나가기" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.goto("/arcade");
+    await expect(page).toHaveURL(/\/login$/);
+    await login(page, "member", id);
+    await expect(page.getByText(nickname)).toBeVisible();
+    expect(await account()).toEqual(before);
+
+    await page.getByRole("button", { name: "나가기" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await login(page, "member", id, { nick: renamed });
+    await expect(page.getByText(renamed)).toBeVisible();
+    expect(await account()).toEqual({ ...before, nickname: renamed });
+  } finally {
+    await sql.end();
+  }
+});
+
+test("봇이 서버에 없으면 새 로그인만 막히고, 이미 들어온 회원은 그대로 쓴다", async ({ page }) => {
+  const id = await enterPlaza(page, "evicted");
+  const sql = postgres(DATABASE_URL, { max: 1 });
+  await sql`update users set membership_verified_at = now() - interval '2 hours' where id = (select user_id from accounts where account_id = ${id})`;
+  await page.reload();
+  await expect(page.getByText(`순찰${id.slice(-8)}`)).toBeVisible();
+  const [row] = await sql`select membership_attempted_at is not null as asked from users where id = (select user_id from accounts where account_id = ${id})`;
+  await sql.end();
+  expect(row!.asked).toBe(true);
+
   await page.getByRole("button", { name: "나가기" }).click();
   await expect(page).toHaveURL(/\/login$/);
-  await page.goto("/arcade");
-  await expect(page).toHaveURL(/\/login$/);
-  await login(page, "member", id);
-  await expect(page.getByText(`순찰${id.slice(-8)}`)).toBeVisible();
+  await login(page, "botless");
+  const alert = page.getByText("계속되면 운영진에게 알려 주세요");
+  await expect(alert).toBeVisible();
+  expect(await alert.textContent()).not.toMatch(/봇|토큰/);
 });
 
 test("조직원이 아니면 계정이 만들어지지 않는다", async ({ page }) => {

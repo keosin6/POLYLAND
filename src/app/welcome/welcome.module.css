@@ -3,11 +3,7 @@
 .plate { font: 15px/1 var(--font-pixel-15); padding: 12px 18px; background: var(--ink); clip-path: var(--pixel-corner); }
 .form { display: grid; align-content: center; justify-items: start; gap: 26px; max-width: 600px; padding: 40px 48px; }
 .form h1 { font: 700 24px/1.35 var(--font-pixel); }
-.nickname { display: grid; gap: 8px; width: min(340px, 100%); }
-.nickname span, .group legend { font: 15px/1 var(--font-pixel-15); color: var(--lamp); }
-.nickname input { width: 100%; font: 16px/1.4 var(--font-body); color: var(--parchment); background: #0f1323; border: 2px solid var(--line); border-radius: 0; padding: 11px 13px; }
-.nickname input[aria-invalid="true"] { border-color: #ff9c80; }
-.nickname small { color: var(--mist); font-size: 13px; }
+.group legend { font: 15px/1 var(--font-pixel-15); color: var(--lamp); }
 .group { border: 0; padding: 0; margin: 0; width: 100%; }
 .group legend { margin-bottom: 10px; padding: 0; }
 .options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }

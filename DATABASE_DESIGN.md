@@ -17,7 +17,7 @@ users ─┬─ sessions, accounts            로그인
 
 | 테이블 | 역할 | 핵심 규칙 |
 | --- | --- | --- |
-| `users` | 회원. 역할(member, moderator, admin)과 상태(pending, active, suspended, deleted), 조직원 확인 시각 | 닉네임 2~12자, 대소문자 무시하고 유일. active면 닉네임 필수 |
+| `users` | 회원. 역할(member, moderator, admin)과 상태(pending, active, suspended, deleted), 조직원 확인 시각 | `name`은 마지막으로 읽은 디스코드 이름, `nickname`은 그것을 다듬은 것. 닉네임 2~12자, 대소문자 무시하고 유일. active면 닉네임 필수 |
 | `sessions`, `accounts`, `verifications` | Better Auth 기본 구조 | 회원 삭제 시 함께 삭제 |
 | `rate_limits` | 로그인 시도 횟수 | 하루 지난 것은 매일 지운다 |
 | `audit_logs` | 운영자 조치 기록. 회원 정지·해제·탈퇴·역할, 기록 취소, 게임 열고 닫기 | 추가만 가능 |

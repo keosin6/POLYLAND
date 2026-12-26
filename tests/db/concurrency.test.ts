@@ -1,10 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db";
 import * as schema from "@/db/schema";
+import { ITEMS } from "@/modules/avatar/catalog";
+import { completeWelcome, syncNickname } from "@/modules/profile/profile";
 import { applyPoints } from "@/modules/points/ledger";
 import { finishRun, startRun } from "@/modules/runs/runs";
 import { purchaseItem } from "@/modules/shop/shop";
@@ -31,6 +34,20 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     const change = { userId, amount: 100, reason: "game_reward", idempotencyKey: `run:${userId}` } as const;
     const results = await Promise.all(Array.from({ length: 20 }, () => applyPoints(db, change)));
     expect(results.filter((r) => !r.duplicate)).toHaveLength(1);
+  });
+
+  it("같은 디스코드 이름으로 동시에 들어오거나 이름을 바꿔도 모두 다른 닉네임을 얻는다", async () => {
+    await db.insert(schema.items).values(ITEMS.map(({ id, slot, name }) => ({ id, slot, name }))).onConflictDoNothing();
+    const name = `동${randomUUID().slice(0, 6)}`;
+    const ids = await Promise.all(Array.from({ length: 12 }, async () => (await createUser(db)).id));
+    await db.update(schema.users).set({ name }).where(inArray(schema.users.id, ids));
+    const nicknames = async () => (await db.select({ n: schema.users.nickname }).from(schema.users).where(inArray(schema.users.id, ids))).map((r) => r.n!).sort();
+    const numbered = (base: string) => [base, ...Array.from({ length: 11 }, (_, i) => `${base}${i + 2}`)].sort();
+    const results = await Promise.all(ids.map((id) => completeWelcome(db, id, { hair: "hair.bob-ink", outfit: "outfit.town", hat: true })));
+    expect(results.every((r) => r.ok)).toBe(true);
+    expect(await nicknames()).toEqual(numbered(name));
+    await Promise.all(ids.map((id) => syncNickname(db, id, `${name}새`)));
+    expect(await nicknames()).toEqual(numbered(`${name}새`));
   });
 
   it("판을 동시에 여러 번 시작하고 제출해도 진행 중인 판은 하나, 기록도 하나다", async () => {

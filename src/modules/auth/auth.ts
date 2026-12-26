@@ -4,7 +4,8 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { accounts, rateLimits, sessions, users, verifications } from "@/db/schema";
 import { authEnv } from "@/lib/env";
-import { fetchDiscordUser, fetchMembership, type GuildAccess, type Membership } from "./discord";
+import { syncNickname } from "@/modules/profile/profile";
+import { fetchDiscordUser, fetchGuildMember, type GuildAccess, type Membership } from "./discord";
 
 const DAY = 86_400;
 
@@ -41,9 +42,10 @@ function create() {
           if (!accessToken) return null;
           const user = await fetchDiscordUser(accessToken);
           if (!user) return null;
-          const membership = await fetchMembership(user.id, guildAccess());
+          const { membership, nick } = await fetchGuildMember(user.id, guildAccess());
           return {
-            user: { name: user.name, email: `${user.id}@discord.invalid`, emailVerified: false },
+            // 서버 별명, 표시 이름, 사용자명 순서로 쓴다. 닉네임은 이 이름을 다듬어 만든다.
+            user: { name: nick ?? user.name, email: `${user.id}@discord.invalid`, emailVerified: false },
             data: { id: user.id, membership } as never,
           };
         },
@@ -58,6 +60,8 @@ function create() {
         if (source.action === "sign-in" && user.id) {
           const [row] = await db.select({ status: users.status }).from(users).where(eq(users.id, user.id));
           if (!row || row.status === "suspended" || row.status === "deleted") return { error: "suspended" };
+          // 이름을 바꾸지 못해도 로그인은 된다. 기존 닉네임이 남고 다음 로그인 때 다시 시도한다.
+          await syncNickname(db, user.id, user.name ?? "").catch((error: Error) => console.error(`닉네임을 갱신하지 못했습니다 (${(error.cause as { code?: string } | undefined)?.code ?? error.name})`));
         }
       },
     },
@@ -86,5 +90,5 @@ export const getAuth = () => (instance ??= create());
 /** 이미 가입한 회원이 아직 조직원인지 봇에게 다시 묻는다. */
 export async function checkCurrentMembership(userId: string): Promise<Membership> {
   const [account] = await getDb().select({ discordId: accounts.accountId }).from(accounts).where(and(eq(accounts.userId, userId), eq(accounts.providerId, "discord")));
-  return account ? fetchMembership(account.discordId, guildAccess()) : "not_member";
+  return account ? (await fetchGuildMember(account.discordId, guildAccess())).membership : "not_member";
 }

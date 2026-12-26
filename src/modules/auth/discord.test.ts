@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchDiscordUser, fetchMembership } from "./discord";
+import { fetchDiscordUser, fetchGuildMember } from "./discord";
 import { hasRole } from "./session";
 
 const GUILD = "100000000000000001", ROLE = "200000000000000002";
 const respond = (status: number, body: unknown = {}) => vi.stubGlobal("fetch", vi.fn(async () => Response.json(body, { status })));
-const check = (roles = [ROLE]) => fetchMembership("300000000000000003", { botToken: "bot", guildId: GUILD, roleIds: roles });
+const MEMBER = "300000000000000003", TOKEN = "secret-bot-token";
+const ask = (roles = [ROLE]) => fetchGuildMember(MEMBER, { botToken: TOKEN, guildId: GUILD, roleIds: roles });
+const check = async (roles?: string[]) => (await ask(roles)).membership;
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -26,20 +28,43 @@ describe("디스코드 조직원 확인", () => {
     expect(await check()).toBe("not_member");
   });
 
-  it.each([["봇이 서버에 없음", 404, 10004], ["토큰 오류", 401, 0], ["권한 없음", 403, 50001], ["요청 제한", 429, 0], ["장애", 500, 0]])("%s: 회원을 내보내지 않고 판단을 미룬다", async (_, status, code) => {
+  it("서버 별명이 있으면 함께 읽는다", async () => {
+    respond(200, { roles: [ROLE], nick: "순찰왕" });
+    expect(await ask()).toEqual({ membership: "member", nick: "순찰왕" });
+    for (const nick of [null, undefined, "", 7]) {
+      respond(200, { roles: [ROLE], nick });
+      expect(await ask()).toEqual({ membership: "member", nick: null });
+    }
+  });
+
+  it("표시 이름이 없으면 사용자명을 쓴다", async () => {
+    respond(200, { id: MEMBER, username: "night", global_name: "밤순찰" });
+    expect(await fetchDiscordUser("token")).toEqual({ id: MEMBER, name: "밤순찰" });
+    respond(200, { id: MEMBER, username: "night", global_name: null });
+    expect(await fetchDiscordUser("token")).toEqual({ id: MEMBER, name: "night" });
+  });
+
+  it.each([["봇이 조직 서버에 없거나", 404, 10004], ["봇 토큰이 틀렸습니다", 401, 0], ["볼 권한이 없습니다", 403, 50001], ["요청 제한", 429, 0], ["디스코드 장애", 500, 0], ["디스코드 장애", 404, 0]])("%s (HTTP %i): 회원을 내보내지 않고 판단을 미루며 원인을 남긴다", async (reason, status, code) => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     respond(status, { code });
     expect(await check()).toBe("unavailable");
     expect(log).toHaveBeenCalledOnce();
+    const line = String(log.mock.calls[0]);
+    expect(line).toContain(reason);
+    expect(line).toContain(`HTTP ${status}, code ${code}`);
+    expect(line).not.toContain(TOKEN);
+    expect(line).not.toContain(MEMBER);
     log.mockRestore();
   });
 
   it("예상과 다른 응답이나 통신 실패를 조직원으로 보지 않는다", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     respond(200, { hello: 1 });
     expect(await check()).toBe("unavailable");
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("network"); }));
     expect(await check()).toBe("unavailable");
     expect(await fetchDiscordUser("token")).toBeNull();
+    log.mockRestore();
   });
 });
 

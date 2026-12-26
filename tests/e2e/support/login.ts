@@ -1,16 +1,18 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { randomInt } from "node:crypto";
 
-/** leaver는 처음에는 조직원이지만 두 번째 확인부터 역할이 없다. */
-export type Kind = "member" | "roleless" | "outsider" | "leaver";
+/** leaver는 두 번째 확인부터 역할이 없고, evicted는 두 번째 확인부터 봇이 서버에 없다. botless는 처음부터 봇이 없다. */
+export type Kind = "member" | "roleless" | "outsider" | "leaver" | "evicted" | "botless";
+/** 디스코드에서 쓰는 이름. nick은 조직 서버의 별명이다. */
+export interface Names { nick?: string; globalName?: string }
 export const newDiscordId = () => `3${randomInt(1e8, 1e9)}${randomInt(1e7, 1e8)}`;
 
 /** 로그인 버튼부터 콜백까지 실제 흐름을 탄다. 디스코드 허용 화면만 대신 눌러 준다. */
-export async function login(page: Page, kind: Kind = "member", id = newDiscordId()) {
+export async function login(page: Page, kind: Kind = "member", id = newDiscordId(), names: Names = { nick: `순찰${id.slice(-8)}` }) {
   await page.route("https://discord.com/**", (route) => {
     const url = new URL(route.request().url());
     const back = new URL(url.searchParams.get("redirect_uri")!);
-    back.searchParams.set("code", `${kind}.${id}`);
+    back.searchParams.set("code", `${kind}.${id}.${Buffer.from(JSON.stringify(names)).toString("base64url")}`);
     back.searchParams.set("state", url.searchParams.get("state")!);
     return route.fulfill({ status: 302, headers: { location: back.href } });
   });
@@ -19,10 +21,9 @@ export async function login(page: Page, kind: Kind = "member", id = newDiscordId
   return id;
 }
 
-export async function enterPlaza(page: Page, kind: Kind = "member") {
-  const id = await login(page, kind);
+export async function enterPlaza(page: Page, kind: Kind = "member", names?: Names) {
+  const id = await login(page, kind, undefined, names);
   await expect(page).toHaveURL(/\/welcome$/);
-  await page.getByLabel("닉네임").fill(`순찰${id.slice(-8)}`);
   await page.getByRole("button", { name: "광장으로 들어가기" }).click();
   await expect(page).toHaveURL(/:\d+\/$/);
   return id;

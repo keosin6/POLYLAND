@@ -9,7 +9,6 @@ export async function submitWelcome(_previous: string | null, form: FormData): P
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const result = await completeWelcome(getDb(), user.id, {
-    nickname: form.get("nickname"),
     hair: form.get("hair"),
     outfit: form.get("outfit"),
     hat: form.get("hat") === "on",

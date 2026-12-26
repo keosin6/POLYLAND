@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const API = "https://discord.com/api/v10";
 const userSchema = z.object({ id: z.string(), username: z.string(), global_name: z.string().nullish() });
-const memberSchema = z.object({ roles: z.array(z.string()) });
+const memberSchema = z.object({ roles: z.array(z.string()), nick: z.string().nullish().catch(null) });
 
 export interface DiscordUser { id: string; name: string }
 
@@ -25,25 +25,44 @@ export async function fetchDiscordUser(accessToken: string): Promise<DiscordUser
   return parsed.success ? { id: parsed.data.id, name: parsed.data.global_name || parsed.data.username } : null;
 }
 
+/** 조직 서버에서 확인한 결과. nick은 그 서버에서만 쓰는 별명이고, 정하지 않았으면 null이다. */
+export interface GuildMember { membership: Membership; nick: string | null }
+
 export interface GuildAccess { botToken: string; guildId: string; roleIds: readonly string[] }
 
 /** 디스코드가 "이 서버에 없는 사람"이라고 답할 때의 오류 번호. */
 const UNKNOWN_MEMBER = 10007;
+/** 봇이 볼 수 없는 서버일 때의 오류 번호. */
+const UNKNOWN_GUILD = 10004;
 
-/** 봇에게 조직 서버의 회원인지, 지정한 역할이 있는지 묻는다. */
-export async function fetchMembership(discordId: string, { botToken, guildId, roleIds }: GuildAccess): Promise<Membership> {
+/** 운영자가 로그만 보고 고칠 수 있게 원인을 나눠 적는다. */
+function explain(status: number, code: unknown) {
+  if (status === 401) return "봇 토큰이 틀렸습니다. DISCORD_BOT_TOKEN을 확인하세요.";
+  if (status === 404 && code === UNKNOWN_GUILD) return "봇이 조직 서버에 없거나 서버 ID가 틀렸습니다. 봇을 다시 초대하거나 DISCORD_GUILD_ID를 확인하세요.";
+  if (status === 403) return "봇이 서버 정보를 볼 권한이 없습니다. 서버에서 봇의 권한을 확인하세요.";
+  if (status === 429) return "디스코드의 요청 제한에 걸렸습니다. 잠시 뒤 풀립니다.";
+  return "디스코드 장애이거나 예상하지 못한 응답입니다. 계속되면 디스코드 상태를 확인하세요.";
+}
+
+/** 토큰이 틀렸거나 봇이 서버에 없을 때 모든 회원을 내보내지 않도록 판단을 미룬다. 토큰과 회원 ID는 적지 않는다. */
+function undecided(status: number | null, code?: unknown): GuildMember {
+  const facts = status === null ? "응답 없음" : `HTTP ${status}, code ${typeof code === "number" ? code : "없음"}`;
+  console.error(`디스코드에서 조직원을 확인하지 못했습니다 (${facts}). ${explain(status ?? 0, code)}`);
+  return { membership: "unavailable", nick: null };
+}
+
+/** 봇에게 조직 서버의 회원인지, 지정한 역할이 있는지, 서버 별명이 무엇인지 묻는다. */
+export async function fetchGuildMember(discordId: string, { botToken, guildId, roleIds }: GuildAccess): Promise<GuildMember> {
   const response = await request(`/guilds/${guildId}/members/${discordId}`, `Bot ${botToken}`);
-  if (!response) return "unavailable";
+  if (!response) return undecided(null);
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 404 && (body as { code?: unknown } | null)?.code === UNKNOWN_MEMBER) return "not_member";
-    // 토큰이 틀렸거나 봇이 서버에 없을 때 모든 회원을 내보내지 않도록 판단을 미룬다.
-    console.error(`디스코드 봇이 회원을 확인하지 못했습니다 (HTTP ${response.status}). 봇 토큰, 서버 ID, 봇의 서버 참여를 확인하세요.`);
-    return "unavailable";
+    const code = (body as { code?: unknown } | null)?.code;
+    return response.status === 404 && code === UNKNOWN_MEMBER ? { membership: "not_member", nick: null } : undecided(response.status, code);
   }
   const parsed = memberSchema.safeParse(body);
-  if (!parsed.success) return "unavailable";
+  if (!parsed.success) return undecided(response.status);
   // 디스코드에서 @everyone 역할의 ID는 서버 ID와 같고, 회원의 역할 목록에는 나오지 않는다.
   const allowed = roleIds.includes(guildId) || parsed.data.roles.some((r) => roleIds.includes(r));
-  return allowed ? "member" : "missing_role";
+  return { membership: allowed ? "member" : "missing_role", nick: parsed.data.nick || null };
 }

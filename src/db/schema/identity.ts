@@ -15,10 +15,10 @@ export const users = pgTable(
     email: text().notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text(),
-    /** 폴리랜드 안에서 표시되는 이름. 가입 절차에서 정하기 전에는 비어 있다. */
+    /** 폴리랜드 안에서 표시되는 이름. 첫 입장 때 디스코드 이름(name)을 다듬어 정하고, 그 전에는 비어 있다. */
     nickname: text(),
     role: userRole().notNull().default("member"),
-    /** pending은 조직원 확인은 끝났지만 닉네임을 아직 정하지 않은 상태. */
+    /** pending은 조직원 확인은 끝났지만 첫 입장을 아직 마치지 않은 상태. */
     status: userStatus().notNull().default("pending"),
     /** 디스코드에서 조직원임을 마지막으로 확인한 시각과 확인을 시도한 시각. */
     membershipVerifiedAt: at("membership_verified_at"),
