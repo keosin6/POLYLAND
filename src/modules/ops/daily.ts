@@ -4,6 +4,7 @@ import { auditLogs, rateLimits, sessions, verifications } from "@/db/schema";
 import { settleRaids } from "@/modules/casino/raids";
 import { settleCrashes } from "@/modules/casino/solo";
 import { sweepTables } from "@/modules/casino/tables";
+import { sweepRooms } from "@/modules/yut/rooms";
 import { auditPoints } from "@/modules/points/audit";
 
 const DAY = 86_400_000;
@@ -17,6 +18,7 @@ export async function runDaily(db: Db, now = new Date()) {
   await settleCrashes(db, now);
   await settleRaids(db, now);
   await sweepTables(db, now.getTime());
+  await sweepRooms(db, now.getTime());
   const { problems } = await auditPoints(db);
   if (problems.length) {
     const checks = [...new Set(problems.map((p) => p.check))].join(", ");

@@ -13,6 +13,7 @@ import { completeWelcome, syncNickname } from "@/modules/profile/profile";
 import { checkIn } from "@/modules/attendance/attendance";
 import { startBlackjack, startCrash, takeCrash } from "@/modules/casino/solo";
 import { playTable } from "@/modules/casino/tables";
+import { playRoom } from "@/modules/yut/rooms";
 import { applyPoints, getBalance } from "@/modules/points/ledger";
 import { finishRun, startRun } from "@/modules/runs/runs";
 import { purchaseItem } from "@/modules/shop/shop";
@@ -65,6 +66,23 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     const rows = await db.select().from(schema.casinoRounds).where(eq(schema.casinoRounds.userId, id));
     expect(rows.reduce((n, r) => n + r.bet - (r.payout ?? 0), 0)).toBeLessThanOrEqual(500);
   });
+
+  it("윷놀이: 50명이 한꺼번에 들어와도 편이 고르고, 한꺼번에 던져도 한 번만 던져진다", async () => {
+    const people = await Promise.all(Array.from({ length: 50 }, async (_, i) => ({ id: (await createUser(db)).id, nickname: `윷${i}`, role: "member" as const })));
+    const known = { step: -1, roster: -1 }, now = Date.now();
+    await Promise.all(people.map((p) => playRoom(db, p, "big", { kind: "join", team: null, ...known }, now)));
+    const { members, view } = await playRoom(db, people[0]!, "big", { kind: "look", ...known }, now), host = people.find((p) => p.id === view!.host)!;
+    expect([0, 1].map((t) => members!.filter((m) => m.team === t).length)).toEqual([25, 25]);
+    const started = await playRoom(db, host, "big", { kind: "start", ...known }, now), actor = people.find((p) => p.id === started.view!.actor)!;
+    const throws = await Promise.allSettled([...people, ...Array.from({ length: 10 }, () => actor)].map((p) => playRoom(db, p, "big", { kind: "throw", event: started.view!.event, step: started.step, roster: 0 }, now)));
+    expect(throws.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const after = await playRoom(db, host, "big", { kind: "look", ...known }, now);
+    expect(after.step).toBe(started.step + 1);
+    // 시간이 지난 뒤 50명이 한꺼번에 물어도 한 번만 진행한다.
+    const late = now + after.left + 10;
+    await Promise.all(people.map((p) => playRoom(db, p, "big", { kind: "look", ...known }, late)));
+    expect((await playRoom(db, host, "big", { kind: "look", ...known }, late)).step).toBe(after.step + 1);
+  }, 30_000);
 
   it("탁자: 자리보다 많은 사람이 동시에 앉아도 여섯 명만 앉고, 못 앉은 사람은 차감되지 않는다", async () => {
     await db.delete(schema.casinoTransfers);

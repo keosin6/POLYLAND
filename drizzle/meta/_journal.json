@@ -85,6 +85,13 @@
       "when": 1798267677064,
       "tag": "0011_casino_more",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798271125476,
+      "tag": "0012_yut",
+      "breakpoints": true
     }
   ]
 }

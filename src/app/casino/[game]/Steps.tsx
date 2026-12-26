@@ -4,11 +4,12 @@ import { useState } from "react";
 import type { StepView } from "@/modules/casino/solo";
 import { CHESTS, TRAPS, type StepId, type StepMove } from "@/modules/casino/steps";
 import ui from "@/ui/controls.module.css";
+import { Pixels } from "@/ui/Pixels";
 import { ask, messageOf } from "../api";
 import { Bets, Purse, usePurse } from "../Bets";
 import { Card } from "../Cards";
 import styles from "../casino.module.css";
-import { CHEST_ART, GEM_ART, Pixels, TRAP_ART } from "./art";
+import { CHEST_ART, GEM_ART, TRAP_ART } from "./art";
 import own from "./games.module.css";
 
 export function Steps({ game, start, ...purse }: { game: StepId; start: StepView | null; balance: number; left: number }) {

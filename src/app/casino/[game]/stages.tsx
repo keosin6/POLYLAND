@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CUPS, isRed, RACERS, ROWS, SYMBOLS, WHEEL } from "@/modules/casino/quick";
 import type { QuickView } from "@/modules/casino/solo";
-import { Pixels, RACER_ART, SYMBOL_ART } from "./art";
+import { Pixels } from "@/ui/Pixels";
+import { RACER_ART, SYMBOL_ART } from "./art";
 import own from "./games.module.css";
 
 export interface StageProps { view: QuickView | null; run: number; ms: number; moving: boolean }

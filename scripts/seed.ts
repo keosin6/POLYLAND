@@ -8,13 +8,14 @@ import { ACHIEVEMENTS } from "@/modules/achievements/catalog";
 import { MISSIONS } from "@/modules/missions/catalog";
 import { ITEMS } from "@/modules/avatar/catalog";
 import { CASINO_ID } from "@/modules/casino/config";
+import { YUT_ID } from "@/modules/yut/config";
 import { grantStarterHair } from "@/modules/avatar/wardrobe";
 
 // 여러 번 실행해도 안전하다. 운영자가 바꾼 게임과 미션의 공개 여부, 판매 기간, 한정 수량은 덮어쓰지 않는다.
 const client = connect(serverEnv().DATABASE_URL, { max: 1 });
 try {
-  // 도박장은 미니게임이 아니지만, 운영실에서 여닫을 수 있게 같은 표에 넣는다.
-  const rows = [...GAME_CATALOG.map(({ id, title, scoreOrder }) => ({ id, title, scoreOrder })), { id: CASINO_ID, title: "도박장", scoreOrder: "desc" as const }];
+  // 도박장과 윷놀이는 미니게임이 아니지만, 운영실에서 여닫을 수 있게 같은 표에 넣는다.
+  const rows = [...GAME_CATALOG.map(({ id, title, scoreOrder }) => ({ id, title, scoreOrder })), { id: CASINO_ID, title: "도박장", scoreOrder: "desc" as const }, { id: YUT_ID, title: "윷놀이", scoreOrder: "desc" as const }];
   const db = drizzle(client, { schema });
   const { achievements, games, items, missions } = schema;
   await db

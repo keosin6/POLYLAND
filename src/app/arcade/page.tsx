@@ -17,6 +17,10 @@ export default async function ArcadePage() {
   const planned = GAME_CATALOG.filter((g) => g.status === "planned");
   return (
     <SectionPage href="/arcade">
+      <Link href="/yut" className={`${styles.casino} ${styles.yut}`}>
+        <PixelIcon name="yut" size={48} />
+        <span><strong>윷놀이</strong>편을 갈라 다 함께 던져요. 혼자 와도 컴퓨터와 할 수 있어요.</span>
+      </Link>
       <Link href="/casino" className={styles.casino}>
         <PixelIcon name="casino" size={48} />
         <span><strong>도박장</strong>크래시, 블랙잭, 섯다, 포커. 포인트 없이 연습도 할 수 있어요.</span>

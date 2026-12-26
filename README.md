@@ -96,7 +96,7 @@ pnpm points:check
 | `pnpm e2e` | 빌드한 앱을 브라우저로 확인(데스크톱, 모바일). `pnpm db:up` 필요. `polyland_e2e` DB를 매번 새로 만듭니다 |
 | `pnpm build`, `pnpm start` | 운영용 빌드와 실행 |
 | `pnpm db:generate` | 스키마 변경에서 마이그레이션 생성 |
-| `pnpm load [사람 수] [초]` | 여러 명이 동시에 게임하는 부하 시험. 이 컴퓨터의 서버와 DB에서만 돌고, 시험용 회원이 DB에 남습니다 |
+| `pnpm load [사람 수] [초] [casino\|yut]` | 여러 명이 동시에 게임하는 부하 시험. 이 컴퓨터의 서버와 DB에서만 돌고, 시험용 회원이 DB에 남습니다 |
 | `pnpm db:migrate`, `pnpm db:seed` | 마이그레이션 적용, 게임, 아이템, 미션, 업적 동기화. 배포할 때마다 둘 다 실행합니다 |
 
 `TEST_DATABASE_URL`에 **비어 있는 테스트 전용** PostgreSQL 주소를 넣고 `pnpm test`를 실행하면 동시 요청 테스트까지 실행됩니다. 이 테스트는 해당 DB에 사용자와 거래를 남깁니다.

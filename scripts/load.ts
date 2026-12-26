@@ -1,7 +1,8 @@
 /**
  * 여러 명이 저마다 다른 게임을 동시에 할 때 서버가 버티는지 잰다. 이 컴퓨터의 서버와 DB에만 쓴다.
  * 서버는 가짜 디스코드로 띄워 둔다: NODE_OPTIONS="--import ./tests/e2e/support/mock-discord.mjs" pnpm start
- * 사용: pnpm load [사람 수=50] [초=40] [casino]
+ * 사용: pnpm load [사람 수=50] [초=40] [casino | yut]
+ * yut을 붙이면 모두 윷놀이 큰마당에 모인다.
  * casino를 붙이면 탁자 여섯 곳을 채우고 나머지는 크래시와 블랙잭을 한다.
  */
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -14,13 +15,14 @@ import type { ReplayEvent } from "../src/games/sdk/types";
 import { STARTER_HAIR, STARTER_OUTFITS } from "../src/modules/avatar/catalog";
 import { TABLES } from "../src/modules/casino/config";
 import type { TableView } from "../src/modules/casino/table";
+import type { RoomNews, RoomView } from "../src/modules/yut/rooms";
 import { applyPoints } from "../src/modules/points/ledger";
 import { completeWelcome } from "../src/modules/profile/profile";
 
 const { APP_URL = "http://localhost:3000", DATABASE_URL = "" } = process.env;
 const local = (url: string) => ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
 if (!local(APP_URL) || !local(DATABASE_URL)) throw new Error("이 컴퓨터의 서버와 DB에서만 쓸 수 있어요");
-const people = Number(process.argv[2] ?? 50), seconds = Number(process.argv[3] ?? 40), inCasino = process.argv[4] === "casino";
+const people = Number(process.argv[2] ?? 50), seconds = Number(process.argv[3] ?? 40), inCasino = process.argv[4] === "casino", inYut = process.argv[4] === "yut";
 
 const client = connect(DATABASE_URL, { max: 5 });
 const db = drizzle(client, { schema });
@@ -31,6 +33,7 @@ const add = (map: Map<string, number>, key: string) => map.set(key, (map.get(key
 
 class Player {
   cookie = "";
+  id = "";
   constructor(readonly index: number) {}
 
   async call(kind: string, path: string, body?: unknown): Promise<{ status: number; data: unknown }> {
@@ -61,6 +64,7 @@ class Player {
     await this.call("", `/api/auth/callback/discord?code=member.${discordId}.${names}&state=${state}`);
     const [account] = await db.select().from(schema.accounts).where(eq(schema.accounts.accountId, discordId));
     if (!account) throw new Error("로그인하지 못했어요");
+    this.id = account.userId;
     await completeWelcome(db, account.userId, { hair: STARTER_HAIR[0]!.id, outfit: STARTER_OUTFITS[0]!.id, hat: true, hairColor: null });
     if (inCasino) await applyPoints(db, { userId: account.userId, amount: 1000, reason: "admin_adjust", idempotencyKey: `admin:load-${discordId}` });
   }
@@ -97,6 +101,32 @@ class Player {
       }
       await sleep(1000);
     }
+  }
+
+  /** 한 마당에 모두 모여 화면과 같은 간격으로 묻고, 차례가 오면 던지고 옮긴다. */
+  async yut(until: number) {
+    const path = "/api/yut/big", known = { step: -1, roster: -1 };
+    let view: RoomView | undefined, me = "";
+    const send = async (kind: string, action: object) => {
+      const { data } = await this.call(kind, path, { ...known, event: view?.event ?? 0, ...action }), news = (data as { news?: RoomNews } | null)?.news;
+      if (!news) return add(errors, `${kind} ${JSON.stringify(data).slice(0, 80)}`);
+      Object.assign(known, { step: news.step, roster: news.roster });
+      view = news.view ?? view;
+    };
+    await this.call("화면", "/yut/big");
+    await send("들어가기", { kind: "join", team: null });
+    me = this.id;
+    while (Date.now() < until) {
+      if (view && view.phase !== "play" && view.host === me) { await sleep(3000); await send("시작", { kind: "start" }); }
+      while (view?.phase === "play" && view.actor === me && Date.now() < until) {
+        await sleep(1200 + Math.random() * 1500);
+        const o = view.options[0];
+        if (view.stage === "throw") await send("던지기", { kind: "throw" }); else await send("옮기기", { kind: "move", piece: o!.piece, roll: o!.roll });
+      }
+      await sleep(3000);
+      await send("소식", { kind: "look" });
+    }
+    await send("나가기", { kind: "leave" });
   }
 
   /** 한 판을 사람의 속도로 끝까지 한다. */
@@ -166,7 +196,7 @@ const players = Array.from({ length: people }, (_, i) => new Player(i));
 for (let i = 0; i < people; i += 10) await Promise.all(players.slice(i, i + 10).map((p) => p.enter()));
 console.log(`${people}명이 들어왔어요. ${seconds}초 동안 게임해요.`);
 const games = GAME_CATALOG.filter((g) => g.status === "live").map((g) => g.id), until = Date.now() + seconds * 1000;
-await Promise.all(players.map(async (p) => { if (inCasino) return p.gamble(until); for (let i = p.index; Date.now() < until; i++) await p.play(games[i % games.length]!, until); }));
+await Promise.all(players.map(async (p) => { if (inCasino) return p.gamble(until); if (inYut) return p.yut(until); for (let i = p.index; Date.now() < until; i++) await p.play(games[i % games.length]!, until); }));
 
 // 마지막으로 모두가 같은 순간에 새 판을 연다.
 await Promise.all(players.map((p) => p.call("동시에 시작", "/api/runs", { gameId: "2048", mode: "default" })));

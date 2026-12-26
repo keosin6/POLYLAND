@@ -140,6 +140,9 @@ export const gamesIn = (zone: ZoneId) => Object.entries(GAMES).filter(([, at]) =
 export const SPOTS: readonly Spot[] = [
   ...DESTINATIONS.map(({ href, title, icon, door, signY }) => ({ href, title, icon, door, signY })),
   { href: "/gacha", title: "뽑기", icon: "box", door: [14.6, -1.5], signY: 3.4 },
+  { href: "/yut/big", title: "윷놀이 큰마당", icon: "yut", door: [0, 45.2], signY: 3.6 },
+  { href: "/yut/plum", title: "매화마당", icon: "yut", door: [-7.6, 48], signY: 1.6 },
+  { href: "/yut/chrysanthemum", title: "국화마당", icon: "yut", door: [7.6, 48], signY: 1.6 },
   { href: "/casino", title: "도박장", icon: "casino", door: [36, 41], signY: 4 },
   { href: "/casino/crash", title: "크래시", icon: "crash", door: [29.4, 45.6], signY: 3.4 },
   { href: "/casino/blackjack", title: "블랙잭", icon: "blackjack", door: [42.6, 45.4], signY: 2 },
