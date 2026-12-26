@@ -1,9 +1,10 @@
 /**
  * runs: 보상 기준을 넘긴 기록 수, games: 서로 다른 게임 수, days: 기록을 남긴 날 수,
  * missions: 채운 미션 수, items: 상점에서 사거나 상자에서 얻은 아이템 수,
+ * errands: 전해 준 심부름 수, friends: 친한 사이가 된 주민 수,
  * score: 높을수록 좋은 게임의 최고 점수, within: 낮을수록 좋은 게임에서 filter.within 이내의 기록(target은 1)
  */
-export type AchievementMetric = "runs" | "games" | "days" | "missions" | "items" | "score" | "within";
+export type AchievementMetric = "runs" | "games" | "days" | "missions" | "items" | "errands" | "friends" | "score" | "within";
 export interface AchievementFilter { gameId?: string; mode?: string; within?: number }
 
 export interface AchievementSeed {
@@ -34,6 +35,10 @@ export const ACHIEVEMENTS: readonly AchievementSeed[] = [
   { id: "missions-50", title: "믿고 맡기는 사람", description: "미션 50개 채우기", metric: "missions", target: 50, rewardPoints: 200, rewardItemId: "title.trusted" },
   { id: "items-5", title: "옷장이 생겼다", description: "상점이나 상자에서 아이템 5개 얻기", metric: "items", target: 5, rewardPoints: 40 },
   { id: "items-20", title: "옷장이 모자라다", description: "상점이나 상자에서 아이템 20개 얻기", metric: "items", target: 20, rewardPoints: 200, rewardItemId: "title.stylish" },
+  { id: "errands-10", title: "발이 빠른 이웃", description: "주민 심부름 10번 해내기", metric: "errands", target: 10, rewardPoints: 60 },
+  { id: "errands-50", title: "마을의 우체부", description: "주민 심부름 50번 해내기", metric: "errands", target: 50, rewardPoints: 200, rewardItemId: "title.courier" },
+  { id: "friends-1", title: "첫 친구", description: "주민 한 명과 친한 사이 되기", metric: "friends", target: 1, rewardPoints: 30 },
+  { id: "friends-10", title: "모두의 이웃", description: "주민 10명과 친한 사이 되기", metric: "friends", target: 10, rewardPoints: 200, rewardItemId: "title.neighbor" },
   score("2048", 5000, "차곡차곡", 30),
   score("2048", 10_000, "손끝의 계산", 60),
   score("2048", 20_000, "합치기의 달인", 150, "title.merger"),

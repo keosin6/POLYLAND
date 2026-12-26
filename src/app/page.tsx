@@ -7,6 +7,7 @@ import { getRecentRuns, getSuggestedGame } from "@/modules/runs/runs";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { getAttendance } from "@/modules/attendance/attendance";
 import { getMissions } from "@/modules/missions/missions";
+import { getFolk } from "@/modules/folk/folk";
 import { getDuels } from "@/modules/duel/duels";
 import { getGathering } from "@/modules/yut/rooms";
 import { profileHref } from "@/ui/navigation";
@@ -18,7 +19,7 @@ import styles from "./page.module.css";
 export default async function PlazaPage() {
   const user = await requireUser();
   const db = getDb();
-  const [items, balance, suggested, [recent], missions, attendance, gathering, duels] = await Promise.all([
+  const [items, balance, suggested, [recent], missions, attendance, gathering, duels, folk] = await Promise.all([
     getEquippedItems(db, user.id),
     getBalance(db, user.id),
     getSuggestedGame(db, user.id),
@@ -27,13 +28,14 @@ export default async function PlazaPage() {
     getAttendance(db, user.id),
     getGathering(db, user.id),
     getDuels(db, user.id),
+    getFolk(db, user.id),
   ]);
   const challenge = duels.find((d) => !d.playing && !d.mine);
   const daily = missions.filter((m) => m.period === "daily");
   const recentGame = recent && findGame(recent.gameId);
   return (
     <main className={styles.plaza}>
-      <PlazaWorld items={items} />
+      <PlazaWorld items={items} folk={folk} />
       <header className={styles.top}>
         <div>
           <h1 className={styles.wordmark}>폴리랜드</h1>
@@ -57,8 +59,8 @@ export default async function PlazaPage() {
       </header>
       <div className={styles.bottom}>
         <p className={styles.hint}>
-          <span className={styles.keys}>방향키나 WASD로 걷고, 간판 앞에서 Enter로 들어가요</span>
-          <span className={styles.touch}>바닥을 누르고 있으면 걸어가고, 간판을 누르면 들어가요</span>
+          <span className={styles.keys}>방향키나 WASD로 걷고, 간판이나 주민 앞에서 Enter를 눌러요</span>
+          <span className={styles.touch}>바닥을 누르고 있으면 걸어가고, 간판이나 주민을 누르면 돼요</span>
         </p>
         <Dock current="/" />
       </div>

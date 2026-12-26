@@ -65,6 +65,14 @@ const CHECKS = sql`
     from attendance d full join (select * from point_transactions where reason = 'attendance') t on t.id = d.transaction_id
     where coalesce(d.reward, 0) <> coalesce(t.amount, 0) or d.user_id <> t.user_id
   union all
+  select '심부름 기록과 보상', coalesce(e.user_id || ':' || e.day || ':' || e.slot, t.idempotency_key), coalesce(e.reward, 0)::float8, coalesce(t.amount, 0)::float8
+    from (select * from folk_errands where transaction_id is not null) e full join (select * from point_transactions where reason = 'errand') t on t.id = e.transaction_id
+    where coalesce(e.reward, 0) <> coalesce(t.amount, 0) or e.user_id <> t.user_id
+  union all
+  select '선물에 쓴 포인트', coalesce(b.user_id, t.user_id)::text, coalesce(b.spent, 0)::float8, coalesce(t.spent, 0)::float8
+    from (select user_id, sum(spent) as spent from folk_bonds group by 1) b full join (select user_id, -sum(amount) as spent from point_transactions where reason = 'gift' group by 1) t on t.user_id = b.user_id
+    where coalesce(b.spent, 0) <> coalesce(t.spent, 0)
+  union all
   select '상자에서 나왔지만 받지 못한 아이템', b.id::text, 1, 0
     from box_opens b left join user_items u on u.user_id = b.user_id and u.item_id = b.item_id where u.item_id is null`;
 

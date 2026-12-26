@@ -5,8 +5,9 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { createRandom } from "@/games/sdk/rng";
-import { TOWNSFOLK_LOOKS } from "@/modules/avatar/catalog";
-import { BODY_H, composeAvatar, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W, GROUND_Y, IDLE_FRAMES, WALK_FRAMES, type AvatarLook, type Facing } from "@/modules/avatar/sprite";
+import { lookFromItems } from "@/modules/avatar/catalog";
+import { BODY_H, composeAvatar, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W, GROUND_Y, IDLE_FRAMES, loadSheets, WALK_FRAMES, type AvatarLook, type Facing } from "@/modules/avatar/sprite";
+import { RESIDENTS } from "@/modules/folk/catalog";
 import { buildLandmarks } from "./landmarks";
 import { GROUND, HEDGES, inLake, LAMPS, OBSTACLES, paving, PLOTS, PROPS, reach, ZONES } from "./map";
 import { mergeStill } from "./merge";
@@ -30,7 +31,7 @@ export interface WorldOptions {
   /** 화질이 정해지거나 저절로 바뀔 때 알려 준다. */
   onQuality(quality: Quality): void;
   /** 매 프레임 표지판과 캐릭터의 화면 좌표를 알려 준다. */
-  onFrame(project: (x: number, y: number, z: number) => { x: number; y: number; visible: boolean }, player: Vec2, people: Iterable<{ nickname: string; x: number; z: number }>): void;
+  onFrame(project: (x: number, y: number, z: number) => { x: number; y: number; visible: boolean }, player: Vec2, people: Iterable<{ nickname: string; x: number; z: number }>, residents: readonly { x: number; z: number }[]): void;
 }
 
 export interface WorldPerson { nickname: string; key: string; look: AvatarLook; trail: readonly TrailPoint[] }
@@ -42,6 +43,8 @@ export interface World {
   travel(x: number, z: number): void;
   /** 함께 있는 사람들. 목록에 없는 사람은 사라진다. */
   setPeople(people: readonly WorldPerson[]): void;
+  /** 말을 나누는 주민. 멈춰 서서 나를 본다. null이면 다시 제 할 일을 한다. */
+  talkTo(residentId: string | null): void;
   setQuality(quality: Quality, adaptive: boolean): void;
   /** 화질 창에 보여 줄 이 기기의 상태 */
   report(): { device: string; software: boolean; fps: number };
@@ -352,10 +355,36 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
   const others = new Map<string, Other>();
   /** 아직 그리지 않은 사람. 여럿이 한꺼번에 보여도 화면이 멈추지 않게 한 장면에 한 명씩 그린다. */
   const coming = new Map<string, WorldPerson>();
-  const folk = [actor(TOWNSFOLK_LOOKS[0]!, -4.7, 2.0), actor(TOWNSFOLK_LOOKS[1]!, 6.4, 2.3)];
-  folk[0]!.show("side", 0, false);
+  // ---- 주민 ----
+  /** 주민은 가까이 갔을 때 처음 그리고, 멀어지면 그리지 않는다. 자리는 path 사이를 오간다. */
+  const folk = RESIDENTS.map(({ id, look: items, path }) => ({
+    id, path, look: lookFromItems(items), loaded: false, actor: null as ReturnType<typeof actor> | null,
+    x: path[0]![0] as number, z: path[0]![1] as number, goal: 0, rest: random.next() * 4, phase: random.next() * 9, heading: { facing: "front", flip: false } as ReturnType<typeof turn>,
+  }));
+  let talking: string | null = null;
+  const liveFolk = (dt: number) => {
+    let drawn = false;
+    for (const who of folk) {
+      const near = Math.abs(who.x - focus.x) < 24 && who.z - focus.z > -26 && who.z - focus.z < 14;
+      if (who.actor) who.actor.mesh.visible = near;
+      else if (near && who.loaded && !drawn) { drawn = true; who.actor = actor(who.look, who.x, who.z); }
+      const dx = position.x - who.x, dz = position.z - who.z, [gx, gz] = who.path[who.goal]!;
+      let moving = false;
+      if (player && (talking === who.id || Math.hypot(dx, dz) < 2.1)) who.heading = turn(dx, dz);
+      else if (who.path.length > 1 && !reducedMotion) {
+        const wx = gx - who.x, wz = gz - who.z, left = Math.hypot(wx, wz);
+        if (who.rest > 0) who.rest -= dt;
+        else if (left < 0.05) { who.goal = (who.goal + 1) % who.path.length; who.rest = 2 + random.next() * 4; who.heading = { facing: "front", flip: false }; }
+        else { const step = Math.min(left, dt * 1.5) / left; who.x += wx * step; who.z += wz * step; who.heading = turn(wx, wz); moving = true; }
+      } else who.heading = { facing: "front", flip: false };
+      if (!near || !who.actor) continue;
+      who.actor.place(who.x, who.z, dt);
+      pose(who.actor, who.heading, moving, reducedMotion ? 0 : elapsed + who.phase);
+    }
+  };
+  for (const who of folk) void loadSheets(who.look).then(() => { who.loaded = true; });
   const particles = createParticles(scene, UNIT);
-  function* everyone() { if (player) yield player.dressed; for (const o of others.values()) yield o.actor.dressed; }
+  function* everyone() { if (player) yield player.dressed; for (const who of folk) if (who.actor?.mesh.visible && who.actor.dressed.effects.length) yield who.actor.dressed; for (const o of others.values()) yield o.actor.dressed; }
 
   // ---- 후처리 ----
   let width = 1, height = 1;
@@ -431,7 +460,7 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
   const placeCamera = (ease: number) => {
     const portrait = Math.max(0, 1.25 - camera.aspect);
     focus.x += (position.x - focus.x) * ease;
-    focus.z += (position.z - 3.1 - focus.z) * ease;
+    focus.z += (position.z - (talking ? -0.6 : 3.1) - focus.z) * ease;
     placeSun(focus.x, focus.z);
     const dist = 1 + portrait * 0.35;
     camera.position.set(focus.x, 8.6 * dist, focus.z + 17.6 * dist);
@@ -471,11 +500,10 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
       other.actor.place(step.x, step.z - 0.01, dt);
       pose(other.actor, other.heading, step.moving, elapsed + other.phase);
     }
+    liveFolk(dt);
     particles.draw(everyone(), position, reducedMotion ? 1.7 : elapsed, quality);
     lightLamps(focus.x, focus.z + 1, reducedMotion ? () => 0 : (i) => Math.sin(elapsed * 5 + i * 2) * 0.7);
     if (!reducedMotion) {
-      folk[0]!.show("side", Math.floor(elapsed * 1.4 + 0.5) % 2, false);
-      folk[1]!.show("front", Math.floor(elapsed * 1.5) % 2, false);
       waterTex.offset.set(Math.floor(elapsed * 6) / 64, Math.floor(elapsed * 3) / 64);
       lakeWater.map!.offset.set(Math.floor(elapsed * 4) / 64, Math.floor(elapsed * 2) / 64);
       animate(elapsed);
@@ -519,7 +547,7 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
     camera.updateMatrixWorld();
     tilt.uniforms.uFocus!.value = THREE.MathUtils.clamp(1 - project(position.x, 1, position.z).y / height + 0.07, 0.3, 0.62);
     draw();
-    onFrame(project, position, others.values());
+    onFrame(project, position, others.values(), folk);
   };
 
   const world: World = {
@@ -549,6 +577,7 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
         if (known?.key === p.key) known.walker.push(p.trail); else coming.set(p.nickname, p);
       }
     },
+    talkTo(id) { talking = id; },
     setQuality(next, auto) {
       adaptive = auto;
       if (next !== quality) applyQuality(next);

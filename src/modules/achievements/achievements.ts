@@ -1,8 +1,9 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
-import { achievements, gameBests, gameRuns, items, missionProgress, pointTransactions, userAchievements, userItems, users } from "@/db/schema";
+import { achievements, folkBonds, folkErrands, gameBests, gameRuns, items, missionProgress, pointTransactions, userAchievements, userItems, users } from "@/db/schema";
 import { queryRows } from "@/db/rows";
 import { GAME_CATALOG } from "@/games/catalog";
+import { FRIEND_HEARTS } from "@/modules/folk/rules";
 import { applyPoints } from "@/modules/points/ledger";
 import type { AchievementFilter } from "./catalog";
 
@@ -11,6 +12,8 @@ interface Stats {
   days: number;
   missions: number;
   items: number;
+  errands: number;
+  friends: number;
   bests: { gameId: string; mode: string; score: number }[];
 }
 
@@ -30,8 +33,10 @@ async function getStats(db: Db, userId: string): Promise<Stats> {
   const [days] = await db.select({ n: sql<number>`count(distinct (${gameRuns.endedAt} at time zone 'Asia/Seoul')::date)::int` }).from(gameRuns).where(counted);
   const [missions] = await db.select({ n: count() }).from(missionProgress).where(eq(missionProgress.userId, userId));
   const [bought] = await db.select({ n: count() }).from(userItems).where(and(eq(userItems.userId, userId), inArray(userItems.source, ["purchase", "box"])));
+  const [errands] = await db.select({ n: count() }).from(folkErrands).where(and(eq(folkErrands.userId, userId), isNotNull(folkErrands.transactionId)));
+  const [friends] = await db.select({ n: count() }).from(folkBonds).where(and(eq(folkBonds.userId, userId), gte(folkBonds.hearts, FRIEND_HEARTS)));
   const bests = await db.select({ gameId: gameBests.gameId, mode: gameBests.mode, score: gameBests.score }).from(gameBests).where(eq(gameBests.userId, userId));
-  return { runsByGame: new Map(byGame.map((r) => [r.gameId, r.n])), days: days!.n, missions: missions!.n, items: bought!.n, bests };
+  return { runsByGame: new Map(byGame.map((r) => [r.gameId, r.n])), days: days!.n, missions: missions!.n, items: bought!.n, errands: errands!.n, friends: friends!.n, bests };
 }
 
 const METRICS: Readonly<Record<string, (s: Stats, f: AchievementFilter) => number>> = {
@@ -40,6 +45,8 @@ const METRICS: Readonly<Record<string, (s: Stats, f: AchievementFilter) => numbe
   days: (s) => s.days,
   missions: (s) => s.missions,
   items: (s) => s.items,
+  errands: (s) => s.errands,
+  friends: (s) => s.friends,
   score: (s, f) => s.bests.find((b) => b.gameId === f.gameId && b.mode === f.mode)?.score ?? 0,
   within: (s, f) => Number(s.bests.some((b) => b.gameId === f.gameId && b.mode === f.mode && b.score <= (f.within ?? Infinity))),
 };

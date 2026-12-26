@@ -370,6 +370,8 @@ export const ITEMS: readonly CatalogItem[] = [
   title("title.merger", "합치기의 달인", "epic"),
   title("title.sweeper", "지뢰 전문가", "epic"),
   title("title.lightning", "번개 손", "rare"),
+  title("title.courier", "마을의 우체부", "epic"),
+  title("title.neighbor", "모두의 이웃", "epic"),
   backdrop("background.harbor", "노을 항구", "uncommon", 400),
   backdrop("background.star-hill", "별빛 언덕", "rare", 600),
   backdrop("background.lantern-alley", "등불 골목", "rare", 700),
@@ -407,16 +409,13 @@ export const withoutDyes = (look: readonly string[]) => look.filter((e) => !isDy
 /** DB에 따로 둔 색을 모습 목록에 넣을 모양으로 바꾼다. */
 export const colorEntries = (c: { hairColor: string | null; outfitMain: string | null; outfitSub: string | null }) => [...(c.hairColor ? [c.hairColor] : []), ...(c.outfitMain ? [`main:${c.outfitMain}`] : []), ...(c.outfitSub ? [`sub:${c.outfitSub}`] : [])];
 
+/** 주민만 쓰는 살색과 눈 색 */
+const toneIn = (look: readonly string[], kind: "skin" | "eyes") => look.find((e) => e.startsWith(`${kind}:`))?.slice(kind.length + 1) ?? DEFAULT_COLORS[kind];
+
 /** 모습을 그릴 수 있는 파츠와 색으로 바꾼다. 그림이 없는 ID는 건너뛴다. */
 export function lookFromItems(look: readonly string[]): AvatarLook {
-  return { parts: [b.base, ...look.flatMap((id) => findItem(id)?.part ?? [])], colors: { ...DEFAULT_COLORS, hair: hairColorOf(look), main: dyeIn(look, "main"), sub: dyeIn(look, "sub") }, effects: effectsOf(look) };
+  return { parts: [b.base, ...look.flatMap((id) => findItem(id)?.part ?? [])], colors: { hair: hairColorOf(look), skin: toneIn(look, "skin"), eyes: toneIn(look, "eyes"), main: dyeIn(look, "main"), sub: dyeIn(look, "sub") }, effects: effectsOf(look) };
 }
-
-/** 광장 주민의 모습 */
-export const TOWNSFOLK_LOOKS: readonly AvatarLook[] = [
-  { parts: [b.base, b.calmFace, o.teaDress, g.boots, h.waveBob], colors: { hair: "#d5a45a", eyes: "#5fa85a", skin: "#f3c48f" } },
-  { parts: [b.base, b.calmFace, o.merchantVest, g.boots, h.lowTail, g.roundGlasses], colors: { hair: "#3a3b5c", eyes: "#b0703a", skin: "#d99a62" } },
-];
 
 export const titleOf = (itemIds: readonly string[]) => itemIds.map(findItem).find((i) => i?.slot === "title")?.name;
 export const backdropOf = (itemIds: readonly string[]) => itemIds.find((id) => findItem(id)?.slot === "background");

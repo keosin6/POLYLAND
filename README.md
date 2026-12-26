@@ -110,7 +110,7 @@ src/
   app/        화면 주소와 API (얇게 유지)
   world/      HD-2D 광장: 장면, 텍스처 생성, 이동
   games/      게임 목록, 게임 계약(sdk), 게임별 폴더
-  modules/    업무 규칙: auth(로그인), profile(닉네임), points(원장, 검사), runs(판과 보상), avatar(레이어 합성, 의상실), shop(구매, 랜덤 상자), missions(미션), attendance(출석), casino(도박장), achievements(업적), collection(도감), ranking(순위)
+  modules/    업무 규칙: auth(로그인), profile(닉네임), points(원장, 검사), runs(판과 보상), avatar(레이어 합성, 의상실), shop(구매, 랜덤 상자), missions(미션), folk(주민, 친밀도, 심부름), attendance(출석), casino(도박장), achievements(업적), collection(도감), ranking(순위)
   db/         스키마와 연결
   ui/         디자인 토큰과 공통 부품
 drizzle/      SQL 마이그레이션

@@ -2,15 +2,19 @@
 
 import Link from "@/ui/Link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { withJosa } from "@/lib/josa";
 import { lookFromItems } from "@/modules/avatar/catalog";
 import { loadSheets } from "@/modules/avatar/sprite";
+import { findResident, RESIDENTS } from "@/modules/folk/catalog";
+import type { FolkStatus } from "@/modules/folk/folk";
 import { PixelIcon } from "@/ui/PixelIcon";
 import { SPOTS, zoneAt } from "./map";
 import { PlazaMap } from "./PlazaMap";
 import type { World } from "./scene";
 import { loadChoice, loadFound, saveChoice, saveFound, type Quality, type QualityChoice } from "./quality";
 import { QualityPanel, SoftwareNotice } from "./QualityPanel";
+import { ResidentTalk, whereIs } from "./ResidentTalk";
 import { joinPlaza, type TogetherStatus } from "./together";
 import styles from "./plaza.module.css";
 
@@ -24,7 +28,12 @@ const ENTER_DISTANCE = 1.6;
 /** 이보다 먼 간판은 숨긴다. 다른 지역의 간판이 지평선에 몰려 겹치지 않게 한다. */
 const SIGN_DISTANCE = 17;
 /** 이름표가 뜨는 높이 */
-const NAME_Y = 2.45;
+const NAME_Y = 2.45, FOLK_NAME_Y = 2.2;
+/** 주민의 이름이 보이는 거리, 혼잣말이 들리는 거리, 몸을 눌러 말을 걸 수 있는 거리 */
+const FOLK_NAME = 11, MURMUR = 7, REACH = 5;
+/** 대화하다가 이만큼 걸어가면 대화가 끝난다. */
+const WALK_AWAY = 2.5;
+const folkKey = (id: string) => `folk:${id}`;
 const PLACE_KEY = "polyland:place";
 
 /** 건물이나 게임에 들어갔다 오면 나갔던 자리에서 다시 시작한다. */
@@ -37,12 +46,30 @@ const lastPlace = () => {
   }
 };
 
+/** 지금 찾아가야 할 주민: 부탁이 있는 주민(!)과 물건을 기다리는 주민(?) */
+const callsOf = (folk: FolkStatus) => folk.errands.flatMap((e) => (e.status === "done" ? [] : [{ ...e, resident: findResident(e.status === "open" ? e.giver : e.receiver)! }])).filter((e) => e.resident);
+const markOf = (folk: FolkStatus, id: string) => { const call = callsOf(folk).find((c) => c.resident.id === id); return call && (call.status === "open" ? "!" : "?"); };
+
+/** 오늘의 심부름. 물건을 맡았으면 받을 주민을, 아니면 부탁이 있는 주민을 알려 준다. */
+function Errands({ folk }: { folk: FolkStatus }) {
+  const calls = callsOf(folk), call = calls.find((c) => c.status === "carrying") ?? calls[0];
+  if (!call) return <p>오늘의 심부름을 모두 마쳤어요</p>;
+  const { resident, status, parcel } = call;
+  return <p>심부름 {folk.errands.length - calls.length} / {folk.errands.length}, {status === "open" ? `${whereIs(resident)}의 ${withJosa(resident.name, "이", "가")} 찾아요` : `${whereIs(resident)}의 ${resident.name}에게 ${parcel} 전하기`}</p>;
+}
+
 /** items는 장착한 아이템 ID. backdrop이면 조작과 간판 없이 배경으로만 그린다. */
-export function PlazaWorld({ items, backdrop = false }: { items?: readonly string[]; backdrop?: boolean }) {
+export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items?: readonly string[]; folk?: FolkStatus; backdrop?: boolean }) {
   const itemKey = items?.join();
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const signRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const folkRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  /** 화면에 보이는 주민의 자리. 캐릭터를 눌렀는지 알아볼 때 쓴다. */
+  const bodiesRef = useRef<{ id: string; x: number; top: number; bottom: number }[]>([]);
+  const talkRef = useRef<{ id: string; x: number; z: number } | null>(null);
+  const [folk, setFolk] = useState(firstFolk);
+  const [talk, setTalk] = useState<string | null>(null);
   const worldRef = useRef<World | null>(null);
   const namesRef = useRef<HTMLDivElement>(null);
   const nearRef = useRef<string | null>(null);
@@ -57,6 +84,12 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
   const [panel, setPanel] = useState<ReturnType<World["report"]> | null>(null);
   const [software, setSoftware] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+
+  const endTalk = useCallback(() => {
+    talkRef.current = null;
+    worldRef.current?.talkTo(null);
+    setTalk(null);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -90,7 +123,7 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
           quality: found,
           adaptive: choice === "auto",
           onQuality(now) { saveFound(now); setQuality({ choice: loadChoice(), now }); },
-          onFrame(project, player, people) {
+          onFrame(project, player, people, residents) {
             let closest: string | null = null;
             let best = ENTER_DISTANCE;
             signSpots.forEach(({ href, door: [x, z], signY }, i) => {
@@ -100,6 +133,21 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
               if (sign) move(sign, p.visible && d < SIGN_DISTANCE, p.x, p.y, "translate(-50%, -50%)");
               if (d < best) { best = d; closest = href; }
             });
+            const bodies: typeof bodiesRef.current = [], clock = performance.now() / 1000;
+            if (!backdrop) residents.forEach(({ x, z }, i) => {
+              const tag = folkRefs.current[i], { id, murmurs } = RESIDENTS[i]!;
+              if (!tag) return;
+              const d = Math.hypot(player.x - x, player.z - z), p = project(x, FOLK_NAME_Y, z);
+              move(tag, p.visible && d < FOLK_NAME, p.x, p.y, "translate(-50%, -100%)");
+              if (d < best) { best = d; closest = folkKey(id); }
+              if (p.visible && d < REACH) bodies.push({ id, x: p.x, top: p.y, bottom: project(x, 0, z).y });
+              // 혼잣말은 저마다 다른 때에 잠깐씩 떠오른다.
+              const beat = clock / 12 + i * 0.37, say = d < MURMUR && beat % 1 < 0.35 && talkRef.current?.id !== id ? murmurs[Math.floor(beat) % murmurs.length]! : "";
+              if ((tag.dataset.say ?? "") !== say) { if (say) tag.dataset.say = say; else delete tag.dataset.say; }
+            });
+            bodiesRef.current = bodies;
+            const spoken = talkRef.current;
+            if (spoken && Math.hypot(player.x - spoken.x, player.z - spoken.z) > WALK_AWAY) endTalk();
             if (closest !== nearRef.current) { nearRef.current = closest; setNear(closest); }
             const others: { x: number; z: number }[] = [], here = new Set<string>();
             for (const { nickname, x, z } of people) {
@@ -146,7 +194,7 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
       worldRef.current?.dispose();
       worldRef.current = null;
     };
-  }, [itemKey, backdrop]);
+  }, [itemKey, backdrop, endTalk]);
 
   const choose = (choice: QualityChoice) => {
     saveChoice(choice);
@@ -155,6 +203,14 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
     worldRef.current?.setQuality(now, choice === "auto");
     setQuality({ choice, now });
   };
+  const startTalk = (id: string) => {
+    if (!folk) return;
+    pointerRef.current = null;
+    talkRef.current = { id, ...placesRef.current.me };
+    worldRef.current?.talkTo(id);
+    setTalk(id);
+  };
+  const talkNear = useEffectEvent(startTalk);
   const openMap = () => { pointerRef.current = null; setMap(placesRef.current); };
 
   useEffect(() => {
@@ -168,7 +224,11 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const onControl = e.target instanceof Element && e.target.closest("a, button, input, textarea, select");
-      if (e.code === "Enter" && !onControl && nearRef.current) router.push(nearRef.current);
+      const near = nearRef.current;
+      if (e.code === "Enter" && !onControl && near && !talkRef.current) {
+        e.preventDefault();
+        if (near.startsWith("folk:")) talkNear(near.slice(5)); else router.push(near);
+      }
       if (!(e.code in KEYS) || (onControl && onControl.matches("input, textarea, select"))) return;
       e.preventDefault();
       held.add(e.code);
@@ -195,6 +255,9 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
         aria-label="저녁 햇살이 드는 폴리랜드"
         onPointerDown={(e) => {
           if (backdrop || !e.isPrimary) return;
+          const rect = e.currentTarget.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top;
+          const body = bodiesRef.current.find((b) => py > b.top && py < b.bottom + 6 && Math.abs(px - b.x) < (b.bottom - b.top) * 0.36);
+          if (body) { startTalk(body.id); return; }
           e.currentTarget.setPointerCapture(e.pointerId);
           pointerRef.current = { x: e.clientX, y: e.clientY };
           worldRef.current?.walkTo(e.clientX, e.clientY);
@@ -215,6 +278,16 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
           ))}
         </nav>
       )}
+      {folk && status !== "failed" && (
+        <nav className={styles.folk} aria-label="주민">
+          {RESIDENTS.map(({ id, name }, i) => (
+            <button key={id} type="button" ref={(el) => { folkRefs.current[i] = el; }} data-near={near === folkKey(id)} data-mark={markOf(folk, id)} onClick={() => startTalk(id)}>
+              {name}{near === folkKey(id) && <kbd>Enter</kbd>}
+            </button>
+          ))}
+        </nav>
+      )}
+      {talk && folk && <ResidentTalk key={talk} resident={findResident(talk)!} status={folk} onStatus={setFolk} onPoints={() => router.refresh()} onClose={endTalk} />}
       {!backdrop && status === "ready" && (
         <div className={styles.whereabouts}>
           <div className={styles.tools}>
@@ -222,11 +295,12 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
             <button type="button" onClick={openMap}>지도</button>
           </div>
           <p role="status">{zone}, {together.resting ? "오늘은 함께 걷기를 쉬어요" : together.others ? `${together.others}명과 함께 있어요` : "지금은 혼자예요"}</p>
+          {folk && <Errands folk={folk} />}
         </div>
       )}
       {!backdrop && status === "ready" && software && <SoftwareNotice />}
       {panel && quality && <QualityPanel {...quality} report={panel} onChoose={choose} onClose={() => setPanel(null)} />}
-      {map && <PlazaMap me={map.me} others={map.others} onTravel={(x, z) => worldRef.current?.travel(x, z)} onClose={() => setMap(null)} />}
+      {map && <PlazaMap me={map.me} others={map.others} calls={folk ? callsOf(folk) : []} onTravel={(x, z) => worldRef.current?.travel(x, z)} onClose={() => setMap(null)} />}
       {status === "loading" && <p className={styles.notice} role="status">광장에 불을 켜는 중</p>}
       {!backdrop && status === "failed" && <p className={styles.notice} role="alert">이 브라우저에서는 광장을 그릴 수 없어요. 아래 메뉴로 이동해 주세요.</p>}
     </div>

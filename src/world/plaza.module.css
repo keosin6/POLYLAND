@@ -16,6 +16,15 @@
 .sign kbd { font: 12px/1 var(--font-pixel); padding: 3px 5px; color: var(--parchment); background: var(--ink); }
 .names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .names span { position: absolute; left: 0; top: 0; padding: 4px 7px; font: 12px/1 var(--font-pixel); white-space: nowrap; color: var(--parchment); background: rgb(24 18 44 / 0.62); }
+.folk { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.4s 0.3s; }
+.world[data-status="ready"] .folk { opacity: 1; }
+.folk button { appearance: none; border: 0; cursor: pointer; position: absolute; left: 0; top: 0; pointer-events: auto; padding: 6px 9px; font: 12px/1 var(--font-pixel); white-space: nowrap; color: #ffe2ae; background: rgb(66 40 46 / 0.82); }
+.folk button:hover, .folk button[data-near="true"] { color: var(--ink); background: #f3e2c0; }
+.folk button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--parchment); }
+.folk kbd { margin-left: 6px; font: 12px/1 var(--font-pixel); padding: 2px 4px; color: var(--parchment); background: var(--ink); }
+.folk button[data-mark]::before { content: attr(data-mark); margin-right: 6px; padding: 0 5px; font-weight: 700; color: #2a1b22; background: var(--lamp); }
+.folk button[data-say] { z-index: 1; }
+.folk button[data-say]::after { content: attr(data-say); position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); padding: 8px 11px; font: 14px/1.2 var(--font-body); color: #2a1b22; background: #fbf1dc; clip-path: var(--pixel-corner); }
 .whereabouts { position: absolute; top: 88px; right: 24px; display: grid; justify-items: end; gap: 6px; }
 .whereabouts button { appearance: none; border: 0; cursor: pointer; padding: 13px 18px; font: 15px/1 var(--font-pixel-15); color: #2a1b22; background: var(--lamp); clip-path: var(--pixel-corner); }
 .whereabouts button:hover { background: #f8cb7c; }
@@ -23,7 +32,7 @@
 .tools { display: flex; gap: 6px; }
 .whereabouts .quiet { color: var(--parchment); background: #39446d; }
 .whereabouts .quiet:hover { background: #4a578a; }
-.whereabouts p { padding: 5px 12px; font-size: 14px; color: var(--mist); background: var(--ink-glass); clip-path: var(--pixel-corner); }
+.whereabouts p { max-width: min(330px, 60vw); padding: 5px 12px; font-size: 14px; color: var(--mist); background: var(--ink-glass); clip-path: var(--pixel-corner); }
 .notice { position: absolute; inset: 0; margin: auto; height: max-content; width: max-content; max-width: 80%; text-align: center; font: 15px/1.6 var(--font-pixel-15); }
 
 @media (max-width: 720px) {
@@ -31,7 +40,7 @@
   .whereabouts p { font-size: 13px; }
   .sign { font-family: var(--font-pixel); font-size: 12px; padding: 6px 9px 6px 7px; gap: 5px; }
   .sign svg { width: 18px; height: 18px; }
-  .sign kbd { display: none; }
+  .sign kbd, .folk kbd { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .canvas, .signs { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .canvas, .signs, .folk { transition: none; } }
 .world[data-backdrop="true"] .canvas { cursor: default; }

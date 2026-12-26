@@ -3,7 +3,7 @@ import { bigint, check, foreignKey, index, integer, pgEnum, pgTable, primaryKey,
 import { AVATAR_SLOTS } from "@/modules/avatar/slots";
 import { at, users } from "./identity";
 
-export const pointReason = pgEnum("point_reason", ["game_reward", "mission_reward", "achievement_reward", "purchase", "refund", "admin_adjust", "box", "attendance", "bet", "payout", "fine"]);
+export const pointReason = pgEnum("point_reason", ["game_reward", "mission_reward", "achievement_reward", "purchase", "refund", "admin_adjust", "box", "attendance", "bet", "payout", "fine", "errand", "gift"]);
 export const avatarSlot = pgEnum("avatar_slot", AVATAR_SLOTS);
 export const itemRarity = pgEnum("item_rarity", ["common", "uncommon", "rare", "epic", "limited"]);
 export const itemSource = pgEnum("item_source", ["starter", "purchase", "achievement", "event", "admin", "box"]);
