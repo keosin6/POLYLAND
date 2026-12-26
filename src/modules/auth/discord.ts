@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const API = "https://discord.com/api/v10";
 const userSchema = z.object({ id: z.string(), username: z.string(), global_name: z.string().nullish() });
-const memberSchema = z.object({ roles: z.array(z.string()), nick: z.string().nullish().catch(null) });
+const memberSchema = z.object({ roles: z.array(z.string()), nick: z.string().nullish().catch(null), user: userSchema.nullish().catch(null) });
 
 export interface DiscordUser { id: string; name: string }
 
@@ -25,8 +25,8 @@ export async function fetchDiscordUser(accessToken: string): Promise<DiscordUser
   return parsed.success ? { id: parsed.data.id, name: parsed.data.global_name || parsed.data.username } : null;
 }
 
-/** 조직 서버에서 확인한 결과. nick은 그 서버에서만 쓰는 별명이고, 정하지 않았으면 null이다. */
-export interface GuildMember { membership: Membership; nick: string | null }
+/** 조직 서버에서 확인한 결과. name은 서버 별명, 표시 이름, 사용자명 순서로 고른 이름이고, 읽지 못했으면 null이다. */
+export interface GuildMember { membership: Membership; name: string | null }
 
 export interface GuildAccess { botToken: string; guildId: string; roleIds: readonly string[] }
 
@@ -48,7 +48,7 @@ function explain(status: number, code: unknown) {
 function undecided(status: number | null, code?: unknown): GuildMember {
   const facts = status === null ? "응답 없음" : `HTTP ${status}, code ${typeof code === "number" ? code : "없음"}`;
   console.error(`디스코드에서 조직원을 확인하지 못했습니다 (${facts}). ${explain(status ?? 0, code)}`);
-  return { membership: "unavailable", nick: null };
+  return { membership: "unavailable", name: null };
 }
 
 /** 봇에게 조직 서버의 회원인지, 지정한 역할이 있는지, 서버 별명이 무엇인지 묻는다. */
@@ -58,11 +58,12 @@ export async function fetchGuildMember(discordId: string, { botToken, guildId, r
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const code = (body as { code?: unknown } | null)?.code;
-    return response.status === 404 && code === UNKNOWN_MEMBER ? { membership: "not_member", nick: null } : undecided(response.status, code);
+    return response.status === 404 && code === UNKNOWN_MEMBER ? { membership: "not_member", name: null } : undecided(response.status, code);
   }
   const parsed = memberSchema.safeParse(body);
   if (!parsed.success) return undecided(response.status);
   // 디스코드에서 @everyone 역할의 ID는 서버 ID와 같고, 회원의 역할 목록에는 나오지 않는다.
   const allowed = roleIds.includes(guildId) || parsed.data.roles.some((r) => roleIds.includes(r));
-  return { membership: allowed ? "member" : "missing_role", nick: parsed.data.nick || null };
+  const { nick, user } = parsed.data;
+  return { membership: allowed ? "member" : "missing_role", name: nick || user?.global_name || user?.username || null };
 }

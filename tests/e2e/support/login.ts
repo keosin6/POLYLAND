@@ -3,8 +3,8 @@ import { randomInt } from "node:crypto";
 
 /** leaver는 두 번째 확인부터 역할이 없고, evicted는 두 번째 확인부터 봇이 서버에 없다. botless는 처음부터 봇이 없다. */
 export type Kind = "member" | "roleless" | "outsider" | "leaver" | "evicted" | "botless";
-/** 디스코드에서 쓰는 이름. nick은 조직 서버의 별명이다. */
-export interface Names { nick?: string; globalName?: string }
+/** 디스코드에서 쓰는 이름. nick은 조직 서버의 별명이고, renamed는 로그인한 뒤에 바꾼 별명이다. */
+export interface Names { nick?: string; globalName?: string; renamed?: string }
 export const newDiscordId = () => `3${randomInt(1e8, 1e9)}${randomInt(1e7, 1e8)}`;
 
 /** 로그인 버튼부터 콜백까지 실제 흐름을 탄다. 디스코드 허용 화면만 대신 눌러 준다. */

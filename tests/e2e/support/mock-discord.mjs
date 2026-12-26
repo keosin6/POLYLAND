@@ -27,8 +27,10 @@ globalThis.fetch = async (input, init) => {
     person.checks += 1;
     // 봇이 조직 서버에서 빠진 상황. evicted는 처음 한 번은 확인이 된다.
     if (person.kind === "botless" || (person.kind === "evicted" && person.checks > 1)) return Response.json({ message: "Unknown Guild", code: 10004 }, { status: 404 });
+    // 로그인한 뒤 서버 별명을 바꾼 상황. 두 번째 확인부터 새 별명이 보인다.
+    if (person.renamed && person.checks > 1) person.nick = person.renamed;
     const hasRole = person.kind === "member" || person.checks === 1 && (person.kind === "leaver" || person.kind === "evicted");
-    return Response.json({ roles: hasRole ? [DISCORD_ROLE_IDS] : [], nick: person.nick ?? null });
+    return Response.json({ roles: hasRole ? [DISCORD_ROLE_IDS] : [], nick: person.nick ?? null, user: { id: id[2], username: `user${id[2]}`, global_name: person.globalName ?? null } });
   }
   return new Response(null, { status: 404 });
 };

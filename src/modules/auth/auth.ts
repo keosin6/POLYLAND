@@ -42,10 +42,10 @@ function create() {
           if (!accessToken) return null;
           const user = await fetchDiscordUser(accessToken);
           if (!user) return null;
-          const { membership, nick } = await fetchGuildMember(user.id, guildAccess());
+          const { membership, name } = await fetchGuildMember(user.id, guildAccess());
           return {
-            // 서버 별명, 표시 이름, 사용자명 순서로 쓴다. 닉네임은 이 이름을 다듬어 만든다.
-            user: { name: nick ?? user.name, email: `${user.id}@discord.invalid`, emailVerified: false },
+            // 조직 서버의 별명을 먼저 쓴다. 닉네임은 이 이름을 다듬어 만든다.
+            user: { name: name ?? user.name, email: `${user.id}@discord.invalid`, emailVerified: false },
             data: { id: user.id, membership } as never,
           };
         },
@@ -60,8 +60,7 @@ function create() {
         if (source.action === "sign-in" && user.id) {
           const [row] = await db.select({ status: users.status }).from(users).where(eq(users.id, user.id));
           if (!row || row.status === "suspended" || row.status === "deleted") return { error: "suspended" };
-          // 이름을 바꾸지 못해도 로그인은 된다. 기존 닉네임이 남고 다음 로그인 때 다시 시도한다.
-          await syncNickname(db, user.id, user.name ?? "").catch((error: Error) => console.error(`닉네임을 갱신하지 못했습니다 (${(error.cause as { code?: string } | undefined)?.code ?? error.name})`));
+          await refreshNickname(user.id, user.name ?? "");
         }
       },
     },
@@ -87,8 +86,16 @@ function create() {
 let instance: ReturnType<typeof create> | undefined;
 export const getAuth = () => (instance ??= create());
 
-/** 이미 가입한 회원이 아직 조직원인지 봇에게 다시 묻는다. */
+/** 이름을 바꾸지 못해도 입장은 된다. 기존 닉네임이 남고 다음에 다시 시도한다. */
+async function refreshNickname(userId: string, name: string) {
+  await syncNickname(getDb(), userId, name).catch((error: Error) => console.error(`닉네임을 갱신하지 못했습니다 (${(error.cause as { code?: string } | undefined)?.code ?? error.name})`));
+}
+
+/** 이미 가입한 회원이 아직 조직원인지 봇에게 다시 묻는다. 그사이 바뀐 서버 별명도 닉네임에 반영한다. */
 export async function checkCurrentMembership(userId: string): Promise<Membership> {
   const [account] = await getDb().select({ discordId: accounts.accountId }).from(accounts).where(and(eq(accounts.userId, userId), eq(accounts.providerId, "discord")));
-  return account ? (await fetchGuildMember(account.discordId, guildAccess())).membership : "not_member";
+  if (!account) return "not_member";
+  const { membership, name } = await fetchGuildMember(account.discordId, guildAccess());
+  if (membership === "member" && name) await refreshNickname(userId, name);
+  return membership;
 }

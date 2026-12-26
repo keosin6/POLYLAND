@@ -28,13 +28,18 @@ describe("디스코드 조직원 확인", () => {
     expect(await check()).toBe("not_member");
   });
 
-  it("서버 별명이 있으면 함께 읽는다", async () => {
-    respond(200, { roles: [ROLE], nick: "순찰왕" });
-    expect(await ask()).toEqual({ membership: "member", nick: "순찰왕" });
+  it("서버 별명, 표시 이름, 사용자명 순서로 이름을 읽는다", async () => {
+    const user = { id: MEMBER, username: "night", global_name: "커신" };
+    respond(200, { roles: [ROLE], nick: "현성", user });
+    expect(await ask()).toEqual({ membership: "member", name: "현성" });
     for (const nick of [null, undefined, "", 7]) {
-      respond(200, { roles: [ROLE], nick });
-      expect(await ask()).toEqual({ membership: "member", nick: null });
+      respond(200, { roles: [ROLE], nick, user });
+      expect(await ask()).toEqual({ membership: "member", name: "커신" });
     }
+    respond(200, { roles: [ROLE], nick: null, user: { ...user, global_name: null } });
+    expect(await ask()).toEqual({ membership: "member", name: "night" });
+    respond(200, { roles: [ROLE] });
+    expect(await ask()).toEqual({ membership: "member", name: null });
   });
 
   it("표시 이름이 없으면 사용자명을 쓴다", async () => {

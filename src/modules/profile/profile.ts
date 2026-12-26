@@ -41,7 +41,7 @@ async function withNickname(db: Db, userId: string, discordName: string, save: (
 }
 
 /**
- * 다시 로그인할 때 디스코드의 새 이름을 닉네임에 반영한다. users.name은 지난번에 읽은 디스코드 이름이다.
+ * 다시 로그인하거나 봇이 조직원인지 다시 확인할 때 디스코드의 새 이름을 닉네임에 반영한다. users.name은 지난번에 읽은 디스코드 이름이다.
  * 다듬은 이름이 그대로면 바꾸지 않는다. 그래서 겹쳐서 붙은 숫자가 로그인할 때마다 달라지지 않는다.
  */
 export async function syncNickname(db: Db, userId: string, discordName: string): Promise<void> {

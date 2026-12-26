@@ -79,6 +79,17 @@ test("다시 로그인하면 같은 계정이고, 디스코드 이름을 바꿨�
   }
 });
 
+test("서버 별명을 바꾸면 다시 로그인하지 않아도 한 시간 안에 반영된다", async ({ page }) => {
+  const tail = newDiscordId().slice(-6);
+  const id = await enterPlaza(page, "member", { nick: `현성${tail}`, globalName: `커신${tail}`, renamed: `새별명${tail}` });
+  await expect(page.getByText(`현성${tail}`)).toBeVisible();
+  const sql = postgres(DATABASE_URL, { max: 1 });
+  await sql`update users set membership_verified_at = now() - interval '2 hours' where id = (select user_id from accounts where account_id = ${id})`;
+  await sql.end();
+  await page.reload();
+  await expect(page.getByText(`새별명${tail}`)).toBeVisible();
+});
+
 test("봇이 서버에 없으면 새 로그인만 막히고, 이미 들어온 회원은 그대로 쓴다", async ({ page }) => {
   const id = await enterPlaza(page, "evicted");
   const sql = postgres(DATABASE_URL, { max: 1 });
