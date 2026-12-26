@@ -27,7 +27,7 @@ const reaper: ThemeSet = { id: "underworld-envoy", name: "저승길 안내인", 
 
 const goblin: ThemeSet = { id: "dokkaebi", name: "장난꾸러기 도깨비", pieces: [
   [outfit("outfit.dokkaebi", {
-    top: "#3f7c74", sleeve: "#e0a87c", pants: "#8c5a34", hem: 34, flare: 0, short: true,
+    top: "#3f7c74", sleeve: "#e0a87c", pants: "#8c5a34", hem: 34, flare: 0, short: true, dye: { main: "#e8a840", sub: "#8c5a34" },
     extra(b) { const s = isSide(b); b.shape("torso", "#e8a840", s ? [[19, 34], [28.4, 34], [30, 46], [17.6, 46]] : [[17.6, 34], [30.4, 34], [33, 45], [29, 48], [24, 45.6], [19, 48], [15, 45]], { z: Z.coat + 1, grain: "hair" }); for (const [x, y] of s ? [[13, 26], [17, 28]] : [[12, 25], [17, 27], [20, 29], [13, 29]]) { b.dot("torso", "#5a3424", x!, y!, 2, 1, Z.coat + 2); b.dot("torso", "#5a3424", x!, y! + 1, 1, 1, Z.coat + 2); } strap(b, "#8c5a34", "#f0e0c0"); cuffs(b, "#e8a840", true); capelet(b, "#e8a840", { to: 33, wide: 1.6, points: 4 }); },
   }), "도깨비 가죽옷", "rare"],
   [hat("hat.goblin-horns", (b) => { for (const x of isSide(b) ? [26] : [17, 31]) { const k = x < 24 ? -1 : 1; b.shape("head", "#f0dcb0", [[x - 3.2, 11], [x - 2 + k, 2], [x + k * 2.4, -8], [x + 2 + k, 2], [x + 3.2, 11]], { z: Z.hat, fade: { to: "#c86048", from: 2, until: 12 } }); for (const y of [2, 6]) b.shape("head", "#a86848", [[x - 2.4, y + 1], [x + 2.8, y - 0.6], [x + 2.8, y + 0.6], [x - 2.4, y + 2.2]], { z: Z.hat + 0.1, cast: false }); } band(b, "#c83c4c", 10.4, 2); }, true), "도깨비 뿔", "rare"],

@@ -5,9 +5,11 @@ import { findGame, GAME_CATALOG } from "@/games/catalog";
 import { getAchievements, type AchievementStatus } from "@/modules/achievements/achievements";
 import { requireUser } from "@/modules/auth/session";
 import { DRAWN_SLOTS, findItem, RARITY_NAMES } from "@/modules/avatar/catalog";
+import { SET_BOXES, setPieces } from "@/modules/avatar/sets";
 import { completion, getDex, type DexEntry } from "@/modules/collection/collection";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { ItemPicture } from "@/ui/AvatarPreview";
+import { SetPicture } from "@/ui/SetPicture";
 import { SectionPage } from "@/ui/SectionPage";
 import styles from "./collection.module.css";
 
@@ -15,11 +17,11 @@ export const metadata: Metadata = { title: "도감 서고" };
 
 const day = (date: Date) => date.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric" });
 
-function Meter({ label, owned, total }: { label: string; owned: number; total: number }) {
+function Meter({ label, owned, total, unit = "개" }: { label: string; owned: number; total: number; unit?: string }) {
   return (
     <div className={styles.meter}>
       <strong>{Math.floor((owned / Math.max(total, 1)) * 100)}%</strong>
-      <span>{total}개 가운데 {owned}개를 {label}</span>
+      <span>{total}{unit} 가운데 {owned}{unit === "벌" ? "벌을" : "개를"} {label}</span>
       <progress value={owned} max={total} aria-label="달성률" />
     </div>
   );
@@ -50,6 +52,35 @@ function ItemDex({ entries, worn }: { entries: readonly DexEntry[]; worn: readon
           </section>
         );
       })}
+    </>
+  );
+}
+
+function SetDex({ owned, worn }: { owned: ReadonlySet<string>; worn: readonly string[] }) {
+  const sets = SET_BOXES.flatMap((b) => b.sets);
+  return (
+    <>
+      <Meter label="다 모았어요" owned={sets.filter((s) => setPieces(s).every((id) => owned.has(id))).length} total={sets.length} unit="벌" />
+      <p className={styles.note}>내 캐릭터가 한 벌을 갖춰 입은 모습이에요. 세트의 아이템은 <Link href="/gacha">뽑기</Link>에서만 나오고, 하나씩 따로 입을 수도 있어요.</p>
+      {SET_BOXES.map((box) => (
+        <section key={box.id} aria-label={box.name}>
+          <h2 className={styles.heading}>{box.name} <Link href={`/gacha#${box.id}`}>뽑으러 가기</Link></h2>
+          <ul className={styles.sets}>
+            {box.sets.map((set) => {
+              const ids = setPieces(set), got = ids.filter((id) => owned.has(id)).length;
+              return (
+                <li key={set.id} data-done={got === ids.length}>
+                  <SetPicture set={set} worn={worn} scale={3} />
+                  <div>
+                    <strong>{set.name}</strong> <b>{got} / {ids.length}</b>
+                    <ul>{set.pieces.map(([part, name]) => <li key={part.id} data-owned={owned.has(part.id)}>{name}{owned.has(part.id) && <span className={styles.hidden}> 보유 중</span>}</li>)}</ul>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }
@@ -97,15 +128,18 @@ function AchievementList({ list }: { list: readonly AchievementStatus[] }) {
 export default async function CollectionPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
   const user = await requireUser();
   const db = getDb();
-  const achievements = (await searchParams).tab === "achievements";
+  const { tab } = await searchParams, achievements = tab === "achievements", sets = tab === "sets";
   return (
     <SectionPage href="/collection">
       <nav className={styles.tabs} aria-label="도감 종류">
-        <Link href="/collection" aria-current={achievements ? undefined : "true"}>아이템</Link>
+        <Link href="/collection" aria-current={achievements || sets ? undefined : "true"}>아이템</Link>
+        <Link href="/collection?tab=sets" aria-current={sets ? "true" : undefined}>세트</Link>
         <Link href="/collection?tab=achievements" aria-current={achievements ? "true" : undefined}>업적</Link>
       </nav>
       {achievements
         ? <AchievementList list={await getAchievements(db, user.id)} />
+        : sets
+        ? <SetDex owned={new Set((await getDex(db, user.id)).filter((e) => e.acquiredAt).map((e) => e.id))} worn={await getEquippedItems(db, user.id)} />
         : <ItemDex entries={(await getDex(db, user.id)).filter((e) => findItem(e.id))} worn={await getEquippedItems(db, user.id)} />}
     </SectionPage>
   );

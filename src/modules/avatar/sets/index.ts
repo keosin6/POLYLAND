@@ -1,0 +1,28 @@
+import { ADVENTURE } from "./adventure";
+import { CRITTER } from "./critter";
+import { FABLE } from "./fable";
+import { FOLKLORE } from "./folklore";
+import type { ThemeSet } from "./kit";
+import { MACHINE } from "./machine";
+import { MYTH } from "./myth";
+import { NATURE } from "./nature";
+import { NIGHT } from "./night";
+import { SEASON } from "./season";
+
+export type { ThemeSet } from "./kit";
+/** 세트 상자. 여기 적힌 세트의 아이템은 그 상자에서만 나온다. */
+export const SET_BOXES: readonly { id: string; name: string; summary: string; sets: readonly ThemeSet[] }[] = [
+  { id: "season", name: "사계절 상자", summary: "벚꽃 나들이부터 여름 바닷가, 성탄과 설날 아침까지 철마다 입는 차림이에요", sets: SEASON },
+  { id: "critter", name: "동물 잠옷 상자", summary: "공룡, 상어, 판다, 유니콘처럼 머리부터 꼬리까지 동물이 되는 잠옷이에요", sets: CRITTER },
+  { id: "myth", name: "신화 상자", summary: "천둥의 신과 바다의 왕, 숲의 수호신처럼 가장 웅장한 차림이에요", sets: MYTH },
+  { id: "folklore", name: "설화 상자", summary: "도깨비와 용궁, 달토끼처럼 옛이야기에서 나온 차림이에요", sets: FOLKLORE },
+  { id: "night", name: "달밤 상자", summary: "백작과 거미 여왕, 호박 유령처럼 밤에 어울리는 차림이에요", sets: NIGHT },
+  { id: "machine", name: "태엽 도시 상자", summary: "증기 기관사와 강화복, 우주 탐사대가 쓰는 장비예요", sets: MACHINE },
+  { id: "fable", name: "동화 상자", summary: "티파티와 태엽 인형, 과자 나라처럼 동화책을 펼친 차림이에요", sets: FABLE },
+  { id: "nature", name: "숲속 상자", summary: "꽃의 정령과 꿀벌, 사막과 눈의 나라에서 온 차림이에요", sets: NATURE },
+  { id: "adventure", name: "모험가 상자", summary: "해적과 마술사, 보안관, 용을 쫓는 기사의 차림이에요", sets: ADVENTURE },
+];
+export const THEME_SETS: readonly ThemeSet[] = SET_BOXES.flatMap((b) => b.sets);
+export const setPieces = (set: ThemeSet) => set.pieces.map(([part]) => part.id);
+/** 한 벌을 다 갖춰 입은 모습. 한 칸에 두 개면 앞의 것을 입는다. */
+export const setLook = (set: ThemeSet) => set.pieces.filter(([part], i) => set.pieces.findIndex(([p]) => p.slot === part.slot) === i).map(([part]) => part.id);

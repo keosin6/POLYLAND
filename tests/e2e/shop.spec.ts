@@ -88,7 +88,7 @@ test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다"
   await page.goto("/");
   await page.getByLabel("주 메뉴").getByRole("link", { name: "뽑기" }).click();
   const box = page.getByRole("region", { name: "머리 상자" });
-  await expect(box.getByText("28개 가운데 0개를 모았어요")).toBeVisible();
+  await expect(box.getByText("42개 가운데 0개를 모았어요")).toBeVisible();
   await box.getByRole("button", { name: "300포인트로 뽑기" }).click();
   const opening = page.getByRole("dialog", { name: "뽑기" });
   await expect(opening.getByText("상자를 여는 중이에요")).toBeVisible();
@@ -100,8 +100,9 @@ test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다"
   await opening.getByRole("button", { name: "닫기" }).click();
   await expect(opening).toHaveCount(0);
   await expect(page.getByTestId("balance")).toHaveText("100포인트");
-  await expect(box.getByText("28개 가운데 1개를 모았어요")).toBeVisible();
+  await expect(box.getByText("42개 가운데 1개를 모았어요")).toBeVisible();
   await expect(box.getByText("200포인트가 더 필요해요")).toBeVisible();
+  await box.getByText("지금 나올 확률").click();
   await expect(box.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) })).toContainText("보유 중");
   await page.goto("/shop/history");
   await expect(page.getByRole("listitem").filter({ hasText: `랜덤 상자: ${name}` })).toContainText("−300");

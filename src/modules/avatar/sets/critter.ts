@@ -1,12 +1,12 @@
 import { hat, shoes } from "../gear";
 import { outfit } from "../outfits";
-import { dressed, each, extra } from "../splendor";
+import { dressed, each } from "../splendor";
 import { bow, bothArms, critterHood, diamond, ellipse, front, heart, heldArt, INK, isBack, isSide, pack, pair, star, strap, tailOf, Z, type Brush, type DrawnPart, type ThemeSet } from "./kit";
 
 // 동물 잠옷 상자: 공룡, 상어, 개구리, 판다, 병아리, 너구리, 유니콘
 /** 배가 밝은 통옷. 소매 끝과 바짓단이 둥근 발 모양이다. */
 const onesie = (id: string, color: string, belly: string, paw: string, more?: (b: Brush) => void): DrawnPart => outfit(id, {
-  top: color, sleeve: color, pants: color, hem: 43, flare: 2, puff: true,
+  top: color, sleeve: color, pants: color, hem: 43, flare: 2, puff: true, dye: { main: color, sub: belly },
   extra(b) {
     const s = isSide(b); b.shape("torso", color, s ? ellipse(23.8, 39, 6, 7.4) : ellipse(24, 39, 8.6, 7.8), { z: Z.coat + 0.2, grain: "cloth" });
     if (front(b)) b.shape("torso", belly, ellipse(24, 38.4, 5.6, 7), { z: Z.coat + 1, grain: "cloth" }); else if (s) b.shape("torso", belly, ellipse(28, 38.6, 2.4, 6), { z: Z.coat + 1 });

@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BACKDROPS } from "./backdrops";
-import { boxOdds, BOXES, pick } from "./boxes";
+import { boxOdds, boxOf, BOXES, pick } from "./boxes";
+import { setLook, setPieces, THEME_SETS } from "./sets";
 import { DEFAULT_COLORS, findItem, hairColorOf, ITEMS, lookFromItems, STARTER_HAIR, withHairColor } from "./catalog";
 import { EFFECTS, ITEM_EFFECTS, playEffects } from "./effects";
 import { GLYPHS } from "./glyphs";
@@ -121,6 +122,18 @@ describe("머리색", () => {
   it("기본 머리는 열두 가지고 모두 원래 색이 있다", () => {
     expect(STARTER_HAIR).toHaveLength(12);
     for (const item of ITEMS) expect(!!item.hairColor).toBe(item.slot === "hair");
+  });
+});
+
+describe("세트", () => {
+  it("한 벌은 여러 칸에 걸치고, 모든 아이템이 한 상자에서만 나온다", () => {
+    expect(new Set(THEME_SETS.map((s) => s.id)).size).toBe(THEME_SETS.length);
+    for (const set of THEME_SETS) {
+      const look = setLook(set);
+      expect(new Set(look.map((id) => findItem(id)!.slot)).size, set.name).toBe(look.length);
+      expect(look.length, set.name).toBeGreaterThanOrEqual(5);
+      expect(new Set(setPieces(set).map((id) => boxOf(id)?.id)).size, set.name).toBe(1);
+    }
   });
 });
 

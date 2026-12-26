@@ -4,7 +4,7 @@ import { held, mirrored } from "../held";
 import { outfit } from "../outfits";
 import { dressed, each, extra, greaves, mask, pauldron, plate } from "../splendor";
 import { arc, wheel, wings } from "../wings";
-import { band, belt, both, cog, cravat, cuffs, dome, ellipse, front, gloves, GOLD, heart, heldArt, INK, isBack, isSide, lapels, pack, puffs, star, strap, stripes, tails, vest, wideHat, Z, type Point, type ThemeSet, tiers } from "./kit";
+import { band, belt, both, cog, cravat, cuffs, dome, ellipse, front, gloves, GOLD, heldArt, INK, isBack, isSide, lapels, pack, puffs, star, strap, stripes, tails, vest, wideHat, Z, type Point, type ThemeSet, tiers } from "./kit";
 
 // 태엽 도시 상자: 증기 기관, 강화복, 홀로그램 무대, 우주 탐사, 폭주 정비공
 const steam: ThemeSet = { id: "steam-engineer", name: "증기 기관사", pieces: [

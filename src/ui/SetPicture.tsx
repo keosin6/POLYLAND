@@ -1,0 +1,8 @@
+import { wearItem } from "@/modules/avatar/catalog";
+import { setLook, type ThemeSet } from "@/modules/avatar/sets";
+import { AvatarPreview } from "./AvatarPreview";
+
+/** 내 캐릭터가 세트 한 벌을 갖춰 입은 모습 */
+export function SetPicture({ set, worn, scale }: { set: ThemeSet; worn: readonly string[]; scale: number }) {
+  return <AvatarPreview items={setLook(set).reduce(wearItem, [...worn])} scale={scale} view="wide" animated />;
+}

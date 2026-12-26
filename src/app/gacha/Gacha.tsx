@@ -4,10 +4,12 @@ import { useRef, useState, useTransition } from "react";
 import { saveMyLook } from "@/app/avatar/actions";
 import { findBox } from "@/modules/avatar/boxes";
 import { findItem, RARITY_NAMES, wearItem } from "@/modules/avatar/catalog";
+import { SET_BOXES, setPieces } from "@/modules/avatar/sets";
 import type { BoxStatus } from "@/modules/shop/box";
 import { ItemPicture } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
 import Link from "@/ui/Link";
+import { SetPicture } from "@/ui/SetPicture";
 import { openMyBox } from "./actions";
 import { ChestScene } from "./ChestScene";
 import styles from "./gacha.module.css";
@@ -62,7 +64,8 @@ export function Gacha({ boxes, equipped, balance }: { boxes: readonly BoxStatus[
       </nav>
       <div className={styles.boxes}>
         {boxes.map((box) => {
-          const { name, summary, items } = findBox(box.id)!, left = box.odds.length, short = box.price - balance;
+          const { name, summary, items } = findBox(box.id)!, left = box.odds.length, short = box.price - balance, sets = SET_BOXES.find((s) => s.id === box.id)?.sets;
+          const missing = new Set(box.odds.map((o) => o.id));
           return (
             <section key={box.id} id={box.id} className={styles.box} aria-label={name}>
               <div className={styles.stage}><ChestScene boxId={box.id} className={styles.backdrop} /></div>
@@ -75,7 +78,13 @@ export function Gacha({ boxes, equipped, balance }: { boxes: readonly BoxStatus[
                   ? <p>한 번 뽑는 데 {points(box.price)}예요. {points(short)}가 더 필요해요.</p>
                   : <button type="button" className={`${ui.primary} ${styles.pull}`} disabled={pending} onClick={() => open(box)}>{points(box.price)}로 뽑기</button>)}
               </div>
-              <h3>지금 나올 확률</h3>
+              {sets && (
+                <ul className={styles.sets} aria-label="세트">
+                  {sets.map((set) => { const ids = setPieces(set); return <li key={set.id}><SetPicture set={set} worn={equipped} scale={2} /><strong>{set.name}</strong><small>{ids.filter((id) => !missing.has(id)).length} / {ids.length}</small></li>; })}
+                </ul>
+              )}
+              <details className={styles.detail}>
+              <summary>아이템 {box.total}개와 지금 나올 확률</summary>
               <ul className={styles.odds}>
                 {items.map((id) => {
                   const item = findItem(id)!, chance = box.odds.find((o) => o.id === id)?.chance;
@@ -89,6 +98,7 @@ export function Gacha({ boxes, equipped, balance }: { boxes: readonly BoxStatus[
                   );
                 })}
               </ul>
+              </details>
             </section>
           );
         })}

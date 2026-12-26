@@ -50,12 +50,25 @@ test("도감은 가진 아이템과 얻는 방법을 구분해 보여 준다", a
   await enterPlaza(page);
   await page.goto("/collection");
   await expect(page.getByText(/^\d+개 가운데 \d+개를 모았어요$/)).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "밀짚모자" })).toContainText("상점에서 280포인트");
+  await expect(page.getByRole("listitem").filter({ has: page.getByText("밀짚모자", { exact: true }) })).toContainText("상점에서 280포인트");
   await expect(page.getByRole("listitem").filter({ hasText: "시계탑 꼭대기" })).toContainText("업적 '시계탑지기' 보상");
   await expect(page.locator('[data-owned="true"]').first()).toContainText("에 얻음");
 });
 
-for (const path of ["/collection?tab=achievements", "/hall?game=achievements"]) {
+test("세트 도감에서 한 벌마다 모은 만큼을 보고 뽑기로 간다", async ({ page }) => {
+  await enterPlaza(page);
+  await page.goto("/collection");
+  await page.getByLabel("도감 종류").getByRole("link", { name: "세트" }).click();
+  await expect(page.getByText(/^\d+벌 가운데 0벌을 다 모았어요$/)).toBeVisible();
+  const box = page.getByRole("region", { name: "동물 잠옷 상자" });
+  await expect(box.getByText("아기 공룡")).toBeVisible();
+  await expect(box.getByText("0 / 5").first()).toBeVisible();
+  await box.getByRole("link", { name: "뽑으러 가기" }).click();
+  await expect(page).toHaveURL(/\/gacha#critter$/);
+  await expect(page.getByRole("region", { name: "동물 잠옷 상자" }).getByRole("list", { name: "세트" }).getByRole("listitem")).toHaveCount(7);
+});
+
+for (const path of ["/collection?tab=achievements", "/collection?tab=sets", "/hall?game=achievements"]) {
   test(`${path} 화면은 가로로 넘치지 않는다`, async ({ page }) => {
     await enterPlaza(page);
     await page.goto(path);

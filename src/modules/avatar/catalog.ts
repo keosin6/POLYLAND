@@ -12,6 +12,8 @@ import * as o from "./outfits";
 import * as p from "./pets";
 import type { AvatarColors, AvatarLook, AvatarPart } from "./sprite";
 import * as s from "./splendor";
+import * as t from "./tresses";
+import { THEME_SETS } from "./sets";
 import * as w from "./wings";
 
 export type Rarity = "common" | "uncommon" | "rare" | "epic" | "limited";
@@ -375,6 +377,22 @@ export const ITEMS: readonly CatalogItem[] = [
   backdrop("background.harbor", "노을 항구", "uncommon", 400),
   backdrop("background.star-hill", "별빛 언덕", "rare", 600),
   backdrop("background.lantern-alley", "등불 골목", "rare", 700),
+  hair(t.mohawk, "벼슬 머리", "#2c7ca8", "epic", null),
+  hair(t.flowerHalo, "꽃을 두른 땋은 머리", "#7b4a34", "rare", null),
+  hair(t.spaceDrops, "고리 두 개 머리", "#6c98d8", "rare", null),
+  hair(t.sideBraid, "옆으로 땋은 머리", "#8a5a3c", "uncommon", null),
+  hair(t.quiff, "한껏 세운 앞머리", "#4c5890", "uncommon", null),
+  hair(t.oceanWaves, "바다로 번지는 머리", "#3c3450", "epic", null),
+  hair(t.ribbonTwins, "큰 리본 양갈래", "#33303f", "epic", null),
+  hair(t.starBob, "별빛 단발", "#c47a80", "rare", null),
+  hair(t.warlordKnot, "비녀 지른 상투", "#b8402c", "rare", null),
+  hair(t.flameHair, "들불 머리", "#8c6cc0", "epic", null),
+  hair(t.afro, "뭉게뭉게 곱슬", "#a84456", "rare", null),
+  hair(t.icicle, "고드름 머리", "#3c4058", "epic", null),
+  hair(t.butterflyClips, "나비 집게 머리", "#e0b060", "uncommon", null),
+  hair(t.twoTone, "반반 머리", "#2c2838", "uncommon", null),
+  // 세트 상자의 아이템. 이름과 등급은 sets 폴더에 그림과 함께 있다.
+  ...THEME_SETS.flatMap((set) => set.pieces.map(([part, name, rarity]) => item(part, name, rarity, null))),
 ];
 
 const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));

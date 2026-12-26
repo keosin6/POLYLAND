@@ -17,7 +17,9 @@ export const toneOf = (rarity: Rarity | null) => (rarity && TONES[rarity]) || PL
 const X = SCENE / 2, CHEST_Y = 128, MOUTH = CHEST_Y + 20;
 type Rect = readonly [color: string, x: number, y: number, w: number, h: number];
 /** 상자마다 나무와 쇠의 색이 다르다. */
-const WOODS = { hair: ["#b0605e", "#d88a7c", "#7c3f4a", "#5a2a38"], outfit: ["#566a9c", "#7f97c8", "#3b4a78", "#2a3458"], gala: ["#8a4470", "#c078a0", "#5f2c54", "#44203e"], treasure: ["#3f7a72", "#6fb0a0", "#2a5656", "#1e4044"], effect: ["#6a4ab0", "#a88af0", "#463080", "#2c2058"], police: ["#34508a", "#6f94d0", "#243868", "#1a2848"], legend: ["#a8702c", "#e8b85c", "#7a4a24", "#54301c"] } as const;
+const WOODS = { hair: ["#b0605e", "#d88a7c", "#7c3f4a", "#5a2a38"], outfit: ["#566a9c", "#7f97c8", "#3b4a78", "#2a3458"], gala: ["#8a4470", "#c078a0", "#5f2c54", "#44203e"], treasure: ["#3f7a72", "#6fb0a0", "#2a5656", "#1e4044"], effect: ["#6a4ab0", "#a88af0", "#463080", "#2c2058"], police: ["#34508a", "#6f94d0", "#243868", "#1a2848"], legend: ["#a8702c", "#e8b85c", "#7a4a24", "#54301c"],
+  season: ["#c8708c", "#f4b8c8", "#8c4864", "#602f48"], critter: ["#5c9c64", "#a0d890", "#3c6c4c", "#284a38"], myth: ["#c89848", "#fff0b8", "#8c6430", "#604020"], folklore: ["#a83c3c", "#e88468", "#702834", "#4c1c28"],
+  night: ["#4a3868", "#8468ac", "#30244c", "#1e1834"], machine: ["#8c6444", "#c89c6c", "#5c4034", "#3c2a26"], fable: ["#c8586c", "#ffb0a8", "#8c3850", "#5c2438"], nature: ["#7c8c3c", "#c0d068", "#546030", "#384024"], adventure: ["#7c5434", "#b88850", "#543828", "#38261e"] } as const;
 
 function chest(ctx: CanvasRenderingContext2D, boxId: string, open: boolean, dx: number, dy: number, squash: number) {
   const [wood, bright, dark, deep] = WOODS[boxId as keyof typeof WOODS] ?? WOODS.hair;

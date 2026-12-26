@@ -1,4 +1,5 @@
 import { findItem, type Rarity } from "./catalog";
+import { SET_BOXES, setPieces } from "./sets";
 
 /**
  * 랜덤 상자. 게임으로 모은 포인트로만 연다.
@@ -14,6 +15,8 @@ export const BOXES: readonly Box[] = [
       "hair.warrior-tail", "hair.pompadour", "hair.top-knot", "hair.binyeo", "hair.drill-tails", "hair.hime", "hair.ember-tips", "hair.mermaid-braid",
       "hair.aurora", "hair.crown-braid",
       "hair.star-buns", "hair.undercut", "hair.twin-braids", "hair.feather-cut", "hair.lion", "hair.comet-tail", "hair.waterfall", "hair.frost-ponytail",
+      "hair.mohawk", "hair.flower-halo", "hair.moon-loops", "hair.fishtail", "hair.quiff", "hair.tidal", "hair.ribbon-twins", "hair.star-bob",
+      "hair.warlord-knot", "hair.wildfire", "hair.big-curls", "hair.icicle", "hair.butterfly-clips", "hair.split-tone",
     ],
   },
   {
@@ -69,6 +72,7 @@ export const BOXES: readonly Box[] = [
       "outfit.phoenix-robe", "hat.flame-crown", "hat.frost-crown", "hat.star-crown", "pet.frost-wolf", "pet.crystal-fox", "pet.moon-jelly", "pet.shoulder-dragon",
     ],
   },
+  ...SET_BOXES.map(({ id, name, summary, sets }) => ({ id, name, summary, price: 300, items: sets.flatMap(setPieces) })),
 ];
 
 export const findBox = (id: string) => BOXES.find((b) => b.id === id);

@@ -20,6 +20,8 @@ interface Garment {
   puff?: boolean;
   /** 치마가 가장 넓은 옷. 물들일 때 치마가 주 색상이 된다. */
   dress?: boolean;
+  /** 물들일 두 색. extra로 덧그린 색이 더 잘 보이는 옷만 적는다. */
+  dye?: { main: string; sub: string };
   /** 반소매 */
   short?: boolean;
   extra?(b: Brush): void;
@@ -37,7 +39,7 @@ export const outfit = (id: string, g: Garment): DrawnPart => ({
   id,
   slot: "outfit",
   // 부 색상은 치마, 소매, 바지 가운데 가장 잘 보이는 곳. 자락이 길어 바지가 가려지면 테두리다.
-  dye: g.dress ? { main: g.skirt!.color, sub: g.top } : { main: g.top, sub: g.skirt?.color ?? (g.sleeve !== g.top ? g.sleeve : undefined) ?? ((g.hem ?? 0) >= 44 ? (g.trim ?? g.inner) : undefined) ?? g.pants },
+  dye: g.dye ?? (g.dress ? { main: g.skirt!.color, sub: g.top === g.skirt!.color ? (g.sleeve ?? g.pants) : g.top } : { main: g.top, sub: g.skirt?.color ?? (g.sleeve !== g.top ? g.sleeve : undefined) ?? ((g.hem ?? 0) >= 44 ? (g.trim ?? g.inner) : undefined) ?? g.pants }),
   draw(b) {
     const { facing, shape, rect } = b, side = facing === "side", { hem = 41, flare = 0.4, trim } = g;
     for (const leg of LEGS) {
