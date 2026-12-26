@@ -25,3 +25,5 @@
 @media (max-width: 820px) { .casino { margin-bottom: 10px; padding: 16px 18px; } }
 .yut { background: #7a4a2f; }
 .yut:hover { background: #8f5a3b; }
+.duel { background: #35557a; }
+.duel:hover { background: #42668f; }

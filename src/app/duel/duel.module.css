@@ -1,0 +1,61 @@
+.note { margin-top: 18px; color: var(--mist); font-size: 15px; }
+.back { display: inline-block; margin-bottom: 18px; color: var(--mist); }
+.mine { margin-bottom: 18px; }
+.mine a { display: inline-block; padding: 14px 18px; color: #2a1b22; background: var(--lamp); clip-path: var(--pixel-corner); font: 15px/1.4 var(--font-pixel-15); text-decoration: none; }
+.rules { margin-top: 30px; color: #d5daec; }
+.rules summary { font: 15px/1.6 var(--font-pixel-15); cursor: pointer; }
+.rules ul { margin-top: 10px; display: grid; gap: 7px; }
+
+.games { display: grid; gap: 12px; }
+.games li { display: grid; grid-template-columns: 72px 1fr auto; align-items: center; gap: 22px; padding: 18px 24px; background: var(--ink-raised); clip-path: var(--pixel-corner); }
+.games li > svg { padding: 6px; background: #c9a268; clip-path: var(--pixel-corner); }
+.games h2 { font: 700 24px/1.3 var(--font-pixel); }
+.tally { color: var(--mist); font-size: 15px; }
+.match { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
+.match a { padding: 16px 18px; font: 15px/1 var(--font-pixel-15); text-decoration: none; background: #39446d; clip-path: var(--pixel-corner); }
+.match a:hover { background: #4a578a; }
+.match a:focus-visible, .mine a:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
+.setup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; color: #d5daec; }
+.setup select { padding: 9px 10px; font: 15px/1.2 var(--font-body); color: var(--parchment); background: #1b2340; border: 2px solid #4a578a; }
+.list { margin-top: 28px; }
+.list h2 { font: 15px/1.6 var(--font-pixel-15); margin-bottom: 8px; }
+.list ul { display: grid; gap: 7px; }
+.list li span { color: var(--mist); font-size: 15px; margin-left: 6px; }
+.list b { display: inline-block; min-width: 38px; }
+.list b[data-outcome="이김"] { color: var(--lamp); }
+
+.options { display: grid; gap: 12px; justify-items: start; }
+.options > div { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.options > div button { appearance: none; border: 0; padding: 14px 20px; font: 15px/1 var(--font-pixel-15); color: var(--parchment); background: #39446d; clip-path: var(--pixel-corner); cursor: pointer; }
+.options > div [aria-pressed="true"] { color: #2a1b22; background: var(--lamp); }
+.options > div button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
+
+.duel { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 26px; align-items: start; }
+.board { min-width: 0; }
+.board[data-idle] { opacity: 0.45; }
+.side { display: grid; gap: 12px; }
+.player { display: flex; align-items: center; gap: 14px; padding: 10px 16px 10px 10px; background: var(--ink-raised); clip-path: var(--pixel-corner); }
+.player[data-active] { background: #3b4470; }
+.player > p { flex: 1; min-width: 0; }
+.player strong { display: block; overflow-wrap: anywhere; }
+.player p span { display: flex; align-items: center; gap: 7px; min-height: 24px; color: #c3c9e0; font-size: 15px; }
+.player i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px #8f96b5; }
+.player b { font: 700 24px/1 var(--font-pixel); color: var(--lamp); }
+.player b[data-hurry] { color: #ff9c86; }
+.face { flex: none; display: grid; place-items: center; width: 60px; height: 60px; overflow: hidden; background: #111628; }
+.face canvas { place-self: start; display: block; margin: -20px 0 0 -18px; }
+.status { padding: 2px 4px; font: 15px/1.5 var(--font-pixel-15); }
+.status[data-mine] { color: var(--lamp); }
+.offer { padding: 12px 16px; background: #5a4a2c; clip-path: var(--pixel-corner); font-size: 15px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+@media (max-width: 820px) {
+  .games li { grid-template-columns: 56px 1fr; gap: 14px; padding: 16px; }
+  .games li > svg { width: 56px; height: auto; }
+  .match { grid-column: 1 / -1; justify-content: flex-start; }
+  .duel { grid-template-columns: 1fr; gap: 14px; }
+  .side { gap: 8px; }
+  .player { padding: 6px 12px 6px 6px; }
+  .face { width: 46px; height: 46px; }
+  .face canvas { margin: -24px 0 0 -25px; }
+}

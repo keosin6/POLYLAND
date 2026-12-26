@@ -137,6 +137,14 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
   for (const dx of [-1.1, 0, 1.1]) { add(new THREE.PlaneGeometry(0.95, 0.95), target, dummies.x + dx, 1.25, dummies.z + 0.06); add(box(0.12, 1.3, 0.1), wood, dummies.x + dx, 0.6, dummies.z); }
 
   // ---- 놀이마당: 여럿이 둘러앉을 정자와 멍석. 함께 하는 놀이가 들어올 자리다. ----
+  // ---- 대결장: 장기판과 오목판이 놓인 긴 탁자, 양쪽의 깃발 ----
+  const { duelTable } = PROPS;
+  for (const s of [-1, 1]) {
+    const x = duelTable.x + s * 1.15;
+    table(x, duelTable.z, 1.9, matte(pixelTexture(s < 0 ? boardFace(48, 9, "#e2b878", "#7a5230", [[4, 1, W], [2, 3, W], [6, 3, W], [4, 7, B], [2, 5, B], [6, 5, B]]) : boardFace(48, 8, "#5d8a50", "#35562f", [[3, 3, W], [4, 4, W], [4, 3, B], [3, 4, B]]))));
+    add(box(0.08, 2.1, 0.08), wood, duelTable.x + s * 2.35, 1.05, duelTable.z - 0.7);
+    block(s < 0 ? "#43639a" : "#c1483c", 0.62, 0.8, 0.05, duelTable.x + s * 2.0, 1.6, duelTable.z - 0.7);
+  }
   const { pavilion, matWest, matEast } = PROPS;
   add(box(pavilion.w, 0.3, pavilion.d), wood, pavilion.x, 0.15, pavilion.z);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(box(0.28, 3, 0.28), paintOf("#a8513a"), pavilion.x + sx * (pavilion.w / 2 - 0.4), 1.7, pavilion.z + sz * (pavilion.d / 2 - 0.4));

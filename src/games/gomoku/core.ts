@@ -11,7 +11,7 @@ export interface GomokuState { level: Level; rng: number; board: string; last: n
 export interface GomokuView { board: string; last: number | null; winner: GomokuState["winner"]; line: number[]; stones: number }
 
 const at = (x: number, y: number) => (x < 0 || y < 0 || x >= SIZE || y >= SIZE ? -1 : y * SIZE + x);
-const place = (board: string, cell: number, stone: string) => board.slice(0, cell) + stone + board.slice(cell + 1);
+export const place = (board: string, cell: number, stone: string) => board.slice(0, cell) + stone + board.slice(cell + 1);
 
 /** 이 칸을 지나 다섯 이상 이어진 돌. 없으면 빈 배열. */
 export function fiveThrough(board: string, cell: number): number[] {
@@ -56,7 +56,7 @@ export function worth(board: string, cell: number, stone: string): number {
 }
 
 /** 돌에서 두 칸 안쪽의 빈칸만 살핀다. */
-function candidates(board: string): number[] {
+export function candidates(board: string): number[] {
   const near = new Set<number>();
   for (let i = 0; i < CELLS; i++) {
     if (board[i] === ".") continue;

@@ -108,6 +108,7 @@ export const PROPS = {
   ticTacToe: { x: 15, z: 23, w: 2.6, d: 0.8 },
   solitaire: { x: 21, z: 25.6, w: 2, d: 1.5 },
   hurdles: { x: 51, z: 25, w: 4, d: 1.4 },
+  duelTable: { x: 15, z: 31.7, w: 4.4, d: 1.8 },
   pavilion: { x: 0, z: 43, w: 6, d: 2.6 }, matWest: { x: -7.6, z: 46.4, w: 3.4, d: 2 }, matEast: { x: 7.6, z: 46.4, w: 3.4, d: 2 },
   lanternStand: { x: 29.4, z: 44, w: 2.6, d: 1.4 }, blackjack: { x: 42.6, z: 44, w: 2.4, d: 1.3 }, seotda: { x: 31.4, z: 50.2, w: 3, d: 1.8 }, poker: { x: 40.6, z: 50.2, w: 2.8, d: 1.8 },
   slots: { x: 36, z: 50.8, w: 2.8, d: 0.9 }, wheel: { x: 26.8, z: 47.2, w: 1.8, d: 0.8 }, track: { x: 45.2, z: 47.6, w: 2.2, d: 0.9 },
@@ -140,6 +141,7 @@ export const gamesIn = (zone: ZoneId) => Object.entries(GAMES).filter(([, at]) =
 export const SPOTS: readonly Spot[] = [
   ...DESTINATIONS.map(({ href, title, icon, door, signY }) => ({ href, title, icon, door, signY })),
   { href: "/gacha", title: "뽑기", icon: "box", door: [14.6, -1.5], signY: 3.4 },
+  { href: "/duel", title: "대결장", icon: "duel", door: [15, 33.4], signY: 2.4 },
   { href: "/yut/big", title: "윷놀이 큰마당", icon: "yut", door: [0, 45.2], signY: 3.6 },
   { href: "/yut/plum", title: "매화마당", icon: "yut", door: [-7.6, 48], signY: 1.6 },
   { href: "/yut/chrysanthemum", title: "국화마당", icon: "yut", door: [7.6, 48], signY: 1.6 },

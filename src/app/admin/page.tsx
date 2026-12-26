@@ -7,6 +7,7 @@ import { canManage, findMembers, getAuditLogs, getMember, getUnusualRuns } from 
 import { hasRole, requireRole } from "@/modules/auth/session";
 import { CASINO_ID } from "@/modules/casino/config";
 import { FLOW_LEAST, getFlows } from "@/modules/casino/tables";
+import { DUEL_ID } from "@/modules/duel/games";
 import { YUT_ID } from "@/modules/yut/config";
 import { getBalance } from "@/modules/points/ledger";
 import { getClosedGames, getRecentRuns } from "@/modules/runs/runs";
@@ -28,6 +29,7 @@ const REVOKE_NOTE = "순위를 다시 계산하고 이 판의 보상을 회수�
 const gameLabel = (gameId: string, mode?: string) => {
   const game = findGame(gameId);
   if (gameId === CASINO_ID) return "도박장";
+  if (gameId === DUEL_ID) return "대결";
   if (gameId === YUT_ID) return "윷놀이";
   if (!game) return gameId;
   return game.modes && mode ? `${game.title} ${modesOf(game).find((m) => m.id === mode)?.title ?? mode}` : game.title;
@@ -141,7 +143,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <>
         <p className={styles.note}>닫으면 새 판을 시작할 수 없어요. 이미 시작한 판과 지난 기록은 그대로 남아요.{!admin && " 열고 닫는 일은 관리자만 할 수 있어요."}</p>
         <ul className={styles.rows}>
-          {[...GAME_CATALOG.filter((g) => g.status === "live"), { id: CASINO_ID, title: "도박장" }, { id: YUT_ID, title: "윷놀이" }].map((g) => (
+          {[...GAME_CATALOG.filter((g) => g.status === "live"), { id: CASINO_ID, title: "도박장" }, { id: YUT_ID, title: "윷놀이" }, { id: DUEL_ID, title: "대결" }].map((g) => (
             <li key={g.id}>
               <div><strong>{g.title}</strong><p>{closed.has(g.id) ? "닫힘" : "열림"}</p></div>
               {admin && <ReasonForm key={String(closed.has(g.id))} action={closed.has(g.id) ? "open" : "close"} target={g.id} name={g.title} label={closed.has(g.id) ? "열기" : "닫기"} />}

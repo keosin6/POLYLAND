@@ -13,6 +13,8 @@ import { completeWelcome, syncNickname } from "@/modules/profile/profile";
 import { checkIn } from "@/modules/attendance/attendance";
 import { startBlackjack, startCrash, takeCrash } from "@/modules/casino/solo";
 import { playTable } from "@/modules/casino/tables";
+import { findMatch, playDuel } from "@/modules/duel/duels";
+import type { DuelState } from "@/modules/duel/room";
 import { playRoom } from "@/modules/yut/rooms";
 import { applyPoints, getBalance } from "@/modules/points/ledger";
 import { finishRun, startRun } from "@/modules/runs/runs";
@@ -68,6 +70,9 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
   });
 
   it("윷놀이: 50명이 한꺼번에 들어와도 편이 고르고, 한꺼번에 던져도 한 번만 던져진다", async () => {
+    // 앞서 돌린 시험이 남긴 사람을 치운다.
+    await db.delete(schema.yutMembers);
+    await db.delete(schema.yutRooms);
     const people = await Promise.all(Array.from({ length: 50 }, async (_, i) => ({ id: (await createUser(db)).id, nickname: `윷${i}`, role: "member" as const })));
     const known = { step: -1, roster: -1 }, now = Date.now();
     await Promise.all(people.map((p) => playRoom(db, p, "big", { kind: "join", team: null, ...known }, now)));
@@ -82,6 +87,23 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     const late = now + after.left + 10;
     await Promise.all(people.map((p) => playRoom(db, p, "big", { kind: "look", ...known }, late)));
     expect((await playRoom(db, host, "big", { kind: "look", ...known }, late)).step).toBe(after.step + 1);
+  }, 30_000);
+
+  it("대결: 스무 명이 한꺼번에 상대를 찾고 여러 번 눌러도 한 사람은 한 방에만 앉고, 한 수는 한 번만 둬진다", async () => {
+    // 앞서 돌린 시험이 남긴 방을 치운다.
+    await db.delete(schema.duelSeats);
+    await db.delete(schema.duels);
+    const ids = await Promise.all(Array.from({ length: 20 }, async () => (await createUser(db)).id));
+    await Promise.allSettled(ids.flatMap((id) => [findMatch(db, id, "othello", ""), findMatch(db, id, "othello", "")]));
+    const seats = await db.select().from(schema.duelSeats);
+    expect(new Set(seats.map((s) => `${s.duelId}${s.seat}`)).size).toBe(seats.length);
+    for (const row of await db.select().from(schema.duels)) {
+      const state = row.state as DuelState;
+      expect(state.seats.flatMap((s, n) => (s ? [`${s.id}${n}`] : [])).sort()).toEqual(seats.filter((s) => s.duelId === row.id).map((s) => `${s.userId}${s.seat}`).sort());
+    }
+    const playing = (await db.select().from(schema.duels)).find((d) => d.phase === "play")!, state = playing.state as DuelState, first = state.seats[state.first]!.id;
+    const moves = await Promise.allSettled(Array.from({ length: 10 }, () => playDuel(db, first, playing.id, { kind: "move", moves: 0, move: { cell: 19 }, step: 0 })));
+    expect(moves.flatMap((m) => (m.status === "rejected" ? [String(m.reason)] : []))).toHaveLength(9);
   }, 30_000);
 
   it("탁자: 자리보다 많은 사람이 동시에 앉아도 여섯 명만 앉고, 못 앉은 사람은 차감되지 않는다", async () => {

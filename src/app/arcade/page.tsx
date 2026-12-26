@@ -17,6 +17,10 @@ export default async function ArcadePage() {
   const planned = GAME_CATALOG.filter((g) => g.status === "planned");
   return (
     <SectionPage href="/arcade">
+      <Link href="/duel" className={`${styles.casino} ${styles.duel}`}>
+        <PixelIcon name="duel" size={48} />
+        <span><strong>대결장</strong>체스, 장기, 오목, 오델로, 알까기. 조직원이나 AI와 1대1로 겨뤄요.</span>
+      </Link>
       <Link href="/yut" className={`${styles.casino} ${styles.yut}`}>
         <PixelIcon name="yut" size={48} />
         <span><strong>윷놀이</strong>편을 갈라 다 함께 던져요. 혼자 와도 컴퓨터와 할 수 있어요.</span>

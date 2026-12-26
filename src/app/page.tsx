@@ -7,6 +7,7 @@ import { getRecentRuns, getSuggestedGame } from "@/modules/runs/runs";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { getAttendance } from "@/modules/attendance/attendance";
 import { getMissions } from "@/modules/missions/missions";
+import { getDuels } from "@/modules/duel/duels";
 import { getGathering } from "@/modules/yut/rooms";
 import { profileHref } from "@/ui/navigation";
 import { Dock } from "@/ui/Dock";
@@ -17,7 +18,7 @@ import styles from "./page.module.css";
 export default async function PlazaPage() {
   const user = await requireUser();
   const db = getDb();
-  const [items, balance, suggested, [recent], missions, attendance, gathering] = await Promise.all([
+  const [items, balance, suggested, [recent], missions, attendance, gathering, duels] = await Promise.all([
     getEquippedItems(db, user.id),
     getBalance(db, user.id),
     getSuggestedGame(db, user.id),
@@ -25,7 +26,9 @@ export default async function PlazaPage() {
     getMissions(db, user.id),
     getAttendance(db, user.id),
     getGathering(db, user.id),
+    getDuels(db, user.id),
   ]);
+  const challenge = duels.find((d) => !d.playing && !d.mine);
   const daily = missions.filter((m) => m.period === "daily");
   const recentGame = recent && findGame(recent.gameId);
   return (
@@ -36,6 +39,7 @@ export default async function PlazaPage() {
           <h1 className={styles.wordmark}>폴리랜드</h1>
           <ul className={styles.today}>
             <li data-call={!attendance.done || undefined}>출석 <Link href="/attendance">{attendance.done ? `${attendance.streak}일째 완료` : `오늘 ${attendance.reward}포인트 받기`}</Link></li>
+            {challenge && <li data-call>대결 <Link href={`/duel/${challenge.id}`}>{challenge.names[0]}님이 {challenge.title} 상대를 기다려요</Link></li>}
             {gathering && <li data-call>윷놀이 <Link href={`/yut/${gathering.id}`}>{gathering.people}명이 모였어요</Link></li>}
             {suggested && <li>추천 게임 <Link href={`/arcade/${suggested.id}`}>{suggested.title}</Link></li>}
             {recentGame && <li>최근 기록 <Link href={`/arcade/${recentGame.id}`}>{recentGame.title} {formatScore(recentGame, recent.score)}</Link></li>}
