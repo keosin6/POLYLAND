@@ -24,6 +24,11 @@ export function readHand(cards: readonly number[]): SeotdaHand {
   return { name: points === 9 ? "갑오" : points ? `${points}끗` : "망통", rank: points };
 }
 
+export type Pair = [number, number];
+/** 세 장에서 고를 수 있는 두 장. 혼자 놓고 봐서 센 것부터 */
+export const pairsOf = (cards: readonly number[]): Pair[] =>
+  cards.flatMap((a, i) => cards.slice(i + 1).map((b): Pair => [a, b])).sort((x, y) => readHand(y).rank - readHand(x).rank);
+
 /** 함께 겨룬 패를 보고 정한 세기. replay면 이 사람들끼리 패를 새로 받는다. */
 export function compareSeotda(hands: readonly (readonly number[])[]): { scores: number[]; replay: boolean } {
   const read = hands.map(readHand);

@@ -67,7 +67,8 @@ class Player {
 
   /** 도박장에서 화면과 같은 간격으로 소식을 묻고, 차례가 오면 고른다. */
   async gamble(until: number) {
-    const table = TABLES[Math.floor(this.index / 6)];
+    // 넷 중 셋은 탁자에 여섯씩 앉고, 하나는 혼자 하는 놀이를 돈다.
+    const table = this.index % 4 === 3 ? undefined : TABLES[Math.floor((this.index - Math.floor(this.index / 4)) / 6)];
     await this.call("화면", table ? `/casino/table/${table.id}` : "/casino/crash");
     if (table) {
       const path = `/api/casino/table/${table.id}`;
@@ -75,6 +76,7 @@ class Player {
       while (Date.now() < until) {
         const { data } = await this.call("소식", path, { kind: "look" }), view = (data as { view?: TableView } | null)?.view;
         if (!view?.me) await this.call("앉기", path, { kind: "sit" });
+        if (view?.picks) { await sleep(500 + Math.random() * 1500); await this.call("패 고르기", path, { kind: "pick", cards: view.picks[0]!.cards }); }
         const o = view?.options;
         if (o) { await sleep(600 + Math.random() * 900); await this.call("걸기", path, { kind: "act", step: view.step, action: Math.random() < 0.2 ? { kind: "fold" } : Math.random() < 0.15 && o.minTo <= o.maxTo ? { kind: "raise", to: o.minTo } : { kind: "call" } }); }
         await sleep(2500);
@@ -87,6 +89,12 @@ class Player {
       const dealt = await this.call("블랙잭", "/api/casino/blackjack", { do: "start", bet: 10 }), hand = (dealt.data as { view?: { id: string; outcome: string | null } } | null)?.view;
       await sleep(1000);
       if (hand && !hand.outcome) await this.call("블랙잭", "/api/casino/blackjack", { do: "move", id: hand.id, move: "stand", count: 2 });
+      await sleep(1000);
+      const quick = await this.call("슬롯머신", "/api/casino/slots", { bet: 10, pick: "go" });
+      for (const { data: reply } of [data, dealt.data, quick.data].map((x) => ({ data: x as { raid?: { id: string } | null } | null }))) if (reply?.raid) {
+        const run = await this.call("도망치기", "/api/casino/raid", { do: "start", id: reply.raid.id }), keys = (run.data as { view: { keys: string[] } }).view.keys;
+        await this.call("도망치기", "/api/casino/raid", { do: "finish", id: reply.raid.id, pressed: keys });
+      }
       await sleep(1000);
     }
   }

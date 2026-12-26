@@ -1,13 +1,15 @@
 import { shuffled, type Roll } from "./cards";
 import { BUY_IN, SEATS, STAKE, type TableConfig, type TableGameId } from "./config";
 import { readPoker } from "./poker";
-import { compareSeotda, readHand, SEOTDA_DECK } from "./seotda";
+import { compareSeotda, pairsOf, readHand, SEOTDA_DECK, type Pair } from "./seotda";
 
 /**
  * 섯다와 포커가 함께 쓰는 탁자의 규칙. 화면, 네트워크, DB를 모르고, 시각과 난수를 밖에서 받는다.
  * 칩은 자리(stack)와 판(hand.players의 total)에만 있다. 새로 앉거나 일어날 때만 총합이 바뀐다.
  */
 export const TURN_MS = 25_000;
+/** 3장 섯다에서 겨룰 두 장을 고르는 시간 */
+export const PICK_MS = 12_000;
 const RESULT_MS = 7_000;
 const BOT_MS = 1_600;
 /** 이만큼 소식이 없으면 일어난 것으로 본다. */
@@ -16,8 +18,8 @@ export const ABSENT_MS = 60_000;
 const MISSED_TURNS = 3;
 
 export interface Seat { id: string; name: string; look: string[]; stack: number; bot: boolean; seen: number; missed: number; /** 앉을 때 만든 casino_rounds의 id */ round: string | null }
-export interface Player { id: string; seat: number; name: string; cards: number[]; /** 이번 바퀴에 낸 칩 */ bet: number; /** 이 판에 낸 칩 모두 */ total: number; folded: boolean; acted: boolean }
-export interface Hand { deck: number[]; board: number[]; players: Player[]; /** 이번 바퀴에 맞춰야 하는 칩 */ current: number; raise: number; turn: number; first: number; replays: number }
+export interface Player { id: string; seat: number; name: string; cards: number[]; /** 이번 바퀴에 낸 칩 */ bet: number; /** 이 판에 낸 칩 모두 */ total: number; folded: boolean; acted: boolean; /** 3장 섯다에서 고른 두 장 */ keep?: Pair }
+export interface Hand { deck: number[]; board: number[]; players: Player[]; /** 이번 바퀴에 맞춰야 하는 칩 */ current: number; raise: number; turn: number; first: number; replays: number; /** 3장 섯다에서 걸기가 끝나고 두 장을 고르는 중. 이때 turn은 -1이다. */ picking?: boolean }
 export interface ResultRow { id: string; name: string; seat: number; cards: number[] | null; label: string; won: number; net: number }
 export interface TableResult { rows: ResultRow[]; board: number[]; pot: number }
 export interface TableState { seats: (Seat | null)[]; button: number; hand: Hand | null; /** 차례나 결과 화면이 끝나는 때 */ until: number; last: TableResult | null; /** 바뀔 때마다 커진다. 늦게 도착한 선택을 거른다. */ step: number }
@@ -36,6 +38,8 @@ const seatOf = (s: TableState, id: string) => s.seats.find((x) => x?.id === id) 
 export const potOf = (hand: Hand) => hand.players.reduce((n, p) => n + p.total, 0);
 /** 탁자 위의 모든 칩. */
 export const chipsOn = (s: TableState) => s.seats.reduce((n, x) => n + (x?.stack ?? 0), 0) + (s.hand ? potOf(s.hand) : 0);
+/** 겨룰 두 장. 고르지 않았으면 가장 센 두 장이다. */
+const pairOf = (p: Player): Pair => p.keep ?? pairsOf(p.cards)[0]!;
 const live = (hand: Hand) => hand.players.filter((p) => !p.folded);
 
 function pay(s: TableState, p: Player, amount: number) {
@@ -124,19 +128,47 @@ function finish(s: TableState, c: Context, scores: Map<string, number>, shown: b
 /** 이번 바퀴의 걸기가 끝났다. 다음 카드를 펴거나 패를 겨룬다. */
 function endStreet(s: TableState, c: Context) {
   const hand = s.hand!;
-  if (c.config.game === "seotda") {
-    const alive = live(hand), { scores, replay } = compareSeotda(alive.map((p) => p.cards));
-    if (replay && hand.replays < 5) {
-      const deck = shuffled(SEOTDA_DECK, c.roll);
-      for (const p of alive) p.cards = [deck.pop()!, deck.pop()!];
-      hand.replays++;
+  if (c.config.group === "seotda3") {
+    if (hand.players.some((p) => !p.folded && p.cards.length < 3)) {
+      for (const p of live(hand)) p.cards.push(hand.deck.pop()!);
       return openStreet(s, c, hand.players.length - 1);
     }
-    return finish(s, c, new Map(alive.map((p, i) => [p.id, scores[i]!])), true);
+    hand.picking = true;
+    hand.turn = -1;
+    s.until = c.now + PICK_MS;
+    return endPicking(s, c);
   }
+  if (c.config.game === "seotda") return showSeotda(s, c);
   if (hand.board.length === 5) return finish(s, c, new Map(live(hand).map((p) => [p.id, readPoker([...p.cards, ...hand.board]).score])), true);
   for (let n = hand.board.length ? 1 : 3; n > 0; n--) hand.board.push(hand.deck.pop()!);
   openStreet(s, c, 0);
+}
+
+/** 살아 있는 사람이 모두 골랐으면 겨룬다. 컴퓨터는 가장 센 두 장을 쓰므로 기다리지 않는다. */
+function endPicking(s: TableState, c: Context) {
+  if (live(s.hand!).every((p) => p.keep || seatOf(s, p.id)!.bot)) showSeotda(s, c);
+}
+
+/** 3장 섯다에서 겨룰 두 장을 고른다. 한 번 고르면 바꾸지 못한다. */
+export function pick(s: TableState, c: Context, id: string, cards: Pair) {
+  const p = s.hand?.picking ? s.hand.players.find((o) => o.id === id && !o.folded && !o.keep) : undefined, chosen = p && pairsOf(p.cards).find((pair) => pair.every((x) => cards.includes(x)));
+  if (!chosen) throw new Error("고를 수 없는 패");
+  p.keep = chosen;
+  s.step++;
+  endPicking(s, c);
+}
+
+/** 패를 펴서 겨룬다. 구사가 나오면 살아 있는 사람끼리 패를 새로 받는다. */
+function showSeotda(s: TableState, c: Context) {
+  const hand = s.hand!, alive = live(hand);
+  for (const p of alive) p.cards = pairOf(p);
+  const { scores, replay } = compareSeotda(alive.map((p) => p.cards));
+  if (!replay || hand.replays >= 5) return finish(s, c, new Map(alive.map((p, i) => [p.id, scores[i]!])), true);
+  hand.deck = shuffled(SEOTDA_DECK, c.roll);
+  for (const p of alive) { p.cards = [hand.deck.pop()!, hand.deck.pop()!]; delete p.keep; }
+  delete hand.picking;
+  hand.replays++;
+  openStreet(s, c, hand.players.length - 1);
 }
 
 function openStreet(s: TableState, c: Context, after: number) {
@@ -193,6 +225,7 @@ export function leave(s: TableState, c: Context, id: string) {
   if (hand && index >= 0) {
     hand.players[index]!.folded = true;
     if (live(hand).length === 1 || hand.turn === index) proceed(s, c, index);
+    else if (hand.picking) endPicking(s, c);
   }
   if (!seat.bot) c.effects.out.push({ id, round: seat.round, stack: seat.stack });
   s.seats[at] = null;
@@ -221,7 +254,12 @@ function arrangeBots(s: TableState, c: Context) {
 function botAction(s: TableState, c: Context): Action {
   const hand = s.hand!, p = hand.players[hand.turn]!, o = optionsFor(s)!;
   let strength: number;
-  if (c.config.game === "seotda") { const { rank } = readHand(p.cards); strength = rank >= 71 ? 0.95 : rank >= 55 ? 0.75 : rank / 14; }
+  if (c.config.game === "seotda") {
+    const { rank } = readHand(pairOf(p));
+    strength = rank >= 71 ? 0.95 : rank >= 55 ? 0.75 : rank / 14;
+    // 한 장을 더 받을 수 있으면 약한 패도 조금 더 버틴다. 셋이 되면 모두가 세지므로 그만큼 낮춰 본다.
+    if (c.config.group === "seotda3" && rank < 71) strength = p.cards.length === 2 ? Math.max(0.4, strength) : strength * 0.85;
+  }
   else if (hand.board.length) strength = [0.18, 0.5, 0.72, 0.84, 0.92, 0.94, 0.97, 0.99, 1][readPoker([...p.cards, ...hand.board]).kind]!;
   else { const [a, b] = p.cards.map((x) => x % 13) as [number, number]; strength = a === b ? 0.6 + a / 30 : (a + b) / 34 + (Math.floor(p.cards[0]! / 13) === Math.floor(p.cards[1]! / 13) ? 0.06 : 0); }
   const mood = c.roll(100) / 100, felt = strength + (mood - 0.5) * 0.3, price = o.call / (o.pot + o.call || 1);
@@ -241,6 +279,7 @@ export function needsWork(s: TableState, config: TableConfig, now: number): bool
 export function advance(s: TableState, c: Context) {
   for (const seat of [...s.seats]) if (seat && !seat.bot && c.now - seat.seen > ABSENT_MS) leave(s, c, seat.id);
   for (let i = 0; i < 60 && c.now >= s.until; i++) {
+    if (s.hand?.picking) { showSeotda(s, c); s.step++; continue; }
     if (s.hand) {
       const { id } = s.hand.players[s.hand.turn]!, seat = seatOf(s, id)!;
       if (seat.bot) { act(s, c, id, botAction(s, c)); continue; }
@@ -259,20 +298,20 @@ export function advance(s: TableState, c: Context) {
 }
 
 // ---- 보여 주기 ----
-export interface SeatView { seat: number; id: string; name: string; look: string[]; stack: number; bot: boolean; bet: number; playing: boolean; folded: boolean; turn: boolean; /** 보이지 않는 패는 null */ cards: (number | null)[]; label: string | null }
-export interface TableView { step: number; game: TableGameId; seats: (SeatView | null)[]; me: string | null; board: number[]; pot: number; /** 차례나 결과 화면이 끝날 때까지 남은 ms */ left: number; options: Options | null; last: TableResult | null; button: number }
+export interface SeatView { seat: number; id: string; name: string; look: string[]; stack: number; bot: boolean; bet: number; playing: boolean; folded: boolean; turn: boolean; /** 겨룰 두 장으로 고른 것. 내 자리에만 있다. */ keep: Pair | null; /** 보이지 않는 패는 null */ cards: (number | null)[]; label: string | null }
+export interface TableView { step: number; game: TableGameId; seats: (SeatView | null)[]; me: string | null; board: number[]; pot: number; /** 차례나 결과 화면이 끝날 때까지 남은 ms */ left: number; options: Options | null; /** 3장 섯다에서 두 장을 고르는 중인지 */ picking: boolean; /** 내가 고를 수 있는 두 장과 족보 */ picks: { cards: Pair; name: string }[] | null; last: TableResult | null; button: number }
 
 /** 이 사람이 봐도 되는 것만 남긴다. 다른 사람의 패와 더미는 보내지 않는다. */
 export function viewTable(s: TableState, config: TableConfig, userId: string, now: number): TableView {
-  const { hand } = s, turn = hand?.players[hand.turn];
+  const { hand } = s, turn = hand?.players[hand.turn], picker = hand?.picking ? hand.players.find((p) => p.id === userId && !p.folded && !p.keep) : undefined;
   return {
     step: s.step, game: config.game, me: seatOf(s, userId) ? userId : null, board: hand?.board ?? s.last?.board ?? [], pot: hand ? potOf(hand) : (s.last?.pot ?? 0),
-    left: Math.max(0, s.until - now), options: turn?.id === userId ? optionsFor(s) : null, last: s.last, button: s.button,
+    left: Math.max(0, s.until - now), options: turn?.id === userId ? optionsFor(s) : null, last: s.last, picking: !!hand?.picking, picks: picker ? pairsOf(picker.cards).map((cards) => ({ cards, name: readHand(cards).name })) : null, button: s.button,
     seats: s.seats.map((x, i) => {
       if (!x) return null;
       const p = hand?.players.find((o) => o.id === x.id), mine = !!p && x.id === userId;
-      const label = mine ? (config.game === "seotda" ? readHand(p.cards).name : hand!.board.length ? readPoker([...p.cards, ...hand!.board]).name : null) : null;
-      return { seat: i, id: x.id, name: x.name, look: x.look, stack: x.stack, bot: x.bot, bet: p?.bet ?? 0, playing: !!p, folded: p?.folded ?? false, turn: !!turn && turn.id === x.id, cards: p ? (mine ? p.cards : p.cards.map(() => null)) : [], label };
+      const label = mine ? (config.game === "seotda" ? readHand(pairOf(p)).name : hand!.board.length ? readPoker([...p.cards, ...hand!.board]).name : null) : null;
+      return { seat: i, id: x.id, name: x.name, look: x.look, stack: x.stack, bot: x.bot, bet: p?.bet ?? 0, playing: !!p, folded: p?.folded ?? false, turn: !!turn && turn.id === x.id, keep: (mine && p.keep) || null, cards: p ? (mine ? p.cards : p.cards.map(() => null)) : [], label };
     }),
   };
 }

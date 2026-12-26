@@ -84,11 +84,41 @@ test("두 사람이 같은 탁자에 앉아 포커를 치고, 일어나면 칩�
 });
 
 test("혼자서도 섯다 연습 탁자에서 컴퓨터와 한 판을 한다", async ({ page }) => {
+  test.setTimeout(100_000);
   await enterPlaza(page);
   await page.goto("/casino/table/seotda-free");
   await page.getByRole("button", { name: "연습으로 앉기" }).click();
   await expect(page.getByText("컴퓨터", { exact: true }).first()).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("button", { name: /^(콜|체크)/ })).toBeVisible({ timeout: 25_000 });
-  await page.getByRole("button", { name: /^(콜|체크)/ }).click();
-  await expect(page.getByRole("status")).toContainText(/획득|비겼어요/, { timeout: 25_000 });
+  const bet = page.getByRole("button", { name: /^(콜|체크)/ });
+  await expect(bet).toBeVisible({ timeout: 40_000 });
+  // 누가 더 걸면 차례가 다시 온다.
+  await expect(async () => {
+    if (await bet.isVisible()) await bet.click({ timeout: 1000 });
+    await expect(page.getByRole("status")).toContainText(/획득|비겼어요/, { timeout: 500 });
+  }).toPass({ timeout: 40_000 });
+  // 자리를 비워 주지 않으면 다음 테스트가 이 사람의 차례를 25초씩 기다린다.
+  await page.getByRole("button", { name: /일어나기$/ }).click();
+  await expect(page.getByRole("button", { name: "연습으로 앉기" })).toBeVisible();
+});
+
+test("3장 섯다 연습 탁자에서 두 번 걸고 두 장을 골라 겨룬다", async ({ page }, info) => {
+  test.setTimeout(100_000);
+  await enterPlaza(page);
+  await page.goto("/casino");
+  await page.getByRole("link", { name: /^3장 섯다 연습 탁자/ }).click();
+  await page.getByRole("button", { name: "연습으로 앉기" }).click();
+  const bet = page.getByRole("button", { name: /^(콜|체크)/ }), choose = page.getByRole("button", { name: /월.*월/ }), status = page.getByRole("status");
+  // 컴퓨터가 모두 물러나면 고르기 전에 끝나므로, 고르게 될 때까지 판을 이어 간다.
+  await expect(async () => {
+    if (await bet.isVisible()) await bet.click({ timeout: 1000 });
+    await expect(choose).toHaveCount(3, { timeout: 500 });
+  }).toPass({ timeout: 80_000 });
+  await expect(status).toContainText("겨룰 두 장을 골라 주세요");
+  await page.screenshot({ path: info.outputPath("seotda3.png"), fullPage: true });
+  await choose.first().click();
+  await expect(choose).toHaveCount(0);
+  await expect(status).not.toContainText("골라 주세요");
+  // 자리를 비워 주지 않으면 다음 테스트가 이 사람의 차례를 25초씩 기다린다.
+  await page.getByRole("button", { name: /일어나기$/ }).click();
+  await expect(page.getByRole("button", { name: "연습으로 앉기" })).toBeVisible();
 });

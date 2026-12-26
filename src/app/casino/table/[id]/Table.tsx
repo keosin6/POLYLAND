@@ -70,7 +70,8 @@ export function Table({ id, real, start }: { id: string; real: boolean; start: T
   const inHand = !!me?.playing && !me.folded, turn = view.seats.find((s) => s?.turn), showing = view.seats.some((s) => s?.playing) ? null : view.last;
   const Piece = view.game === "seotda" ? Hwatu : Card;
   const winners = showing?.rows.filter((r) => r.net > 0) ?? [];
-  const status = turn ? (turn.id === view.me ? `내 차례예요. ${left}초` : `${turn.name}의 차례예요. ${left}초`)
+  const status = view.picking ? (view.picks ? `겨룰 두 장을 골라 주세요. ${left}초` : `다른 사람이 패를 고르고 있어요. ${left}초`)
+    : turn ? (turn.id === view.me ? `내 차례예요. ${left}초` : `${turn.name}의 차례예요. ${left}초`)
     : showing ? (winners.length ? `${winners.map((r) => `${r.name} ${r.net}개`).join(", ")} 획득` : "모두 비겼어요")
     : seated ? "다른 사람이 앉으면 시작해요" : "자리에 앉으면 함께할 수 있어요";
 
@@ -84,11 +85,13 @@ export function Table({ id, real, start }: { id: string; real: boolean; start: T
         <div className={styles.center}>
           {view.game === "poker" && <div className={styles.board} role="group" aria-label="가운데 카드">{view.board.length ? view.board.map((c) => <Card key={c} card={c} />) : <span className={styles.wait}>카드가 여기에 펼쳐져요</span>}</div>}
           {view.pot > 0 && <p>모인 칩 <b data-testid="pot">{view.pot}</b></p>}
-          <p role="status" className={styles.status} data-mine={turn?.id === view.me || undefined}>{status}</p>
+          <p role="status" className={styles.status} data-mine={(!!view.me && turn?.id === view.me) || !!view.picks || undefined}>{status}</p>
         </div>
       </div>
       <div className={styles.controls}>
-        {view.options && me ? (
+        {view.picks ? view.picks.map(({ cards, name }) => (
+          <button key={cards.join()} type="button" className={styles.pick} disabled={busy} onClick={() => run({ kind: "pick", cards })}>{cards.map((c) => <Hwatu key={c} card={c} />)}<b>{name}</b></button>
+        )) : view.options && me ? (
           <>
             <button type="button" className={ui.secondary} disabled={busy} onClick={() => act({ kind: "fold" })}>다이</button>
             <button type="button" className={ui.primary} disabled={busy} onClick={() => act({ kind: "call" })}>{view.options.call ? `콜 ${view.options.call}` : "체크"}</button>
@@ -107,7 +110,7 @@ function Seat({ place, seat, cards, label, gain, mine, Piece, button }: { place:
   if (!seat) return <div className={styles.seat} data-place={place} data-empty><span>빈자리</span></div>;
   return (
     <div className={styles.seat} data-place={place} data-turn={seat.turn || undefined} data-folded={seat.folded || undefined} data-mine={mine || undefined} data-gain={gain || undefined} role="group" aria-label={seat.name}>
-      <div className={styles.cards}>{cards.map((c, i) => <Piece key={i} card={c} />)}</div>
+      <div className={styles.cards} data-count={cards.length}>{cards.map((c, i) => <span key={i} data-off={(seat.keep && c !== null && !seat.keep.includes(c)) || undefined}><Piece card={c} /></span>)}</div>
       <div className={styles.who}>
         <span className={styles.face}><AvatarPreview items={seat.look} scale={2} /></span>
         <div>

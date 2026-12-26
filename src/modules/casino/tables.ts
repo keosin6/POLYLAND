@@ -6,11 +6,11 @@ import { queryRows } from "@/db/rows";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { CasinoError, closeRound, getRounds, openRound } from "./bank";
 import { BUY_IN, findTable, TABLES, type TableConfig } from "./config";
-import { act, advance, chipsOn, emptyTable, leave, needsWork, noEffects, sit, viewTable, type Action, type TableState, type TableView } from "./table";
+import { act, advance, chipsOn, emptyTable, leave, needsWork, noEffects, pick, sit, viewTable, type Action, type TableState, type TableView } from "./table";
 
 const roll = (max: number) => randomInt(max);
 const SEEN_EVERY = 15_000;
-export type TableRequest = { kind: "look" } | { kind: "sit" } | { kind: "leave" } | { kind: "act"; step: number; action: Action };
+export type TableRequest = { kind: "look" } | { kind: "sit" } | { kind: "leave" } | { kind: "act"; step: number; action: Action } | { kind: "pick"; cards: [number, number] };
 
 const configOf = (id: string): TableConfig => { const config = findTable(id); if (!config) throw new CasinoError("없는 탁자예요."); return config; };
 
@@ -56,6 +56,11 @@ export async function playTable(db: Db, user: { id: string; nickname: string }, 
       if (!s.seats.some((x) => !x || x.bot)) throw full();
       const round = await openRound(tx, user.id, config.game, config.real ? BUY_IN : 0, { table: config.id }, new Date(now));
       if (!sit(s, { id: user.id, name: user.nickname, look, bot: false, seen: now, round: round.id }, now)) throw full();
+    }
+    if (request.kind === "pick") {
+      if (!mine) throw new CasinoError("먼저 자리에 앉아 주세요.");
+      mine.missed = 0;
+      try { pick(s, context, user.id, request.cards); } catch { throw new CasinoError("패를 고르는 시간이 지났어요."); }
     }
     if (request.kind === "act") {
       if (!mine || s.step !== request.step) throw new CasinoError("그사이 차례가 지났어요.");

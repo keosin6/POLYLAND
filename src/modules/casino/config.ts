@@ -24,14 +24,26 @@ export type CasinoGameId = (typeof CASINO_GAMES)[number]["id"];
 export type TableGameId = Extract<(typeof CASINO_GAMES)[number], { kind: "table" }>["id"];
 export const casinoGame = (id: string) => CASINO_GAMES.find((g) => g.id === id);
 
-export interface TableConfig { id: string; game: TableGameId; title: string; /** 포인트를 거는 탁자인지 */ real: boolean }
+/** 도박장에서 따로 보여 주는 탁자 묶음. 2장 섯다와 3장 섯다는 기록과 포인트에서는 같은 섯다다. */
+export const TABLE_GROUPS = [
+  { id: "seotda", title: "2장 섯다", tagline: "받은 두 장으로 곧장 겨루기" },
+  { id: "seotda3", title: "3장 섯다", tagline: "세 장 받아 두 장 골라 겨루기" },
+  { id: "poker", title: "포커", tagline: "텍사스 홀덤, 다섯 장의 승부" },
+] as const;
+export type TableGroupId = (typeof TABLE_GROUPS)[number]["id"];
+export const tableGroup = (id: TableGroupId) => TABLE_GROUPS.find((g) => g.id === id)!;
+
+export interface TableConfig { id: string; game: TableGameId; title: string; /** 도박장 목록에서 묶이는 곳. TABLE_GROUPS의 id */ group: TableGroupId; /** 포인트를 거는 탁자인지 */ real: boolean }
 export const TABLES: readonly TableConfig[] = [
-  { id: "seotda-free", game: "seotda", title: "섯다 연습 탁자", real: false },
-  { id: "seotda-1", game: "seotda", title: "섯다 매화 탁자", real: true },
-  { id: "seotda-2", game: "seotda", title: "섯다 단풍 탁자", real: true },
-  { id: "poker-free", game: "poker", title: "포커 연습 탁자", real: false },
-  { id: "poker-1", game: "poker", title: "포커 달빛 탁자", real: true },
-  { id: "poker-2", game: "poker", title: "포커 별빛 탁자", real: true },
+  { id: "seotda-free", game: "seotda", group: "seotda", title: "2장 섯다 연습 탁자", real: false },
+  { id: "seotda-1", game: "seotda", group: "seotda", title: "2장 섯다 매화 탁자", real: true },
+  { id: "seotda-2", game: "seotda", group: "seotda", title: "2장 섯다 단풍 탁자", real: true },
+  { id: "seotda3-free", game: "seotda", group: "seotda3", title: "3장 섯다 연습 탁자", real: false },
+  { id: "seotda3-1", game: "seotda", group: "seotda3", title: "3장 섯다 벚꽃 탁자", real: true },
+  { id: "seotda3-2", game: "seotda", group: "seotda3", title: "3장 섯다 국화 탁자", real: true },
+  { id: "poker-free", game: "poker", group: "poker", title: "포커 연습 탁자", real: false },
+  { id: "poker-1", game: "poker", group: "poker", title: "포커 달빛 탁자", real: true },
+  { id: "poker-2", game: "poker", group: "poker", title: "포커 별빛 탁자", real: true },
 ];
 export const findTable = (id: string) => TABLES.find((t) => t.id === id);
 

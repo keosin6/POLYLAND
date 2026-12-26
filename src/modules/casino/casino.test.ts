@@ -4,8 +4,8 @@ import { RANK_NAMES, SUITS, type Roll } from "./cards";
 import { BUY_IN, STAKE, TABLES } from "./config";
 import { crashEndsAt, multiplierAt, rollCrash, settleCrash, timeOf } from "./crash";
 import { readPoker } from "./poker";
-import { compareSeotda, readHand } from "./seotda";
-import { ABSENT_MS, act, advance, chipsOn, emptyTable, leave, needsWork, noEffects, optionsFor, sit, TURN_MS, viewTable, type Action, type TableState } from "./table";
+import { compareSeotda, pairsOf, readHand } from "./seotda";
+import { ABSENT_MS, act, advance, chipsOn, emptyTable, leave, needsWork, noEffects, optionsFor, pick, PICK_MS, sit, TURN_MS, viewTable, type Action, type TableState } from "./table";
 
 /** 같은 씨앗이면 같은 결과가 나오는 난수 */
 const seeded = (seed: number): Roll => (max) => { seed = (seed * 1664525 + 1013904223) >>> 0; return Math.floor((seed / 2 ** 32) * max); };
@@ -95,7 +95,7 @@ describe("탁자", () => {
   const configOf = (id: string) => TABLES.find((t) => t.id === id)!;
   const person = (s: TableState, id: string, now = 0) => sit(s, { id, name: id, look: [], bot: false, seen: now, round: `r-${id}` }, now);
 
-  it.each(["seotda-1", "poker-1"])("%s: 아무렇게나 3만 번 골라도 칩이 늘거나 줄지 않고, 멈추지 않는다", (id) => {
+  it.each(["seotda-1", "seotda3-1", "poker-1"])("%s: 아무렇게나 3만 번 골라도 칩이 늘거나 줄지 않고, 멈추지 않는다", (id) => {
     const config = configOf(id), roll = seeded(id.length * 31), s = emptyTable();
     let now = 0, inn = 0, out = 0, hands = 0, turns = 0, seen: TableState["last"] = null;
     for (let i = 0; i < 30_000; i++) {
@@ -105,7 +105,8 @@ describe("탁자", () => {
       const someone = s.seats.find((x) => x && roll(700) === 0);
       if (someone) leave(s, c, someone.id);
       advance(s, c);
-      const o = optionsFor(s), p = s.hand?.players[s.hand.turn];
+      const o = optionsFor(s), p = s.hand?.players[s.hand.turn], picker = s.hand?.picking ? s.hand.players.find((x) => !x.folded && !x.keep) : undefined;
+      if (picker && roll(12)) { pick(s, c, picker.id, pairsOf(picker.cards)[roll(3)]!); now += 500; } else
       if (o && p && roll(12)) {
         const pick = roll(10), action: Action = pick < 2 ? { kind: "fold" } : pick < 7 || o.minTo > o.maxTo ? { kind: "call" } : { kind: "raise", to: roll(4) ? o.minTo : o.maxTo };
         act(s, c, p.id, action);
@@ -155,6 +156,51 @@ describe("탁자", () => {
     expect(c.effects.transfers.reduce((n, t) => n + t.amount, 0)).toBe(100);
   });
 
+  it("3장 섯다: 두 장, 걸기, 한 장 더, 걸기, 고르기 차례로 가고 고른 두 장으로 겨룬다", () => {
+    const config = configOf("seotda3-1"), start = () => {
+      const s = emptyTable(), c = { config, now: 0, roll: seeded(5), effects: noEffects() };
+      person(s, "a"); person(s, "b"); person(s, "c");
+      c.now = 3000;
+      advance(s, c);
+      const round = () => { for (let i = 0; i < 3; i++) act(s, c, s.hand!.players[s.hand!.turn]!.id, { kind: "call" }); };
+      expect(s.hand!.players.map((p) => p.cards.length)).toEqual([2, 2, 2]);
+      expect(() => pick(s, c, "a", [0, 1])).toThrow();
+      round();
+      expect(s.hand!.players.map((p) => p.cards.length)).toEqual([3, 3, 3]);
+      expect(new Set(s.hand!.players.flatMap((p) => p.cards)).size).toBe(9);
+      round();
+      expect(s.hand!.picking).toBe(true);
+      const give = (id: string, cards: number[]) => { s.hand!.players.find((p) => p.id === id)!.cards = cards; };
+      // a: 3월 광, 7월 앞장, 7월 / b: 9땡과 1월 / c: 2, 5, 8월
+      give("a", [4, 12, 13]); give("b", [16, 17, 1]); give("c", [2, 8, 15]);
+      return { s, c };
+    };
+    const { s, c } = start();
+    const mine = viewTable(s, config, "a", c.now);
+    expect(mine.picks!.map((p) => p.name)).toEqual(["7땡", "땡잡이", "망통"]);
+    expect(mine.options).toBeNull();
+    expect(viewTable(s, config, "z", c.now)).toMatchObject({ picking: true, picks: null });
+    expect(() => pick(s, c, "a", [4, 16])).toThrow();
+    // 가장 센 7땡 대신 땡잡이를 골라 9땡을 잡는다.
+    pick(s, c, "a", [4, 12]);
+    expect(() => pick(s, c, "a", [12, 13])).toThrow();
+    expect(viewTable(s, config, "b", c.now).seats.find((x) => x?.id === "a")).toMatchObject({ keep: null, cards: [null, null, null] });
+    expect(viewTable(s, config, "a", c.now)).toMatchObject({ picks: null });
+    pick(s, c, "c", [2, 8]);
+    expect(s.hand).not.toBeNull();
+    c.now += PICK_MS;
+    advance(s, c);
+    // b는 고르지 않아 가장 센 두 장으로 겨뤘다.
+    expect(s.last!.rows.map((r) => [r.id, r.label, r.net > 0]).sort()).toEqual([["a", "땡잡이", true], ["b", "9땡", false], ["c", "7끗", false]]);
+
+    // 고르는 중에 남은 사람이 일어나면 기다리지 않고 겨룬다.
+    const again = start();
+    pick(again.s, again.c, "a", [12, 13]); pick(again.s, again.c, "b", [16, 17]);
+    leave(again.s, again.c, "c");
+    expect(again.s.last!.rows.find((r) => r.id === "b")!.net).toBe(2 * STAKE);
+    expect(chipsOn(again.s)).toBe(3 * BUY_IN - again.c.effects.out[0]!.stack);
+  });
+
   it("차례를 넘기면 죽고, 자리를 비우면 남은 칩을 들고 일어난다", () => {
     const config = configOf("seotda-1"), s = emptyTable(), c = { config, now: 0, roll: seeded(1), effects: noEffects() };
     person(s, "a"); person(s, "b");
@@ -173,7 +219,7 @@ describe("탁자", () => {
     expect(c.effects.out).toEqual([{ id: late, round: `r-${late}`, stack: BUY_IN - STAKE }]);
   });
 
-  it.each(["seotda-free", "poker-free"])("%s: 혼자 앉아도 컴퓨터와 판이 이어지고, 일어나면 컴퓨터도 떠난다", (id) => {
+  it.each(["seotda-free", "seotda3-free", "poker-free"])("%s: 혼자 앉아도 컴퓨터와 판이 이어지고, 일어나면 컴퓨터도 떠난다", (id) => {
     const config = configOf(id), s = emptyTable(), c = { config, now: 0, roll: seeded(9), effects: noEffects() };
     person(s, "a");
     let hands = 0, sits = 1, last: TableState["last"] = null;

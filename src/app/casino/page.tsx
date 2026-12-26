@@ -3,7 +3,7 @@ import Link from "@/ui/Link";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/session";
 import { getCasinoDay, isCasinoOpen } from "@/modules/casino/bank";
-import { BUY_IN, CASINO_GAMES, DAILY_LOSS_LIMIT, DAILY_TABLE_WIN_STOP, SEATS, TABLES } from "@/modules/casino/config";
+import { BUY_IN, CASINO_GAMES, DAILY_LOSS_LIMIT, DAILY_TABLE_WIN_STOP, SEATS, TABLE_GROUPS, TABLES } from "@/modules/casino/config";
 import { getTables } from "@/modules/casino/tables";
 import { getBalance } from "@/modules/points/ledger";
 import { PixelIcon } from "@/ui/PixelIcon";
@@ -26,13 +26,13 @@ export default async function CasinoPage() {
       {!open && <p className={styles.note}>도박장은 지금 쉬는 중이에요. 이미 시작한 판은 끝까지 할 수 있어요.</p>}
       <Purse balance={balance} left={day.left} />
       <ul className={styles.games}>
-        {CASINO_GAMES.map((g) => <li key={g.id}><Link href={g.href}><PixelIcon name={g.id} size={60} /><div><h2>{g.title}</h2><p>{g.tagline}</p></div></Link></li>)}
+        {[...CASINO_GAMES.filter((g) => g.kind !== "table"), ...TABLE_GROUPS.map((g) => ({ ...g, href: `/casino#${g.id}` }))].map((g) => <li key={g.id}><Link href={g.href}><PixelIcon name={g.id} size={60} /><div><h2>{g.title}</h2><p>{g.tagline}</p></div></Link></li>)}
       </ul>
-      {CASINO_GAMES.filter((g) => g.kind === "table").map((game) => (
+      {TABLE_GROUPS.map((game) => (
         <section key={game.id} id={game.id} className={styles.tables} aria-labelledby={`${game.id}-title`}>
           <h2 id={`${game.id}-title`}>{game.title} 탁자</h2>
           <ul>
-            {TABLES.filter((t) => t.game === game.id).map((t) => {
+            {TABLES.filter((t) => t.group === game.id).map((t) => {
               const now = tables.find((x) => x.id === t.id)!;
               return (
                 <li key={t.id}>

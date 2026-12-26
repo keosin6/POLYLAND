@@ -122,6 +122,8 @@ it("탁자: 앉으면 100포인트를 칩으로 바꾸고, 판을 돌린 뒤 일
   const a = await member(150), b = await member(150), t = T.getTime();
   await playTable(db, a, "seotda-1", { kind: "sit" }, t);
   await expect(playTable(db, a, "seotda-2", { kind: "sit" }, t)).rejects.toThrow("다른 탁자");
+  await expect(playTable(db, a, "seotda3-1", { kind: "sit" }, t)).rejects.toThrow("다른 탁자");
+  await expect(playTable(db, a, "seotda-1", { kind: "pick", cards: [0, 1] }, t)).rejects.toThrow("고르는 시간");
   await playTable(db, b, "seotda-1", { kind: "sit" }, t);
   expect(await getBalance(db, a.id)).toBe(50);
   await sound();
