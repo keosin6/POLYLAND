@@ -5,7 +5,7 @@ import { boxOdds, BOXES, pick } from "./boxes";
 import { DEFAULT_COLORS, findItem, hairColorOf, ITEMS, lookFromItems, STARTER_HAIR, withHairColor } from "./catalog";
 import { EFFECTS, ITEM_EFFECTS, playEffects } from "./effects";
 import { GLYPHS } from "./glyphs";
-import { parseHex, ramp } from "./shading";
+import { parseHex, ramp, skinRamp } from "./shading";
 import { BODY_H, BODY_W, composePixels, drawOps, DROP, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W, PAD_TOP, PAD_X } from "./sprite";
 
 const LOOK = ["hair.short-chestnut", "face.calm", "hat.patrol", "shoes.boots", "outfit.patrol"];
@@ -61,6 +61,19 @@ describe("아바타 레이어", () => {
       if (x < -PAD_X || y + DROP < -PAD_TOP || x >= BODY_W + PAD_X || y + DROP >= FRAME_H - PAD_TOP) expect.fail(`${facing} (${x}, ${y})`);
     }
     expect(count).toBeGreaterThan(0);
+  });
+});
+
+describe("살색", () => {
+  it("머리나 모자에 가려도 옆얼굴은 그늘색이 아니라 제 살색으로 보인다", () => {
+    const skin = skinRamp(DEFAULT_COLORS.skin).map(String), W = FRAME_W * FRAME_COUNT;
+    for (const hair of ITEMS.filter((i) => i.slot === "hair")) for (const hat of [[], ["hat.patrol"]]) {
+      const data = composePixels(lookFromItems([hair.id, "face.calm", "outfit.patrol", ...hat])), side = FACINGS.indexOf("side") * FRAME_H;
+      const seen = [14, 15, 16].map((y) => { const i = ((side + y + PAD_TOP + DROP) * W + 20 + PAD_X) * 4; return skin.indexOf(String([...data.slice(i, i + 3)])); });
+      // 앞머리가 덮은 칸은 -1이다. 보이는 살은 밝은 세 단계여야 한다.
+      expect(Math.max(...seen), hair.id).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...seen), hair.id).toBeLessThanOrEqual(2);
+    }
   });
 });
 

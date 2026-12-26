@@ -41,6 +41,13 @@ export const base: DrawnPart = {
       ? [[17.5, 17], [24, 13], [30.4, 16.5], [31, 22], [30, 25.4], [26.5, 27.8], [20.5, 26.4], [17.3, 22.5]]
       : [[17, 17], [24, 13], [31, 17], [31.2, 22.2], [28.6, 26.2], [24, 28.2], [19.4, 26.2], [16.8, 22.2]];
     shape("head", skin, head, { z: Z.head, soft: true, lift: 0.12 });
+    if (side) {
+      // 옆모습은 머리카락 앞으로 얼굴의 끝만 보인다. 가장자리 그늘에 묻히지 않게 빛을 받는 면으로 칠한다.
+      b.dot("head", skin[2], 17, 14, 4, 4, Z.head);
+      b.dot("head", skin[1], 20, 14, 1, 3, Z.head);
+      b.dot("head", skin[3], 20, 13, 1, 1, Z.head);
+      b.dot("head", skin[3], 17, 18, 2, 1, Z.head);
+    }
     if (facing === "front") for (const x of [16.6, 31.4]) shape("head", skin, ellipse(x, 22.4, 1.2, 1.9), { z: Z.head - 1 });
   },
 };

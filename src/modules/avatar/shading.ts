@@ -50,10 +50,10 @@ export function dyer(own: { main: string; sub: string }, chosen: { main?: string
 }
 
 const ramps = new Map<string, Ramp>();
-/** 살색의 그늘은 따뜻한 주황빛이다. */
+/** 살색의 그늘은 따뜻한 살구빛이다. 광장의 노을빛이 더해지므로 너무 붉거나 짙게 하지 않는다. */
 export function skinRamp(hex: string): Ramp {
   const [h, s, l] = toHsl(parseHex(hex));
-  return [fromHsl(h + 4, s, l + (1 - l) * 0.45), fromHsl(h + 2, s, l + (1 - l) * 0.18), fromHsl(h, s, l), fromHsl(h - 6, s * 0.95, l * 0.77), fromHsl(h - 10, s * 0.85, l * 0.52)];
+  return [fromHsl(h + 4, s, l + (1 - l) * 0.45), fromHsl(h + 2, s, l + (1 - l) * 0.18), fromHsl(h, s, l), fromHsl(h - 4, s * 0.76, l * 0.86), fromHsl(h - 8, s * 0.52, l * 0.68)];
 }
 
 /** 색 하나로 명암 다섯 단계를 만든다. 그늘은 보라, 밝은 면은 등불색 쪽으로 기울인다. 아주 검거나 흰 색도 형태가 보이게 밝기를 조금 당긴다. */
