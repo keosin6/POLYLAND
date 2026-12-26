@@ -42,7 +42,7 @@ ESLint는 9 버전을 쓴다. Next.js 설정에 포함된 React 플러그인이 
 
 모듈끼리는 상대의 테이블을 직접 고치지 않고 함수를 부른다. 예를 들어 상점은 `applyPoints(tx, …)`에 자기 트랜잭션을 넘겨 "차감과 아이템 지급"을 한 번에 성공시키거나 한 번에 취소한다.
 
-지금 있는 모듈: `auth`, `profile`, `points`, `avatar`, `runs`(판, 기록, 보상, 취소), `shop`, `missions`, `achievements`, `collection`(도감), `ranking`.
+지금 있는 모듈: `auth`, `profile`, `points`, `avatar`, `runs`(판, 기록, 보상, 취소), `shop`, `missions`, `attendance`, `achievements`, `collection`(도감), `ranking`.
 
 ## 4. 게임 추가하기
 

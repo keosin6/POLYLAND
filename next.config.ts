@@ -13,6 +13,7 @@ const config: NextConfig = {
   // next dev가 저장소에 AGENTS.md를 자동으로 만들지 않게 한다.
   agentRules: false,
   experimental: { agentUpgrade: false },
+  redirects: async () => [{ source: "/shop/boxes", destination: "/gacha", permanent: false }],
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
 };
 

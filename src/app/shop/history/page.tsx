@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "포인트 내역" };
 const PAGE = 30;
 
 const REASONS: Record<PointEntry["reason"], string> = {
-  game_reward: "게임 보상", mission_reward: "미션 보상", achievement_reward: "업적 보상", purchase: "아이템 구매", refund: "환불", admin_adjust: "운영자 조정", box: "랜덤 상자",
+  game_reward: "게임 보상", mission_reward: "미션 보상", achievement_reward: "업적 보상", purchase: "아이템 구매", refund: "환불", admin_adjust: "운영자 조정", box: "랜덤 상자", attendance: "출석 보상",
 };
 
 const titleOf = (entry: PointEntry) => {

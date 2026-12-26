@@ -8,7 +8,6 @@ import type { ShopItem } from "@/modules/shop/shop";
 import ui from "@/ui/controls.module.css";
 import { DressingRoom, itemGrid, ItemTile, SlotTabs, type SlotFilter } from "@/ui/DressingRoom";
 import { buyItem } from "./actions";
-import { ShopTabs } from "./ShopTabs";
 import styles from "./shop.module.css";
 
 const points = (n: number) => `${n.toLocaleString("ko-KR")}포인트`;
@@ -32,7 +31,6 @@ export function Shop({ items, equipped, balance, initialSlot }: { items: readonl
 
   return (
     <>
-      <ShopTabs current="/shop" />
       <p className={styles.wallet}>
         <strong data-testid="balance">{points(balance)}</strong>
         <Link href="/shop/history">포인트 내역</Link>

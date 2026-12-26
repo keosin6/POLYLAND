@@ -133,6 +133,6 @@ export const gamesIn = (zone: ZoneId) => Object.entries(GAMES).filter(([, at]) =
 /** 간판이 서는 모든 곳. 문 앞에서 Enter를 누르거나 간판을 누르면 들어간다. */
 export const SPOTS: readonly Spot[] = [
   ...DESTINATIONS.map(({ href, title, icon, door, signY }) => ({ href, title, icon, door, signY })),
-  { href: "/shop/boxes", title: "랜덤 상자", icon: "box", door: [14.6, -1.5], signY: 3.4 },
+  { href: "/gacha", title: "뽑기", icon: "box", door: [14.6, -1.5], signY: 3.4 },
   ...Object.entries(GAMES).map(([id, [x, z, signY]]): Spot => ({ href: `/arcade/${id}`, title: findGame(id)!.title, icon: isIconName(id) ? id : "arcade", door: [x, z], signY })),
 ];

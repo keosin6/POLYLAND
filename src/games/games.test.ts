@@ -80,6 +80,11 @@ describe("리플레이 검증", () => {
     expect(verify({ events, endTick: 5 }, "other")).not.toEqual(first);
   });
 
+  it("점수를 얻지 못하고 끝난 판은 조작된 판과 구별한다", () => {
+    const empty: GameCore<S, "hit"> = { ...sample, result: (s) => ({ over: s.left <= 0, score: s.score, failed: !s.score }) };
+    expect(verifyReplay(empty, "seed", "default", { events: [], endTick: 5 }, limits)).toEqual({ ok: false, reason: "no_score", failed: true });
+  });
+
   it.each([
     ["끝나지 않은 판", { events, endTick: 4 }, "not_finished"],
     ["시간을 거스른 입력", { events: [...events].reverse(), endTick: 5 }, "bad_order"],

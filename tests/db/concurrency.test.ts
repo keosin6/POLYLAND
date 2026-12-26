@@ -10,6 +10,7 @@ import { openBox } from "@/modules/shop/box";
 import * as schema from "@/db/schema";
 import { ITEMS } from "@/modules/avatar/catalog";
 import { completeWelcome, syncNickname } from "@/modules/profile/profile";
+import { checkIn } from "@/modules/attendance/attendance";
 import { applyPoints } from "@/modules/points/ledger";
 import { finishRun, startRun } from "@/modules/runs/runs";
 import { purchaseItem } from "@/modules/shop/shop";
@@ -36,6 +37,12 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     const change = { userId, amount: 100, reason: "game_reward", idempotencyKey: `run:${userId}` } as const;
     const results = await Promise.all(Array.from({ length: 20 }, () => applyPoints(db, change)));
     expect(results.filter((r) => !r.duplicate)).toHaveLength(1);
+  });
+
+  it("출석 단추를 동시에 20번 눌러도 한 번만 받는다", async () => {
+    const { id } = await createUser(db);
+    const results = await Promise.all(Array.from({ length: 20 }, () => checkIn(db, id)));
+    expect(results.filter((r) => r.granted)).toHaveLength(1);
   });
 
   it("같은 디스코드 이름으로 동시에 들어오거나 이름을 바꿔도 모두 다른 닉네임을 얻는다", async () => {

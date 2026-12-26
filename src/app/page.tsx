@@ -5,6 +5,7 @@ import { getBalance } from "@/modules/points/ledger";
 import { findGame, formatScore } from "@/games/catalog";
 import { getRecentRuns, getSuggestedGame } from "@/modules/runs/runs";
 import { getEquippedItems } from "@/modules/profile/profile";
+import { getAttendance } from "@/modules/attendance/attendance";
 import { getMissions } from "@/modules/missions/missions";
 import { profileHref } from "@/ui/navigation";
 import { Dock } from "@/ui/Dock";
@@ -15,12 +16,13 @@ import styles from "./page.module.css";
 export default async function PlazaPage() {
   const user = await requireUser();
   const db = getDb();
-  const [items, balance, suggested, [recent], missions] = await Promise.all([
+  const [items, balance, suggested, [recent], missions, attendance] = await Promise.all([
     getEquippedItems(db, user.id),
     getBalance(db, user.id),
     getSuggestedGame(db, user.id),
     getRecentRuns(db, user.id, 1),
     getMissions(db, user.id),
+    getAttendance(db, user.id),
   ]);
   const daily = missions.filter((m) => m.period === "daily");
   const recentGame = recent && findGame(recent.gameId);
@@ -31,6 +33,7 @@ export default async function PlazaPage() {
         <div>
           <h1 className={styles.wordmark}>폴리랜드</h1>
           <ul className={styles.today}>
+            <li data-call={!attendance.done || undefined}>출석 <Link href="/attendance">{attendance.done ? `${attendance.streak}일째 완료` : `오늘 ${attendance.reward}포인트 받기`}</Link></li>
             {suggested && <li>추천 게임 <Link href={`/arcade/${suggested.id}`}>{suggested.title}</Link></li>}
             {recentGame && <li>최근 기록 <Link href={`/arcade/${recentGame.id}`}>{recentGame.title} {formatScore(recentGame, recent.score)}</Link></li>}
             {daily.length > 0 && <li>오늘의 미션 <Link href="/missions">{daily.filter((m) => m.done).length} / {daily.length} 완료</Link></li>}

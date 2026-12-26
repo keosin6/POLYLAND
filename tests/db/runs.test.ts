@@ -5,6 +5,7 @@ import { gameBests, gameRuns, games } from "@/db/schema";
 import { core2048, slide } from "@/games/2048/core";
 import { findGame, GAME_CATALOG, rewardFor } from "@/games/catalog";
 import type { MineState, MineView } from "@/games/minesweeper/core";
+import { fishingCore } from "@/games/fishing/core";
 import { reactionCore } from "@/games/reaction/core";
 import { applyInput, finishRun, getBests, getRecentRuns, getRewardToday, getSuggestedGame, startRun } from "@/modules/runs/runs";
 import { auditPoints } from "@/modules/points/audit";
@@ -45,6 +46,21 @@ async function react(userId: string, time: number, start: number) {
 }
 
 describe("다시 계산하는 게임", () => {
+  it("한 마리도 못 잡은 낚시는 거부가 아니라 기록 없는 판이 된다", async () => {
+    const user = await newUser();
+    const run = await startRun(db, user, "fishing", "default", T0);
+    let state = fishingCore.init(run.seed!, "default"), tick = 0;
+    const events: { tick: number; input: unknown }[] = [];
+    for (; !fishingCore.result(state).over; tick++) {
+      if (state.phase === "idle" || state.phase === "wait") { state = fishingCore.apply(state, "down"); events.push({ tick, input: "down" }); }
+      if (!fishingCore.result(state).over) state = fishingCore.tick!(state);
+    }
+    const log = { events, endTick: tick };
+    expect(await finishRun(db, user, run.runId, log, at(600_000))).toEqual({ status: "failed" });
+    expect(await finishRun(db, user, run.runId, log, at(601_000))).toEqual({ status: "failed" });
+    expect(await row(run.runId)).toMatchObject({ status: "failed", rejectReason: null, reward: 0 });
+  });
+
   it("서버가 계산한 점수를 기록하고, 다시 내도 결과가 같다", async () => {
     const user = await newUser();
     const run = await startRun(db, user, "2048", "default", T0);

@@ -39,7 +39,7 @@ export default async function MissionsPage() {
         })}
       </div>
       <p className={styles.note}>채우면 보상이 바로 들어와요. 포인트를 받을 만큼 잘한 판만 세요. 예를 들어 2048은 500점부터예요. 오늘 받을 포인트를 다 채운 게임도 계속 세요.</p>
-      <Link href="/arcade">오락실로 가기</Link>
+      <p><Link href="/attendance">출석하러 가기</Link> <Link href="/arcade">오락실로 가기</Link></p>
     </SectionPage>
   );
 }

@@ -21,5 +21,8 @@
 .today { display: grid; justify-items: start; gap: 4px; margin-top: 14px; font-size: 14px; }
 .today li { padding: 5px 12px; color: var(--mist); background: var(--ink-glass); clip-path: var(--pixel-corner); pointer-events: auto; }
 .today a { margin-left: 6px; color: var(--parchment); text-underline-offset: 3px; }
-.today a:hover { color: var(--lamp); }
+.today li { white-space: nowrap; }
+.today li[data-call] { color: #2a1b22; background: var(--lamp); }
+.today li[data-call] a { color: #2a1b22; }
+.today li:not([data-call]) a:hover { color: var(--lamp); }
 @media (max-width: 720px) { .today { margin-top: 10px; font-size: 13px; } }

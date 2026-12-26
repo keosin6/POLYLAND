@@ -83,25 +83,47 @@ test("PNG로 그린 파츠도 내려받아 캐릭터에 그린다", async ({ pag
   await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(25 * 3, 30 * 3, 1, 1).data])).toEqual([217, 142, 74, 255]);
 });
 
-test("랜덤 상자를 열어 나온 아이템을 입고, 내역과 도감에서 확인한다", async ({ page }) => {
+test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다", async ({ page }) => {
   await grant(await enterPlaza(page), 400);
-  await page.goto("/shop");
-  await page.getByLabel("상점 메뉴").getByRole("link", { name: /랜덤 상자/ }).click();
+  await page.goto("/");
+  await page.getByLabel("주 메뉴").getByRole("link", { name: "뽑기" }).click();
   const box = page.getByRole("region", { name: "머리 상자" });
   await expect(box.getByText("10개 가운데 0개를 모았어요")).toBeVisible();
-  await box.getByRole("button", { name: "300포인트로 열기" }).click();
-  await expect(box.getByText("나왔어요!")).toBeVisible();
+  await box.getByRole("button", { name: "300포인트로 뽑기" }).click();
+  const opening = page.getByRole("dialog", { name: "뽑기" });
+  await expect(opening.getByText("상자를 여는 중이에요")).toBeVisible();
+  await expect(opening.getByText("나왔어요!")).toBeVisible();
+  const name = await opening.locator("[role=status] b").innerText();
+  await expect(opening.getByRole("button", { name: /또 뽑기/ })).toHaveCount(0);
+  await opening.getByRole("button", { name: "지금 입기" }).click();
+  await expect(opening.getByText("입었어요")).toBeVisible();
+  await opening.getByRole("button", { name: "닫기" }).click();
+  await expect(opening).toHaveCount(0);
   await expect(page.getByTestId("balance")).toHaveText("100포인트");
   await expect(box.getByText("10개 가운데 1개를 모았어요")).toBeVisible();
   await expect(box.getByText("200포인트가 더 필요해요")).toBeVisible();
-  const name = await box.locator("[role=status] b").innerText();
   await expect(box.getByRole("listitem").filter({ hasText: name })).toContainText("보유 중");
-  await box.getByRole("button", { name: "지금 입기" }).click();
-  await expect(box.getByText("입었어요")).toBeVisible();
   await page.goto("/shop/history");
   await expect(page.getByRole("listitem").filter({ hasText: `랜덤 상자: ${name}` })).toContainText("−300");
   await page.goto("/avatar");
   await expect(page.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("뽑기 연출을 건너뛰어도 한 번만 빠지고, 이어서 또 뽑는다", async ({ page }) => {
+  await grant(await enterPlaza(page), 750);
+  await page.goto("/shop/boxes");
+  await expect(page).toHaveURL(/\/gacha$/);
+  await page.getByRole("region", { name: "의상 상자" }).getByRole("button", { name: "350포인트로 뽑기" }).click();
+  const opening = page.getByRole("dialog", { name: "뽑기" });
+  await opening.getByRole("button", { name: "건너뛰기" }).click();
+  await expect(opening.getByText("나왔어요!")).toBeVisible();
+  const first = await opening.locator("[role=status] b").innerText();
+  await opening.getByRole("button", { name: "350포인트로 또 뽑기" }).click();
+  await expect(opening.getByText("상자를 여는 중이에요")).toBeVisible();
+  await expect(opening.getByText("나왔어요!")).toBeVisible();
+  expect(await opening.locator("[role=status] b").innerText()).not.toBe(first);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("balance")).toHaveText("50포인트");
 });
 
 test("머리색을 RGB 값으로 바꿔 저장하면 다시 열어도 그대로다", async ({ page }) => {
@@ -127,7 +149,7 @@ test("머리색을 RGB 값으로 바꿔 저장하면 다시 열어도 그대로�
   await expect(page.getByText("저장했어요")).toBeVisible();
 });
 
-for (const path of ["/shop/history", "/shop/boxes", "/shop?slot=background", "/avatar"]) {
+for (const path of ["/shop/history", "/gacha", "/shop?slot=background", "/avatar"]) {
   test(`${path} 화면은 가로로 넘치지 않는다`, async ({ page }) => {
     await enterPlaza(page);
     await page.goto(path);

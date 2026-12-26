@@ -31,6 +31,7 @@ users ─┬─ sessions, accounts            로그인
 | `box_opens` | 랜덤 상자를 연 내역과 나온 아이템 | 원장 거래와 일대일, 같은 아이템은 한 번만 |
 | `purchases` | 구매 내역과 당시 가격 | 원장 거래와 일대일 |
 | `avatar_equips` | 칸별 장착 | 보유한 아이템을 맞는 칸에만 |
+| `attendance` | 출석한 날, 이어진 날 수, 받은 포인트 | 하루 한 행, 원장 거래와 일대일 |
 | `missions`, `mission_progress` | 일일 및 주간 미션과 지급 기록 | 기간마다 한 행 |
 | `plaza_presence` | 지금 세계를 걷는 사람의 닉네임, 모습, 최근에 걸은 길 | 사람마다 한 행. `active_until`이 지나면 나간 것. 잠깐 쓰는 값이라 비워도 된다 |
 | `plaza_usage` | 하루에 받은 위치 요청 수 | 한도를 넘으면 함께 걷기를 쉰다 |
@@ -65,6 +66,7 @@ users ─┬─ sessions, accounts            로그인
 | 업적 보상 | `achievement:<사용자>:<업적>` |
 | 구매 | `purchase:<구매 id>` |
 | 랜덤 상자 | `box:<요청 id>` |
+| 출석 보상 | `attendance:<사용자>:<날짜>` |
 | 환불 | `refund:<구매 id>` |
 | 운영자 조정 | `admin:<감사 기록 id>` |
 
@@ -91,7 +93,7 @@ users ─┬─ sessions, accounts            로그인
 
 아이템의 이름, 등급, 가격은 `src/modules/avatar/catalog.ts`가 원본이고 `pnpm db:seed`가 DB에 맞춘다. 판매 기간과 한정 수량은 처음 넣을 때만 쓰고, 그 뒤로는 DB의 값을 지킨다.
 
-`pnpm points:check`는 원장 합계와 잔액, 거래별 잔액, 게임 보상, 구매, 판매 수량, 랜덤 상자를 서로 비교한다.
+`pnpm points:check`는 원장 합계와 잔액, 거래별 잔액, 게임 보상, 구매, 판매 수량, 랜덤 상자, 출석을 서로 비교한다.
 
 여러 행을 잠글 때는 항상 아이템, 포인트 계정 순서로 잠가 교착을 피한다.
 

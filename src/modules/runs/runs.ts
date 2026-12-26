@@ -151,7 +151,7 @@ export async function finishRun(db: Db, userId: string, runId: string, log: Repl
   const outcome = await db.transaction(async (tx): Promise<RunResult | null> => {
     const { run, game, core, active } = await lockRun(tx, userId, runId, now);
     if (game.verification === "server") throw new RunError("illegal_input");
-    if (run.status === "rejected") return { status: "rejected" };
+    if (run.status === "rejected" || run.status === "failed") return { status: run.status };
     if (run.status === "verified") {
       const [best] = await tx.select({ id: gameBests.runId }).from(gameBests).where(eq(gameBests.runId, run.id));
       return { status: "verified", score: run.score!, isBest: !!best, previousBest: null, reward: run.reward, capped: run.reward < rewardFor(game, run.mode, run.score!), missions: [], achievements: [] };
@@ -160,6 +160,10 @@ export async function finishRun(db: Db, userId: string, runId: string, log: Repl
 
     const elapsed = now.getTime() - run.startedAt.getTime();
     const checked = verifyReplay(core, run.seed, run.mode, log, REPLAY_LIMITS);
+    if ("failed" in checked) {
+      await tx.update(gameRuns).set({ status: "failed", evidence: log, endedAt: now, durationMs: elapsed }).where(eq(gameRuns.id, run.id));
+      return { status: "failed" };
+    }
     const reason = !checked.ok ? checked.reason : elapsed < checked.minDurationMs ? "too_fast" : null;
     if (!checked.ok || reason) {
       await tx.update(gameRuns).set({ status: "rejected", rejectReason: reason, evidence: log, endedAt: now, durationMs: elapsed }).where(eq(gameRuns.id, run.id));

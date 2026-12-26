@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, integer, jsonb, pgEnum, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
-import { items } from "./economy";
+import { bigint, boolean, check, date, integer, jsonb, pgEnum, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
+import { items, pointTransactions } from "./economy";
 import { games } from "./games";
 import { at, users } from "./identity";
 
@@ -63,4 +63,18 @@ export const userAchievements = pgTable(
     unlockedAt: at("unlocked_at"),
   },
   (t) => [primaryKey({ columns: [t.userId, t.achievementId] }), check("user_achievements_not_negative", sql`${t.progress} >= 0`)],
+);
+
+/** 출석한 날. 한 사람에게 하루 한 행이고, 이어진 날 수와 받은 포인트를 함께 남긴다. */
+export const attendance = pgTable(
+  "attendance",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    /** 한국 시간 날짜 */
+    day: date().notNull(),
+    streak: integer().notNull(),
+    reward: integer().notNull(),
+    transactionId: bigint("transaction_id", { mode: "number" }).notNull().unique().references(() => pointTransactions.id, { onDelete: "restrict" }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] }), check("attendance_positive", sql`${t.streak} > 0 and ${t.reward} > 0`)],
 );

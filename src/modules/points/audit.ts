@@ -44,6 +44,10 @@ const CHECKS = sql`
     from box_opens b full join (select * from point_transactions where reason = 'box') t on t.id = b.transaction_id
     where coalesce(b.price, 0) <> coalesce(-t.amount, 0) or b.user_id <> t.user_id
   union all
+  select '출석 기록과 보상', coalesce(d.user_id || ':' || d.day, t.idempotency_key), coalesce(d.reward, 0)::float8, coalesce(t.amount, 0)::float8
+    from attendance d full join (select * from point_transactions where reason = 'attendance') t on t.id = d.transaction_id
+    where coalesce(d.reward, 0) <> coalesce(t.amount, 0) or d.user_id <> t.user_id
+  union all
   select '상자에서 나왔지만 받지 못한 아이템', b.id::text, 1, 0
     from box_opens b left join user_items u on u.user_id = b.user_id and u.item_id = b.item_id where u.item_id is null`;
 
