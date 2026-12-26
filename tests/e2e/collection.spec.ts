@@ -65,7 +65,7 @@ test("세트 도감에서 한 벌마다 모은 만큼을 보고 뽑기로 간다
   await expect(box.getByText("0 / 5").first()).toBeVisible();
   await box.getByRole("link", { name: "뽑으러 가기" }).click();
   await expect(page).toHaveURL(/\/gacha#critter$/);
-  await expect(page.getByRole("region", { name: "동물 잠옷 상자" }).getByRole("list", { name: "세트" }).getByRole("listitem")).toHaveCount(7);
+  await expect(page.getByRole("region", { name: "동물 잠옷 상자" }).getByRole("list", { name: "세트" }).getByRole("listitem")).toHaveCount(8);
 });
 
 for (const path of ["/collection?tab=achievements", "/collection?tab=sets", "/hall?game=achievements"]) {

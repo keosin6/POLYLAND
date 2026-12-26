@@ -5,7 +5,7 @@ import { findGame, GAME_CATALOG } from "@/games/catalog";
 import { getAchievements, type AchievementStatus } from "@/modules/achievements/achievements";
 import { requireUser } from "@/modules/auth/session";
 import { DRAWN_SLOTS, findItem, RARITY_NAMES } from "@/modules/avatar/catalog";
-import { SET_BOXES, setPieces } from "@/modules/avatar/sets";
+import { BOXES_WITH_SETS, setPieces } from "@/modules/avatar/sets";
 import { completion, getDex, type DexEntry } from "@/modules/collection/collection";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { ItemPicture } from "@/ui/AvatarPreview";
@@ -57,12 +57,12 @@ function ItemDex({ entries, worn }: { entries: readonly DexEntry[]; worn: readon
 }
 
 function SetDex({ owned, worn }: { owned: ReadonlySet<string>; worn: readonly string[] }) {
-  const sets = SET_BOXES.flatMap((b) => b.sets);
+  const sets = BOXES_WITH_SETS.flatMap((b) => b.sets);
   return (
     <>
       <Meter label="다 모았어요" owned={sets.filter((s) => setPieces(s).every((id) => owned.has(id))).length} total={sets.length} unit="벌" />
       <p className={styles.note}>내 캐릭터가 한 벌을 갖춰 입은 모습이에요. 세트의 아이템은 <Link href="/gacha">뽑기</Link>에서만 나오고, 하나씩 따로 입을 수도 있어요.</p>
-      {SET_BOXES.map((box) => (
+      {BOXES_WITH_SETS.map((box) => (
         <section key={box.id} aria-label={box.name}>
           <h2 className={styles.heading}>{box.name} <Link href={`/gacha#${box.id}`}>뽑으러 가기</Link></h2>
           <ul className={styles.sets}>

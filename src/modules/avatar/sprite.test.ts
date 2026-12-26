@@ -156,6 +156,13 @@ describe("랜덤 상자", () => {
     expect(boxOdds(box, owned)).toEqual([]);
   });
 
+  it("어느 상자도 다른 상자보다 부실하지 않다", () => {
+    for (const box of BOXES) {
+      expect(box.items.length, box.name).toBeGreaterThanOrEqual(box.price > 300 ? 36 : 33);
+      expect(box.items.filter((id) => findItem(id)!.rarity === "epic").length, box.name).toBeGreaterThanOrEqual(box.price > 300 ? 9 : 6);
+    }
+  });
+
   it("처음 열 때 등급별 확률은 고급 60%, 희귀 30%, 특급 10%다", () => {
     for (const box of BOXES) {
       const sum = (rarity: string) => boxOdds(box, new Set()).filter((o) => findItem(o.id)!.rarity === rarity).reduce((n, o) => n + o.chance, 0);

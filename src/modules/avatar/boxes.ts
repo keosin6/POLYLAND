@@ -1,11 +1,13 @@
 import { findItem, type Rarity } from "./catalog";
-import { SET_BOXES, setPieces } from "./sets";
+import { MIXED_BOXES, RELICS, SET_BOXES, setPieces, type ThemeSet } from "./sets";
 
 /**
  * 랜덤 상자. 게임으로 모은 포인트로만 연다.
  * 이미 가진 아이템은 나오지 않으므로, 아이템 수만큼 열면 모두 모인다.
  */
 export interface Box { id: string; name: string; summary: string; price: number; items: readonly string[] }
+
+const piecesOf = (sets: readonly ThemeSet[]) => sets.flatMap(setPieces);
 
 export const BOXES: readonly Box[] = [
   {
@@ -20,16 +22,18 @@ export const BOXES: readonly Box[] = [
     ],
   },
   {
-    id: "outfit", name: "의상 상자", summary: "상자에서만 나오는 옷과 모자, 소품이 들어 있어요", price: 350,
+    ...MIXED_BOXES.outfit, price: 350,
     items: [
+      ...piecesOf(MIXED_BOXES.outfit.sets),
       "outfit.scout", "outfit.corsair", "outfit.knight", "hat.bandana",
       "outfit.merchant", "outfit.festival", "outfit.scholar", "outfit.detective", "outfit.tea-dress", "outfit.night-watch", "outfit.rose-coat", "outfit.snow-robe",
       "hat.flower-crown", "hat.feather", "hat.top", "shoes.ribbon", "accessory.satchel",
     ],
   },
   {
-    id: "gala", name: "예복 상자", summary: "드레스와 갑옷, 왕관처럼 가장 화려한 차림이 들어 있어요", price: 400,
+    ...MIXED_BOXES.gala, price: 400,
     items: [
+      ...piecesOf(MIXED_BOXES.gala.sets),
       "outfit.stage", "outfit.white-tuxedo", "hat.witch", "hat.captain", "hat.rose-band", "hat.moon-pins", "hat.wisteria", "glasses.masquerade",
       "outfit.rose-gown", "outfit.night-lace", "outfit.petal-dress", "outfit.archmage", "outfit.shadow", "hat.crystal-tiara", "hat.plume-helm", "shoes.gold-greaves",
       "shoes.glass-heels", "shoes.winged-boots", "outfit.star-gown", "outfit.dragon-robe", "outfit.marshal", "outfit.paladin", "outfit.dragon-armor", "outfit.celestial",
@@ -37,8 +41,9 @@ export const BOXES: readonly Box[] = [
     ],
   },
   {
-    id: "treasure", name: "보물 상자", summary: "날개와 무기, 함께 다니는 친구가 들어 있어요", price: 400,
+    id: "treasure", name: "보물 상자", summary: "색유리 날개와 용뼈 대검, 등잔 정령처럼 날개와 무기와 친구가 들어 있어요", price: 400,
     items: [
+      ...RELICS.map(([part]) => part.id),
       "back.bat-wings", "hand.star-wand", "hand.painted-fan", "hand.lace-parasol", "hand.lion-shield", "pet.wisp", "pet.ghost", "pet.butterflies",
       "hat.fox-ears", "hat.bunny-ears", "glasses.star-shades", "back.raven-wings", "back.fairy-wings", "back.butterfly-wings", "back.royal-mantle", "hand.holy-sword",
       "hand.moon-scythe", "hand.moon-staff", "hand.grimoire", "hand.crystal-bow", "pet.owl", "hat.demon-horns", "glasses.fox-mask", "back.dragon-wings",
@@ -46,17 +51,19 @@ export const BOXES: readonly Box[] = [
     ],
   },
   {
-    id: "effect", name: "효과 상자", summary: "불길과 번개, 용처럼 몸을 감싸고 움직이는 효과가 들어 있어요", price: 400,
+    id: "effect", name: "효과 상자", summary: "하늘 고래와 빛의 날개, 용과 번개처럼 몸을 감싸고 움직이는 효과가 들어 있어요", price: 400,
     items: [
       "effect.melody", "effect.butterflies", "effect.maple-storm", "effect.cherry-storm", "effect.gale", "effect.water-ring", "effect.constellation", "effect.gold-rain",
       "effect.inferno", "effect.azure-fire", "effect.violet-fire", "effect.jade-fire", "effect.blizzard", "effect.ice-crystals", "effect.fireworks", "effect.meteors",
       "effect.rose-sigil", "effect.moon-sigil", "effect.siren", "effect.sun-sigil", "effect.thunder", "effect.galaxy", "effect.heaven", "effect.spirit-swords",
       "effect.azure-dragon", "effect.golden-dragon", "effect.phoenix", "effect.black-hole",
+      "effect.confetti", "effect.paw-prints", "effect.sky-lanterns", "effect.aurora", "effect.koi", "effect.ink-brush", "effect.sky-whale", "effect.light-wings", "effect.clock-of-ages", "effect.blossom-tree",
     ],
   },
   {
-    id: "police", name: "출동 상자", summary: "특공대 장비와 순찰견, 순찰 드론이 들어 있어요", price: 400,
+    ...MIXED_BOXES.police, price: 400,
     items: [
+      ...piecesOf(MIXED_BOXES.police.sets),
       "hand.police-baton", "hand.riot-shield", "accessory.police-radio", "accessory.gold-badge", "shoes.swat-boots", "outfit.racer", "glasses.skull-mask", "accessory.honor-sash",
       "outfit.swat", "hat.swat-helmet", "glasses.cyber-visor", "outfit.astronaut", "hat.space-helmet", "pet.police-dog", "outfit.chief", "pet.police-drone",
     ],
@@ -72,7 +79,7 @@ export const BOXES: readonly Box[] = [
       "outfit.phoenix-robe", "hat.flame-crown", "hat.frost-crown", "hat.star-crown", "pet.frost-wolf", "pet.crystal-fox", "pet.moon-jelly", "pet.shoulder-dragon",
     ],
   },
-  ...SET_BOXES.map(({ id, name, summary, sets }) => ({ id, name, summary, price: 300, items: sets.flatMap(setPieces) })),
+  ...SET_BOXES.map(({ id, name, summary, sets }) => ({ id, name, summary, price: 300, items: piecesOf(sets) })),
 ];
 
 export const findBox = (id: string) => BOXES.find((b) => b.id === id);

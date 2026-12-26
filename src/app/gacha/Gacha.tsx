@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { saveMyLook } from "@/app/avatar/actions";
 import { findBox } from "@/modules/avatar/boxes";
 import { findItem, RARITY_NAMES, wearItem } from "@/modules/avatar/catalog";
-import { SET_BOXES, setPieces } from "@/modules/avatar/sets";
+import { BOXES_WITH_SETS, setPieces } from "@/modules/avatar/sets";
 import type { BoxStatus } from "@/modules/shop/box";
 import { ItemPicture } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
@@ -64,7 +64,7 @@ export function Gacha({ boxes, equipped, balance }: { boxes: readonly BoxStatus[
       </nav>
       <div className={styles.boxes}>
         {boxes.map((box) => {
-          const { name, summary, items } = findBox(box.id)!, left = box.odds.length, short = box.price - balance, sets = SET_BOXES.find((s) => s.id === box.id)?.sets;
+          const { name, summary, items } = findBox(box.id)!, left = box.odds.length, short = box.price - balance, sets = BOXES_WITH_SETS.find((s) => s.id === box.id)?.sets;
           const missing = new Set(box.odds.map((o) => o.id));
           return (
             <section key={box.id} id={box.id} className={styles.box} aria-label={name}>

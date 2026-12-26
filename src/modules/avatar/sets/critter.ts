@@ -1,7 +1,7 @@
 import { hat, shoes } from "../gear";
 import { outfit } from "../outfits";
 import { dressed, each } from "../splendor";
-import { bow, bothArms, critterHood, diamond, ellipse, front, heart, heldArt, INK, isBack, isSide, pack, pair, star, strap, tailOf, Z, type Brush, type DrawnPart, type ThemeSet } from "./kit";
+import { bow, bothArms, crescent, critterHood, diamond, ellipse, front, heart, heldArt, INK, isBack, isSide, pack, pair, star, strap, tailOf, Z, type Brush, type DrawnPart, type ThemeSet } from "./kit";
 
 // 동물 잠옷 상자: 공룡, 상어, 개구리, 판다, 병아리, 너구리, 유니콘
 /** 배가 밝은 통옷. 소매 끝과 바짓단이 둥근 발 모양이다. */
@@ -71,4 +71,11 @@ const unicorn: ThemeSet = { id: "unicorn-pajama", name: "꿈꾸는 유니콘", p
   [paws("shoes.unicorn-hooves", "#c8a8f0", "#ffd868", (b, leg, x) => { b.shape(leg, "#fbf4ff", ellipse(x, 52.4, 4, 2), { z: Z.shoes + 1, grain: "hair" }); b.shape(leg, "#ffd868", star(x, 56, 1.8), { z: Z.shoes + 1, cast: false }); }), "별 발굽 실내화", "uncommon"],
   [heldArt("hand.cotton-candy", ["    ppp     ", "  ppwwppp   ", " ppwwppppb  ", " pwwpppbbb  ", "pppppbbbwbb ", "ppppbbbwwbb ", " ppbbbbbbbb ", " bbbbbbbyy  ", "  bbbyyyyy  ", "   yyyyy    ", "    ccc     ", "    ccc     ", "     c      ", "     c      ", "     c      "], { p: "#f8a8d0", w: "#ffffff", b: "#a8d4f8", y: "#fff0a8", c: "#f4e4d0" }, 5, 12), "구름 솜사탕", "uncommon"],
 ] };
-export const CRITTER = [dino, shark, frog, panda, chick, raccoon, unicorn] as const satisfies readonly ThemeSet[];
+const nightCat: ThemeSet = { id: "starry-cat-pajama", name: "밤하늘 고양이", pieces: [
+  [onesie("outfit.starry-cat-pajama", "#3c4484", "#8c9ce8", "#f4d878", (b) => { for (const [x, y, r] of isSide(b) ? [[22, 36, 1.8], [25, 43, 1.4]] : isBack(b) ? [[19, 33, 1.6], [29, 36, 2], [21, 42, 1.8], [27, 45, 1.4]] : [[17.4, 42, 1.4], [30.6, 36, 1.6]]) b.shape("torso", "#f8e8a0", star(x!, y!, r!), { z: Z.cape + 1, cast: false }); if (front(b)) { b.shape("torso", "#f4d878", crescent(24, 37.6, 3.6), { z: Z.coat + 2 }); b.dot("torso", "#e87c98", 13, 19, 6, 1, Z.neck + 1); b.dot("torso", "#f8e8a0", 15, 20, 2, 2, Z.neck + 1); } for (const [x, y] of [[13, 24], [18, 29], [14, 30]] as const) b.spark("torso", "#ffffff", x, y, (x % 2) as 0 | 1); }), "밤하늘 고양이 잠옷", "epic"],
+  [hat("hat.starry-cat-hood", (b) => { critterHood(b, "#3c4484", "#8c9ce8", { eyes: "#f8e8a0" }); pair(b, "#3c4484", [[12, 7], [10.4, -7], [20.6, 1]], { z: Z.hat - 0.1 }, 5); if (!isBack(b)) pair(b, "#f0a0b8", [[13.4, 4.6], [12.6, -2.6], [18, 1.6]], { z: Z.hat + 0.1, cast: false }, 5); if (!isSide(b)) b.shape("head", "#f4d878", crescent(isBack(b) ? 24 : 31, isBack(b) ? 14 : 4, isBack(b) ? 5 : 2.6), { z: Z.hat + 1.2 }); for (const [x, y] of isBack(b) ? [[11, 8], [20, 6], [18, 15]] : [[14, 3], [9, 9], [22, 9]]) b.spark("head", "#fff8d0", x!, y!, (x! % 2) as 0 | 1); }), "달 단 고양이 두건", "epic"],
+  [tailOf("back.comet-tail", ["#3c4484", "#8c9ce8"], [[0, 38, 2.4], [8, 40, 2.8], [15, 36, 3], [18, 27, 3.2], [15, 18, 3], [19, 11, 0.8]], (b, at) => { const z = isBack(b) ? Z.cape + 0.7 : isSide(b) ? Z.arm + 0.6 : Z.behind + 0.2; const [x, y] = at(18, 8); b.shape("torso", "#f8e08c", star(x, y, 6), { z, lift: 0.1 }); b.shape("torso", "#fffbe0", star(x, y, 2.6), { z: z + 0.1, cast: false }); for (const [u, v] of [[8, 40], [17, 31], [16, 21]] as const) b.shape("torso", "#f8e8a0", star(...at(u, v), 1.6), { z, cast: false }); }), "별똥별 꼬리", "epic"],
+  [paws("shoes.starry-cat-paws", "#3c4484", "#8c9ce8", (b, leg, x) => { b.shape(leg, "#f0a0b8", ellipse(x, 56.4, 1.6, 1.2), { z: Z.shoes + 1, cast: false }); for (const k of [-2.2, 0, 2.2]) b.shape(leg, "#f0a0b8", ellipse(x + k, 54.4, 0.8, 0.8), { z: Z.shoes + 1, cast: false }); }), "젤리 발바닥 실내화", "uncommon"],
+  [heldArt("hand.moon-pillow", ["   yyyy     ", " yyllyyyy   ", " yllyy yyy  ", "yllyy    y  ", "ylyyy       ", "ykyky       ", "yyyyy       ", "ypyyyy   yy ", " yykkyyyyy  ", " yyyyyyyyd  ", "  dyyyydd   ", "    dddd    "], { y: "#f4d878", l: "#fffbe0", d: "#d0a048", k: INK, p: "#f09c98" }, 1, 7), "잠든 달 베개", "rare"],
+] };
+export const CRITTER = [dino, shark, frog, panda, chick, raccoon, unicorn, nightCat] as const satisfies readonly ThemeSet[];

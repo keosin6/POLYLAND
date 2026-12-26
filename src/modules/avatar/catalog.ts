@@ -13,7 +13,7 @@ import * as p from "./pets";
 import type { AvatarColors, AvatarLook, AvatarPart } from "./sprite";
 import * as s from "./splendor";
 import * as t from "./tresses";
-import { THEME_SETS } from "./sets";
+import { RELICS, THEME_SETS } from "./sets";
 import * as w from "./wings";
 
 export type Rarity = "common" | "uncommon" | "rare" | "epic" | "limited";
@@ -295,6 +295,16 @@ export const ITEMS: readonly CatalogItem[] = [
   effect("golden-dragon", "황룡", "epic"),
   effect("phoenix", "불새 강림", "epic"),
   effect("black-hole", "검은 별", "epic"),
+  effect("confetti", "쏟아지는 색종이", "uncommon"),
+  effect("paw-prints", "따라오는 발자국", "uncommon"),
+  effect("sky-lanterns", "떠오르는 풍등", "rare"),
+  effect("aurora", "오로라 장막", "rare"),
+  effect("koi", "헤엄치는 비단잉어", "rare"),
+  effect("ink-brush", "먹물 붓결", "rare"),
+  effect("sky-whale", "하늘 고래", "epic"),
+  effect("light-wings", "펼쳐지는 빛의 날개", "epic"),
+  effect("clock-of-ages", "시간의 시계", "epic"),
+  effect("blossom-tree", "피고 지는 벚나무", "epic"),
   // 출동 상자
   item(n.policeBaton, "경광봉", "uncommon", null),
   item(n.riotShield, "진압 방패", "uncommon", null),
@@ -392,7 +402,7 @@ export const ITEMS: readonly CatalogItem[] = [
   hair(t.butterflyClips, "나비 집게 머리", "#e0b060", "uncommon", null),
   hair(t.twoTone, "반반 머리", "#2c2838", "uncommon", null),
   // 세트 상자의 아이템. 이름과 등급은 sets 폴더에 그림과 함께 있다.
-  ...THEME_SETS.flatMap((set) => set.pieces.map(([part, name, rarity]) => item(part, name, rarity, null))),
+  ...[...THEME_SETS.flatMap((set) => set.pieces), ...RELICS].map(([part, name, rarity]) => item(part, name, rarity, null)),
 ];
 
 const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));

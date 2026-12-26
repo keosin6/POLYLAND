@@ -1,4 +1,5 @@
 import { ADVENTURE } from "./adventure";
+import { BALL } from "./ball";
 import { CRITTER } from "./critter";
 import { FABLE } from "./fable";
 import { FOLKLORE } from "./folklore";
@@ -7,11 +8,15 @@ import { MACHINE } from "./machine";
 import { MYTH } from "./myth";
 import { NATURE } from "./nature";
 import { NIGHT } from "./night";
+import { PATROL } from "./patrol";
+import { RELICS } from "./relics";
 import { SEASON } from "./season";
+import { STREET } from "./street";
 
 export type { ThemeSet } from "./kit";
-/** 세트 상자. 여기 적힌 세트의 아이템은 그 상자에서만 나온다. */
-export const SET_BOXES: readonly { id: string; name: string; summary: string; sets: readonly ThemeSet[] }[] = [
+interface SetBox { id: string; name: string; summary: string; sets: readonly ThemeSet[] }
+/** 세트로만 채운 상자. 여기 적힌 세트의 아이템은 그 상자에서만 나온다. */
+export const SET_BOXES: readonly SetBox[] = [
   { id: "season", name: "사계절 상자", summary: "벚꽃 나들이부터 여름 바닷가, 성탄과 설날 아침까지 철마다 입는 차림이에요", sets: SEASON },
   { id: "critter", name: "동물 잠옷 상자", summary: "공룡, 상어, 판다, 유니콘처럼 머리부터 꼬리까지 동물이 되는 잠옷이에요", sets: CRITTER },
   { id: "myth", name: "신화 상자", summary: "천둥의 신과 바다의 왕, 숲의 수호신처럼 가장 웅장한 차림이에요", sets: MYTH },
@@ -22,7 +27,17 @@ export const SET_BOXES: readonly { id: string; name: string; summary: string; se
   { id: "nature", name: "숲속 상자", summary: "꽃의 정령과 꿀벌, 사막과 눈의 나라에서 온 차림이에요", sets: NATURE },
   { id: "adventure", name: "모험가 상자", summary: "해적과 마술사, 보안관, 용을 쫓는 기사의 차림이에요", sets: ADVENTURE },
 ];
-export const THEME_SETS: readonly ThemeSet[] = SET_BOXES.flatMap((b) => b.sets);
+/** 낱개 아이템에 세트를 더한 상자. 나머지 아이템은 boxes.ts에 있다. */
+export const MIXED_BOXES = {
+  outfit: { id: "outfit", name: "의상 상자", summary: "골목 연주자와 비 오는 날, 빵집의 아침 세트에 상자에서만 나오는 옷과 모자를 더했어요", sets: STREET },
+  gala: { id: "gala", name: "예복 상자", summary: "백조 무도회와 공작 대례 세트, 드레스와 갑옷과 왕관이 들어 있어요", sets: BALL },
+  police: { id: "police", name: "출동 상자", summary: "기마 순찰대와 항공 구조대, 비밀 수사관 세트에 특공대 장비와 순찰견을 더했어요", sets: PATROL },
+} as const satisfies Record<string, SetBox>;
+/** 세트가 들어 있는 모든 상자 */
+export const BOXES_WITH_SETS: readonly SetBox[] = [...Object.values(MIXED_BOXES), ...SET_BOXES];
+export const THEME_SETS: readonly ThemeSet[] = BOXES_WITH_SETS.flatMap((b) => b.sets);
+/** 세트에 속하지 않는 보물 상자의 아이템 */
+export { RELICS };
 export const setPieces = (set: ThemeSet) => set.pieces.map(([part]) => part.id);
 /** 한 벌을 다 갖춰 입은 모습. 한 칸에 두 개면 앞의 것을 입는다. */
 export const setLook = (set: ThemeSet) => set.pieces.filter(([part], i) => set.pieces.findIndex(([p]) => p.slot === part.slot) === i).map(([part]) => part.id);
