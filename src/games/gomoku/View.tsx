@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { fx, HUES } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import play from "../play/play.module.css";
 import { useGrid } from "../play/grid";
 import { useTurns } from "../play/turn";
@@ -16,6 +18,15 @@ export default function GomokuGame(props: GameViewProps) {
   const [placed, setPlaced] = useState<number | null>(null);
   const touch = useRef(false);
   const { cell, onKeyDown } = useGrid(SIZE, SIZE * SIZE);
+  const board = useRef<HTMLDivElement>(null);
+  useChange(view, (now, before) => {
+    const at = (i: number) => board.current?.children[i];
+    if (now.stones > before.stones && now.last !== null) { fx.ring(at(now.last), HUES.dust[0], 34); fx.burst(at(now.last), { n: 8, colors: HUES.dust, speed: 170, life: 0.35 }); }
+    if (!now.winner || before.winner) return;
+    const won = now.winner === "b";
+    now.line.forEach((i, k) => { fx.burst(at(i), { n: 12, shape: "star", colors: won ? HUES.gold : HUES.bad, speed: 260, size: 3.6, life: 0.8, wait: 0.15 + k * 0.1 }); fx.ring(at(i), won ? HUES.gold[1] : HUES.bad[0], 40, { wait: 0.15 + k * 0.1 }); });
+    if (won) { fx.cheer(board.current, 3); fx.word(board.current, "오목!", { size: 56, life: 1500, wait: 0.4 }); } else fx.shake(board.current, 7, 340);
+  });
   const put = async (i: number) => {
     if (busy || view.winner || view.board[i] !== ".") return;
     // 휴대폰에서는 칸이 작아 잘못 누르기 쉽다. 한 번 눌러 고르고 다시 눌러 둔다.
@@ -29,7 +40,7 @@ export default function GomokuGame(props: GameViewProps) {
   return (
     <div className={play.game}>
       <div className={play.bar}><p><strong data-testid="score">{view.stones}</strong>수 <span role="status">{message}</span></p></div>
-      <div className={styles.board} role="group" aria-label="오목판" onKeyDown={onKeyDown} onPointerDown={(e) => { touch.current = e.pointerType === "touch"; }}>
+      <div ref={board} className={styles.board} role="group" aria-label="오목판" onKeyDown={onKeyDown} onPointerDown={(e) => { touch.current = e.pointerType === "touch"; }}>
         {[...view.board].map((stone, i) => {
           const shown = i === placed ? "b" : stone;
           return (

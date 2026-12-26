@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import ui from "@/ui/controls.module.css";
+import { fx, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import type { GameCore, ReplayEvent, ReplayLog } from "../sdk/types";
 import styles from "./play.module.css";
 
@@ -134,14 +136,15 @@ export function useKeys(onDown: (code: string, repeat: boolean) => boolean | voi
 
 /** 실시간 게임의 공통 틀: 점수, 일시 정지 단추, 준비와 멈춤 안내. */
 export function RealtimeFrame({ game, status, size = "square", controls, children }: { game: Pick<Realtime<unknown, never>, "phase" | "over" | "toggle">; status: ReactNode; size?: "square" | "wide" | "tall"; controls?: ReactNode; children: ReactNode }) {
-  const { phase, over, toggle } = game;
+  const { phase, over, toggle } = game, stage = useRef<HTMLDivElement>(null);
+  useChange(phase, (now) => { if (now === "running" && !over) { fx.word(pointIn(stage.current, 0.5, 0.5), "시작!", { size: 40, life: 600 }); fx.ring(stage.current, undefined, 110); } });
   return (
     <div className={styles.game} data-size={size}>
       <div className={styles.bar}>
         <p>{status}</p>
         {!over && <button type="button" className={ui.secondary} onClick={toggle} disabled={phase === "ready"}>{phase === "paused" ? "계속하기" : "일시 정지"}</button>}
       </div>
-      <div className={styles.stage} data-phase={phase}>
+      <div ref={stage} className={styles.stage} data-phase={phase}>
         {children}
         {!over && phase !== "running" && (
           <div className={styles.cover} role="status">

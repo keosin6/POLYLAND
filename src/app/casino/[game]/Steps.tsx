@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { StepView } from "@/modules/casino/solo";
 import { CHESTS, TRAPS, type StepId, type StepMove } from "@/modules/casino/steps";
 import ui from "@/ui/controls.module.css";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { Pixels } from "@/ui/Pixels";
 import { ask, messageOf } from "../api";
 import { Bets, Purse, usePurse } from "../Bets";
 import { Card } from "../Cards";
 import styles from "../casino.module.css";
+import { showSpoils } from "../spoils";
 import { CHEST_ART, GEM_ART, TRAP_ART } from "./art";
 import own from "./games.module.css";
 
@@ -28,6 +31,26 @@ export function Steps({ game, start, ...purse }: { game: StepId; start: StepView
       setMoney({ balance, left });
     } catch (e) { setError(messageOf(e)); } finally { setBusy(false); }
   };
+  const stage = useRef<HTMLDivElement>(null);
+  useChange(round, (now, before) => {
+    if (now && now.id !== before?.id) fx.clear();
+    if (!now || now.id !== before?.id) return;
+    const box = (i: number) => stage.current?.querySelectorAll("button")[i], card = stage.current?.querySelector(`.${own.big}`);
+    if (now.over === "taken") { showSpoils(stage.current, now); return; }
+    if (now.over) {
+      const at = game === "chests" ? box(now.opened.at(-1) ?? 0) : card;
+      fx.shake(stage.current, 11, 440);
+      if (game === "chests") { fx.blast(at, 1.2); now.trapsAt?.forEach((i, k) => { if (!now.opened.includes(i)) fx.puff(box(i), 5, 0.2 + k * 0.05); }); }
+      else fx.burst(at, { n: 24, colors: HUES.bad, speed: 340, size: 3.4 });
+      return;
+    }
+    if (now.count <= before.count) return;
+    // 이어서 맞힐수록 조금씩 화려해진다.
+    const at = game === "chests" ? box(now.opened.find((i) => !before.opened.includes(i)) ?? 0) : card, n = Math.min(10, now.count);
+    fx.burst(at, { n: 12 + n * 2, shape: "star", colors: HUES.gold, speed: 260 + n * 18, size: 3.4, life: 0.7 });
+    fx.ring(at, HUES.gold[1], 54 + n * 7);
+    fx.word(pointIn(at, 0.5, 0.1), `${now.multiplier.toFixed(2)}배`, { size: 22 + n * 2, life: 800 });
+  });
   const playing = !!round && !round.over, move = (m: StepMove) => round && void send({ do: "move", id: round.id, count: round.count, move: m });
   const worth = round ? Math.floor(round.bet * round.multiplier + 1e-9) : 0;
   return (
@@ -35,14 +58,14 @@ export function Steps({ game, start, ...purse }: { game: StepId; start: StepView
       <Purse {...money} />
       <div className={styles.solo} data-playing>
         {game === "hilo" ? (
-          <div className={own.stage}>
+          <div ref={stage} className={own.stage}>
             <div className={own.hilo}>
               <div key={round ? `${round.id}${round.cards.length}` : "none"} className={own.big}><Card card={round?.cards.at(-1) ?? null} /></div>
               {round && round.cards.length > 1 && <div className={own.past} aria-label="지난 카드">{round.cards.slice(0, -1).slice(-7).map((c, i) => <Card key={`${i}-${c}`} card={c} />)}</div>}
             </div>
           </div>
         ) : (
-          <div className={own.stage}>
+          <div ref={stage} className={own.stage}>
             <div className={own.chests} role="group" aria-label="상자">
               {Array.from({ length: CHESTS }, (_, i) => {
                 const opened = round?.opened.includes(i), trap = round?.trapsAt?.includes(i), state = trap ? "trap" : opened ? "gem" : "closed";

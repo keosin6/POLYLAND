@@ -1,10 +1,13 @@
 "use client";
 
+import { useRef } from "react";
 import { FRAME_H, FRAME_W, PAD_TOP, PAD_X } from "@/modules/avatar/sprite";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { PixelCanvas, useAvatarSheet, type Paint } from "../play/PixelCanvas";
 import { PadButton, RealtimeFrame, useKeys, useRealtime } from "../play/realtime";
 import type { GameViewProps } from "../views";
-import { endlessRunCore, GROUND, HEIGHT, OBSTACLES, RUNNER_X, TICK_MS, WIDTH, type RunInput, type RunState } from "./core";
+import { endlessRunCore, GROUND, HEIGHT, OBSTACLES, RUNNER_X, speedOf, TICK_MS, WIDTH, type RunInput, type RunState } from "./core";
 
 const KEYS: Record<string, RunInput> = { Space: "jump", ArrowUp: "jump", KeyW: "jump", ArrowDown: "duckOn", KeyS: "duckOn" };
 const RELEASE = ["duckOff"] as const;
@@ -39,6 +42,9 @@ function obstacle(kind: keyof typeof OBSTACLES, x: number, paint: Paint) {
 
 function draw(s: RunState, ctx: CanvasRenderingContext2D, paint: Paint, sheet: HTMLCanvasElement | null) {
   scenery(s.dist, paint);
+  // 빨라질수록 바람 줄기가 길고 많아진다.
+  const rush = (speedOf(s.dist) - 3.2) / 4.3;
+  for (let i = 0; i < rush * 12; i++) paint(i % 3 ? "#d9b8a8" : "#fff0d0", WIDTH - ((s.dist * (2 + (i % 3) * 0.5) + i * 97) % (WIDTH + 60)), 14 + ((i * 37) % 88), 10 + rush * 26, 1);
   for (const o of s.obstacles) if (o.at - s.dist < WIDTH + 10) obstacle(o.kind, o.at - s.dist, paint);
   paint("#6b5c60", RUNNER_X - 3 + s.height * 0.05, GROUND - 1, 20 - s.height * 0.1, 3);
   if (!sheet) return;
@@ -51,7 +57,27 @@ function draw(s: RunState, ctx: CanvasRenderingContext2D, paint: Paint, sheet: H
 export default function EndlessRunView({ seed, mode, avatar, finish }: GameViewProps) {
   const game = useRealtime({ core: endlessRunCore, seed: seed!, mode, tickMs: tick, onPause: RELEASE, finish });
   const sheet = useAvatarSheet(avatar);
-  const { state, act } = game;
+  const { state, act } = game, stage = useRef<HTMLDivElement>(null);
+  useChange(state, (now, before) => {
+    const foot = pointIn(stage.current, (RUNNER_X + 4) / WIDTH, GROUND / HEIGHT), back = { to: Math.PI * 1.08, wide: 0.7 }, aloft = now.height > 0, was = before.height > 0, m = endlessRunCore.result(now).score, old = endlessRunCore.result(before).score;
+    if (now.hit && !before.hit) {
+      const body = pointIn(stage.current, (RUNNER_X + 12) / WIDTH, (GROUND - 14 - now.height) / HEIGHT);
+      fx.shake(stage.current, 13, 480);
+      fx.flash(stage.current, HUES.bad[0]);
+      fx.blast(body, 0.9);
+      fx.burst(body, { n: 20, colors: ["#b27a48", "#d69c61", "#7a4d32"], speed: 460, size: 4, life: 0.9 });
+      fx.word(body, "쿵!", { size: 44, color: "#ffb79a", life: 1000 });
+      return;
+    }
+    if (aloft && !was) { fx.puff(foot, 6); fx.burst(foot, { n: 6, colors: HUES.dust, speed: 200, ...back, life: 0.35 }); }
+    if (!aloft && was) { fx.puff(foot, 8); fx.ring(foot, HUES.dust[0], 30, { life: 0.25 }); }
+    if (!aloft && Math.floor(now.dist / 26) > Math.floor(before.dist / 26)) fx.burst(foot, { n: now.ducking ? 4 : 2, colors: now.ducking ? HUES.gold : HUES.dust, shape: now.ducking ? "spark" : "dot", speed: 230, ...back, fall: 240, life: 0.4 });
+    if (Math.floor(m / 100) > Math.floor(old / 100)) {
+      const far = Math.floor(m / 100) * 100, big = far % 500 === 0;
+      fx.word(pointIn(stage.current, 0.5, 0.35), `${far.toLocaleString("ko-KR")} m!`, { size: big ? 46 : 32, life: 1000 });
+      fx.cheer(stage.current, big ? 2 : 1);
+    }
+  });
   useKeys((code, again) => {
     const input = KEYS[code];
     if (input && !again) act(input);
@@ -64,7 +90,7 @@ export default function EndlessRunView({ seed, mode, avatar, finish }: GameViewP
       status={<>달린 거리 <strong data-testid="score">{endlessRunCore.result(state).score.toLocaleString("ko-KR")}</strong> m</>}
       controls={<><PadButton wide label="숙이기" onPress={() => act("duckOn")} onRelease={() => act("duckOff")} /><PadButton wide label="뛰기" onPress={() => act("jump")} /></>}
     >
-      <div onPointerDown={() => act("jump")}>
+      <div ref={stage} onPointerDown={() => act("jump")}>
         <PixelCanvas width={WIDTH} height={HEIGHT} label="무한 달리기 화면" draw={(ctx, paint) => draw(state, ctx, paint, sheet)} />
       </div>
     </RealtimeFrame>

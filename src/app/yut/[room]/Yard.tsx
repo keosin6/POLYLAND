@@ -7,12 +7,14 @@ import type { RoomAction, YutEvent } from "@/modules/yut/room";
 import type { RoomNews } from "@/modules/yut/rooms";
 import { DONE, THROW_NAMES, WAIT, type Option, type Sticks as Four, type Throw } from "@/modules/yut/rules";
 import type { YutReply } from "@/app/api/yut/[room]/route";
+import { fx, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { AvatarPreview } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
 import { Pixels } from "@/ui/Pixels";
 import { HORSE, horseColors } from "../art";
 import styles from "../yut.module.css";
-import { Board } from "./Board";
+import { Board, spotOf } from "./Board";
 import { Sticks } from "./Sticks";
 
 /** 몇이서 할 때와 여럿이 모였을 때 소식을 묻는 간격. 무료 서버의 요청 한도를 아끼려고 다르게 둔다. */
@@ -152,8 +154,43 @@ export function Yard({ id, me, leads, start }: { id: string; me: string; leads: 
   const face = playing && scene?.name !== view.actorName ? [] : view.face;
   const shown = board.length === view.teams ? board : view.board;
 
+  const yard = useRef<HTMLDivElement>(null);
+  const spot = (at: number) => { const [x, y] = spotOf(at); return pointIn(yard.current?.querySelector(`.${styles.board}`), x / 240, y / 240); };
+  // 윷가락이 떨어져 결과가 보이는 순간
+  useChange(sticks, (now, before) => {
+    const mat = yard.current?.querySelector(`.${styles.sticks}`);
+    if (now.rolling || !before.rolling || now.value === null || !mat) return;
+    fx.puff(pointIn(mat, 0.5, 0.8), 10);
+    if (now.value >= 4) { fx.cheer(mat, now.value === 5 ? 3 : 2); fx.shake(mat, 8, 300); }
+    fx.word(mat, `${THROW_NAMES[now.value]}!`, { size: now.value >= 4 ? 64 : 38, color: now.value === -1 ? "#c4c2da" : undefined, life: now.value >= 4 ? 1400 : 800 });
+  });
+  // 말이 한 칸 옮길 때마다, 잡을 때, 났을 때
+  useChange(board, (now, before) => {
+    if (!playing || scene?.kind !== "move") return;
+    const colors = [TEAMS[scene.team]!.light, TEAMS[scene.team]!.color, "#fff4cf"];
+    now.forEach((side, t) => {
+      const i = side.findIndex((at, k) => at !== before[t]?.[k]);
+      if (i < 0) return;
+      const at = side[i]!, old = before[t]![i]!;
+      if (t !== scene.team) {
+        if (at !== WAIT) return;
+        fx.blast(spot(old), 0.8);
+        fx.burst(spot(old), { n: 20, colors: [TEAMS[t]!.light, TEAMS[t]!.color], speed: 420, size: 4, life: 0.9 });
+        fx.shake(yard.current?.querySelector(`.${styles.board}`), 10, 380);
+        fx.word(spot(old), "잡았다!", { size: 48, color: "#ffc566", life: 1300 });
+      } else if (at === DONE) { const home = spot(old === WAIT || old === DONE ? 20 : old); fx.cheer(yard.current?.querySelector(`.${styles.board}`), 2); fx.burst(home, { n: 26, shape: "star", colors, speed: 380, size: 4, life: 1 }); fx.word(home, "났다!", { size: 48, life: 1300 }); }
+      else if (at !== WAIT) { fx.burst(spot(at), { n: 6, colors, speed: 160, size: 2.8, life: 0.35 }); fx.ring(spot(at), colors[0], 34, { life: 0.3 }); }
+    });
+  });
+  useChange(view.phase === "over" && !playing, (won) => {
+    if (!won) return;
+    const ours = !mine || mine.team === view.winner;
+    fx.cheer(yard.current, ours ? 3 : 1);
+    fx.word(pointIn(yard.current, 0.5, 0.35), `${TEAMS[view.winner!]!.name} 승리!`, { size: 56, life: 2200 });
+  });
+
   return (
-    <div className={styles.yard} data-playing={(joined && inPlay) || undefined}>
+    <div ref={yard} className={styles.yard} data-playing={(joined && inPlay) || undefined}>
       <div className={styles.play}>
         <Board board={shown} options={locked ? [] : options} team={view.turn} onPick={move} />
         <div className={styles.side}>

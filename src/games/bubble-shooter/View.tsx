@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { fx, HUES, pointIn } from "@/ui/fx";
 import { PixelCanvas, type Paint } from "../play/PixelCanvas";
 import { useKeys } from "../play/realtime";
 import play from "../play/play.module.css";
@@ -23,13 +24,38 @@ function bubble(paint: Paint, color: number, cx: number, cy: number) {
   for (const [mx, my, w, h] of mark) paint(dark, x + mx!, y + my!, w!, h!);
 }
 
+/** 방울이 붙은 뒤의 효과. 터진 방울은 맞은 곳에서 멀수록 늦게 터진다. */
+function popped(stage: Element | null, before: BubbleState, after: BubbleState, end: { x: number; y: number }, color: number) {
+  const at = (x: number, y: number) => pointIn(stage, x / WIDTH, y / HEIGHT), hit = at(end.x, end.y), gained = after.score - before.score;
+  if (!gained) {
+    fx.burst(hit, { n: 6, colors: COLORS[color - 1]!, speed: 130, life: 0.3 });
+    if (after.misses < before.misses) { fx.shake(stage, 7, 260); fx.flash(stage, HUES.bad[1], [0, 0, 1, ROW_H / HEIGHT]); }
+    return;
+  }
+  let count = 1;
+  fx.burst(hit, { n: 10, colors: COLORS[color - 1]!, speed: 260, size: 3 });
+  // 판을 비워 새 줄이 나온 때는 있던 방울이 모두 터진 것이다.
+  const cleared = gained >= 500;
+  before.rows.forEach((row, r) => row.forEach((was, c) => {
+    if (!was || (!cleared && after.rows[r]?.[c])) return;
+    count++;
+    const p = centerOf(r, c, before.shift), wait = Math.hypot(p.x - end.x, p.y - end.y) / 300, same = was === color;
+    fx.burst(at(p.x, p.y), { n: 9, colors: COLORS[was - 1]!, speed: same ? 260 : 120, size: 3.4, fall: same ? 420 : 1100, life: same ? 0.6 : 0.9, wait });
+    fx.ring(at(p.x, p.y), COLORS[was - 1]![1], 30, { wait, life: 0.3 });
+  }));
+  fx.word(hit, `+${gained}`, { size: Math.min(48, 20 + count * 2), life: 900 });
+  if (count >= 6) fx.shake(stage, Math.min(10, count * 0.8), 240);
+  if (cleared) { fx.cheer(stage, 3); fx.word(at(WIDTH / 2, HEIGHT * 0.4), "모두 터뜨렸어요!", { size: 36, life: 1500 }); }
+  else if (count >= 10) { fx.cheer(stage, count >= 16 ? 2 : 1); fx.word(at(WIDTH / 2, HEIGHT * 0.45), `${count}개 한꺼번에!`, { size: 34, life: 1100, wait: 0.2 }); }
+}
+
 /** 화면의 한 점을 겨누는 방향. 너무 낮은 각도는 쏠 수 있는 가장 낮은 각도로 바꾼다. */
 function aimAt(x: number, y: number): Aim {
   const dx = x - SHOOTER.x, dy = Math.max(1, SHOOTER.y - y), scale = 1000 / Math.max(Math.abs(dx), dy);
   return { dx: Math.round(dx * scale), dy: Math.max(130, Math.round(dy * scale)) };
 }
 
-interface Flight { path: readonly { x: number; y: number }[]; color: number; after: BubbleState }
+interface Flight { before: BubbleState; path: readonly { x: number; y: number }[]; color: number; after: BubbleState }
 
 export default function BubbleShooterView({ seed, mode, finish }: GameViewProps) {
   const [state, setState] = useState(() => bubbleCore.init(seed!, mode));
@@ -37,7 +63,7 @@ export default function BubbleShooterView({ seed, mode, finish }: GameViewProps)
   const [flight, setFlight] = useState<Flight | null>(null);
   const [step, setStep] = useState(0);
   const events = useRef<ReplayEvent[]>([]);
-  const { over } = bubbleCore.result(state);
+  const { over } = bubbleCore.result(state), stage = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!flight) return;
@@ -46,9 +72,12 @@ export default function BubbleShooterView({ seed, mode, finish }: GameViewProps)
       at += 3;
       if (at < flight.path.length) {
         setStep(at);
+        const p = flight.path[at]!;
+        fx.burst(pointIn(stage.current, p.x / WIDTH, p.y / HEIGHT), { n: 2, colors: COLORS[flight.color - 1]!, speed: 60, size: 2.6, fall: 60, life: 0.35, spread: 5 });
         frame = requestAnimationFrame(fly);
         return;
       }
+      popped(stage.current, flight.before, flight.after, flight.path.at(-1)!, flight.color);
       setState(flight.after);
       setFlight(null);
       if (bubbleCore.result(flight.after).over) finish({ events: events.current, endTick: 0 });
@@ -60,7 +89,8 @@ export default function BubbleShooterView({ seed, mode, finish }: GameViewProps)
     if (flight || over) return;
     events.current.push({ tick: 0, input: aim });
     setStep(0);
-    setFlight({ path: trace(state, aim).path, color: state.current, after: bubbleCore.apply(state, aim) });
+    fx.puff(pointIn(stage.current, SHOOTER.x / WIDTH, SHOOTER.y / HEIGHT), 5);
+    setFlight({ before: state, path: trace(state, aim).path, color: state.current, after: bubbleCore.apply(state, aim) });
   }, [flight, over, state]);
 
   const turn = (by: number) => setAngle((old) => {
@@ -98,6 +128,7 @@ export default function BubbleShooterView({ seed, mode, finish }: GameViewProps)
         <p>점수 <strong data-testid="score">{state.score.toLocaleString("ko-KR")}</strong> <span>{MISSES_PER_ROW - state.misses}번 더 놓치면 한 줄 내려와요</span></p>
       </div>
       <div
+        ref={stage}
         className={play.stage}
         onPointerMove={(e) => setAngle(pointed(e))}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setAngle(pointed(e)); }}

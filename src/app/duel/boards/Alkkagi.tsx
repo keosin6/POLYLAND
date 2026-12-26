@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BOARD, flick, PULL_MAX, PULL_MIN, RADIUS, sideOf, type AlkkagiState, type Spot } from "@/modules/duel/alkkagi";
+import { fx, HUES, pointIn } from "@/ui/fx";
 import styles from "./boards.module.css";
 import type { BoardProps } from "./Grid";
 
@@ -12,6 +13,19 @@ export function AlkkagiBoard({ state, side, active, onMove }: BoardProps<Alkkagi
   const [pull, setPull] = useState<{ stone: number; x: number; y: number } | null>(null);
   const before = useRef(state), svg = useRef<SVGSVGElement>(null);
 
+  /** 장면 사이에 방향이 확 바뀐 돌은 부딪힌 것이고, 사라진 돌은 판 밖으로 떨어진 것이다. */
+  const clash = (frames: readonly Spot[][], from: number, to: number) => {
+    const at = ([x, y]: readonly [number, number]) => { const [a, b] = side === 1 ? [BOARD - x, BOARD - y] : [x, y]; return pointIn(svg.current, (a + EDGE) / VIEW, (b + EDGE) / VIEW); };
+    for (let n = Math.max(2, from); n <= to; n++) frames[n]!.forEach((now, i) => {
+      const old = frames[n - 1]![i], older = frames[n - 2]![i];
+      if (!old) return;
+      if (!now) { fx.burst(at(old), { n: 24, colors: sideOf(i) ? ["#f3ead8", "#a8977c", "#ffffff"] : ["#2b2836", "#7c7892", "#4c465e"], speed: 420, size: 4, life: 0.9 }); fx.ring(at(old), HUES.gold[1], 90); fx.puff(at(old), 9); fx.shake(svg.current, 8, 300); fx.word(at(old), "탈락!", { size: 32, life: 1000 }); return; }
+      if (older && old[0] === older[0] && old[1] === older[1] && (now[0] !== old[0] || now[1] !== old[1]) && n > 2) { fx.burst(at(old), { n: 14, shape: "spark", colors: HUES.gold, speed: 420, life: 0.35 }); fx.ring(at(old), HUES.star[0], 40, { life: 0.25 }); fx.shake(svg.current, 4, 140); }
+    });
+  };
+  const clashRef = useRef(clash);
+  useEffect(() => { clashRef.current = clash; });
+
   // 새 수가 오면 서버와 같은 계산으로 튕기는 모습을 보여 준다.
   useEffect(() => {
     const old = before.current;
@@ -19,10 +33,14 @@ export function AlkkagiBoard({ state, side, active, onMove }: BoardProps<Alkkagi
     const frames: Spot[][] = [];
     if (state.last && state.shots === old.shots + 1 && old.stones[state.last.stone] && !matchMedia("(prefers-reduced-motion: reduce)").matches) flick(old.stones, state.last, (s) => frames.push(s));
     const start = performance.now();
+    let seen = 0;
     let id = requestAnimationFrame(function draw(now) {
       const n = Math.floor((now - start) / (1000 / 60));
-      if (n >= frames.length) { setStones(state.stones); setMoving(false); return; }
+      if (n >= frames.length) {
+        if (frames.length > seen + 1) clashRef.current(frames, seen + 1, frames.length - 1);
+        setStones(state.stones); setMoving(false); return; }
       setMoving(true);
+      if (n > seen) { clashRef.current(frames, seen + 1, n); seen = n; }
       setStones(frames[Math.max(0, n)]!);
       id = requestAnimationFrame(draw);
     });

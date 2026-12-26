@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import ui from "@/ui/controls.module.css";
+import { fx, HUES } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import play from "../play/play.module.css";
 import { useGrid } from "../play/grid";
 import { useKeys } from "../play/realtime";
@@ -9,6 +11,8 @@ import { useTurns } from "../play/turn";
 import type { GameViewProps } from "../views";
 import { PEERS, type SudokuView } from "./core";
 import styles from "./view.module.css";
+
+const UNITS = Array.from({ length: 9 }, (_, n) => n).flatMap((n) => { const nine = Array.from({ length: 9 }, (_, k) => k); return [nine.map((k) => n * 9 + k), nine.map((k) => k * 9 + n), nine.map((k) => (Math.floor(n / 3) * 3 + Math.floor(k / 3)) * 9 + (n % 3) * 3 + (k % 3))]; });
 
 export default function SudokuGame(props: GameViewProps) {
   const { view, busy, submit } = useTurns<SudokuView>(props);
@@ -37,6 +41,26 @@ export default function SudokuGame(props: GameViewProps) {
   const clashes = (i: number) => !!at(i) && PEERS[i]!.some((p) => at(p) === at(i));
   const clash = Array.from({ length: 81 }, (_, i) => clashes(i));
 
+  // 가로, 세로, 상자 하나를 겹침 없이 채우면 그 줄을 따라 빛이 흐른다. 맞는 답인지는 알려 주지 않는다.
+  const board = useRef<HTMLDivElement>(null), grid = Array.from({ length: 81 }, (_, i) => at(i) || ".").join("");
+  useChange(grid, (now, before) => {
+    if (!before.replaceAll(".", "")) return;
+    const cell = (i: number) => board.current?.children[i], changed = [...now].findIndex((d, i) => d !== before[i] && d !== ".");
+    if (changed < 0) return;
+    if (clash[changed]) { fx.shake(cell(changed), 4, 220); fx.burst(cell(changed), { n: 6, colors: HUES.bad, speed: 160 }); return; }
+    fx.pop(cell(changed), 1.2);
+    fx.burst(cell(changed), { n: 5, shape: "star", colors: HUES.star, speed: 150, size: 2.4, life: 0.4 });
+    const full = UNITS.filter((unit) => unit.includes(changed) && unit.every((i) => now[i] !== "." && !clash[i]));
+    for (const unit of full) unit.forEach((i, k) => { fx.flash(cell(i), HUES.gold[1], undefined, { wait: k * 0.045, life: 0.45 }); fx.burst(cell(i), { n: 4, shape: "star", colors: HUES.gold, speed: 170, size: 3, life: 0.6, wait: k * 0.045 }); });
+    if (full.length > 1) fx.word(cell(changed), `${full.length}곳 완성!`, { size: 24, life: 900 });
+  });
+  useChange(solved, (now) => {
+    if (!now) return;
+    for (let i = 0; i < 81; i++) fx.flash(board.current?.children[i], HUES.gold[i % 3], undefined, { wait: ((i % 9) + Math.floor(i / 9)) * 0.05, life: 0.5 });
+    fx.cheer(board.current, 3);
+    fx.word(board.current, "다 풀었어요!", { size: 46, life: 1600, wait: 0.3 });
+  });
+
   const put = (digit: string) => {
     if (!puzzle || solved || puzzle[focus] !== "0") return;
     if (noting && digit) {
@@ -64,7 +88,7 @@ export default function SudokuGame(props: GameViewProps) {
   return (
     <div className={play.game}>
       <div className={play.bar}><p><strong>{seconds}</strong>초 <span>빈칸 {puzzle ? Array.from({ length: 81 }, (_, i) => i).filter((i) => !at(i)).length : 0}개</span></p></div>
-      <div className={styles.board} role="group" aria-label="스도쿠 판" onKeyDown={onKeyDown}>
+      <div ref={board} className={styles.board} role="group" aria-label="스도쿠 판" onKeyDown={onKeyDown}>
         {Array.from({ length: 81 }, (_, i) => {
           const value = at(i), given = !!puzzle && puzzle[i] !== "0";
           return (

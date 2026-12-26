@@ -1,5 +1,8 @@
 "use client";
 
+import { useRef } from "react";
+import { fx, HUES } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { PixelIcon, type IconName } from "@/ui/PixelIcon";
 import play from "../play/play.module.css";
 import { useGrid } from "../play/grid";
@@ -17,12 +20,25 @@ export default function MemoryCardsView(props: GameViewProps) {
   const { view, busy, submit } = useTurns<MemoryView>(props);
   const { width } = LEVELS[view.level];
   const { cell, onKeyDown } = useGrid(width, view.cards.length);
+  const table = useRef<HTMLDivElement>(null);
+  useChange(view, (now, before) => {
+    const card = (i: number) => table.current?.children[i], fresh = now.matched.filter((i) => !before.matched.includes(i));
+    fresh.forEach((i, k) => {
+      fx.burst(card(i), { n: 16, shape: "star", colors: HUES.star, speed: 300, size: 4, fall: 120, life: 0.8, wait: k * 0.08 });
+      fx.burst(card(i), { n: 8, shape: "paper", colors: HUES.party, speed: 320, size: 3, life: 1, wait: k * 0.08 });
+      fx.ring(card(i), HUES.gold[1], 70, { wait: k * 0.08 });
+      fx.pop(card(i), 1.12);
+    });
+    if (fresh.length) fx.word(card(fresh.at(-1)!), "짝!", { size: 28, life: 700 });
+    else if (now.open.length === 2 && now.turns > before.turns) for (const i of now.open) fx.shake(card(i), 4, 220);
+    if (now.over && !before.over) { fx.cheer(table.current, 3); fx.word(table.current, "모두 맞혔어요!", { size: 40, life: 1500, wait: 0.2 }); }
+  });
   const open = view.open.length === 2 ? [] : view.open;
   const flip = (i: number) => { if (!busy && !view.over && !view.matched.includes(i) && !open.includes(i)) void submit({ card: i }); };
   return (
     <div className={play.game}>
       <div className={play.bar}><p>뒤집은 횟수 <strong data-testid="score">{view.turns}</strong> <span>맞춘 짝 {view.matched.length / 2} / {view.cards.length / 2}</span></p></div>
-      <div className={styles.table} data-width={width} role="group" aria-label="카드" onKeyDown={onKeyDown}>
+      <div ref={table} className={styles.table} data-width={width} role="group" aria-label="카드" onKeyDown={onKeyDown}>
         {view.cards.map((face, i) => (
           <button key={i} type="button" {...cell(i)} data-face={face ?? undefined} data-tint={face === null ? undefined : face % 6} data-matched={view.matched.includes(i) || undefined} aria-label={`${i + 1}번 카드 ${face === null ? "덮임" : FACES[face]![1]}`} onClick={() => flip(i)}>
             {face !== null && <PixelIcon key="face" name={FACES[face]![0]} size={48} />}

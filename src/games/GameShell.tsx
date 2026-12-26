@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import type { RunResult, StartedRun } from "@/modules/runs/runs";
 import ui from "@/ui/controls.module.css";
+import { fx, pointIn } from "@/ui/fx";
 import { ApiError, finishRun, sendInput, startRun } from "./api";
 import { findGame, formatScore, modesOf } from "./catalog";
 import type { ReplayLog } from "./sdk/types";
@@ -121,11 +122,21 @@ export function GameShell({ gameId, howTo, avatar }: { gameId: string; howTo: re
 }
 
 function Outcome({ gameId, result }: { gameId: string; result: RunResult }) {
-  const game = findGame(gameId)!;
+  const game = findGame(gameId)!, box = useRef<HTMLDivElement>(null);
+  // 판마다 한 번, 기록과 보상만큼 축하한다.
+  useEffect(() => {
+    const el = box.current;
+    if (!el || result.status === "rejected" || result.status === "failed") return;
+    const best = result.isBest && result.previousBest !== null, extra = result.missions.length + result.achievements.length;
+    if (best || extra) fx.cheer(el, best && extra ? 3 : 2);
+    if (best) fx.word(pointIn(el, 0.5, 0.2), "최고 기록!", { size: 40, life: 1500 });
+    if (result.reward > 0) fx.coins(pointIn(el, 0.12, 0.7), Math.min(26, 8 + result.reward / 4), 0.15);
+    if (extra) fx.word(pointIn(el, 0.5, 0.75), result.achievements.length ? "업적 달성!" : "미션 완료!", { size: 28, color: "#c9e39a", life: 1500, wait: 0.5 });
+  }, [result]);
   if (result.status === "rejected") return <p className={styles.outcome} role="status">이 판은 확인을 통과하지 못해 기록하지 않았어요.</p>;
   if (result.status === "failed") return <p className={styles.outcome} role="status">{game.scoreOrder === "asc" ? "이번에는 끝까지 못 갔어요. 기록은 이긴 판만 남아요." : "이번에는 점수를 얻지 못해 기록이 남지 않았어요."}</p>;
   return (
-    <div className={styles.outcome} role="status">
+    <div ref={box} className={styles.outcome} role="status">
       <strong>{formatScore(game, result.score)}</strong>
       <span>
         {result.isBest

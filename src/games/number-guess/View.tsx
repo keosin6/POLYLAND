@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import ui from "@/ui/controls.module.css";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import play from "../play/play.module.css";
 import { useKeys } from "../play/realtime";
 import { useTurns } from "../play/turn";
@@ -12,7 +14,17 @@ import styles from "./view.module.css";
 export default function NumberGuessView(props: GameViewProps) {
   const { view, busy, submit } = useTurns<GuessView>(props);
   const [typed, setTyped] = useState("");
-  const { length, tries } = LEVELS[view.level];
+  const { length, tries } = LEVELS[view.level], board = useRef<HTMLDivElement>(null);
+  useChange(view, (now, before) => {
+    if (now.guesses.length === before.guesses.length) return;
+    const g = now.guesses.at(-1)!, row = board.current?.querySelector("ol")?.lastElementChild;
+    if (now.over && now.won) { fx.cheer(board.current, 3); fx.word(board.current, "정답!", { size: 56, life: 1500 }); return; }
+    if (now.over) { fx.shake(board.current, 8, 360); return; }
+    if (!g.strikes && !g.balls) { fx.shake(row, 5, 220); fx.puff(row, 6); return; }
+    fx.burst(row, { n: g.strikes * 14, shape: "star", colors: HUES.gold, speed: 320, size: 4, life: 0.7, spread: 30 });
+    fx.burst(row, { n: g.balls * 7, colors: HUES.water, speed: 220, size: 3, spread: 30 });
+    if (g.strikes) fx.word(pointIn(row, 0.5, 0), `${g.strikes} 스트라이크!`, { size: 22 + g.strikes * 5, life: 900 });
+  });
   const add = (d: string) => setTyped((old) => (old.length < length && !old.includes(d) ? old + d : old));
   const erase = () => setTyped((old) => old.slice(0, -1));
   const guess = async () => { if (isGuess(typed, view.level) && !busy && (await submit({ digits: typed }))) setTyped(""); };
@@ -27,7 +39,7 @@ export default function NumberGuessView(props: GameViewProps) {
   return (
     <div className={play.game}>
       <div className={play.bar}><p><strong data-testid="score">{view.guesses.length}</strong>번 냈어요 <span>남은 기회 {tries - view.guesses.length}번</span></p></div>
-      <div className={styles.board}>
+      <div ref={board} className={styles.board}>
         <ol className={styles.log} aria-label="지금까지 낸 숫자">
           {view.guesses.map((g, i) => (
             <li key={i} data-hit={g.strikes === length || undefined}>

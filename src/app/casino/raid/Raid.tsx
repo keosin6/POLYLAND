@@ -5,6 +5,8 @@ import { RAID_LENGTH, RAID_MS, RAID_SLIPS, readPresses, type RaidKey } from "@/m
 import type { RaidView } from "@/modules/casino/raids";
 import { AvatarPreview } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { messageOf } from "../api";
 import { CHASE_H, CHASE_W, createChase } from "./chase";
 import styles from "./raid.module.css";
@@ -94,6 +96,18 @@ export function Raid({ first, items, practice = false, onStart, onFinish, onClos
     return () => { stopped = true; cancelAnimationFrame(raf); };
   }, [items, running, raid.status]);
 
+  const keys = useRef<HTMLOListElement>(null);
+  useChange(read, (now, before) => {
+    if (!running) return;
+    if (now.at > before.at) { const key = keys.current?.children[now.at - 1]; fx.burst(key, { n: 12, shape: "star", colors: HUES.gold, speed: 280, size: 3.2, life: 0.5 }); fx.ring(key, HUES.gold[1], 46); fx.pop(key, 1.25); }
+    if (now.slips > before.slips) { fx.shake(dialog.current, 12, 360); fx.flash(canvas.current, HUES.bad[1]); fx.word(canvas.current, "넘어졌다!", { size: 36, color: "#ffb79a", life: 800 }); }
+  });
+  useChange(raid.status, (now) => {
+    if (now === "running") { fx.word(canvas.current, "달려!", { size: 52, life: 700 }); fx.puff(pointIn(canvas.current, 0.5, 0.85), 14); }
+    if (now === "escaped") { fx.cheer(dialog.current, 3); fx.word(pointIn(dialog.current, 0.5, 0.3), "따돌렸다!", { size: 52, life: 1500 }); }
+    if (now === "caught") { fx.shake(dialog.current, 14, 520); fx.burst(pointIn(dialog.current, 0.5, 0.35), { n: 30, colors: HUES.smoke, shape: "smoke", speed: 300, size: 9, fall: -30, life: 0.9 }); fx.word(pointIn(dialog.current, 0.5, 0.3), "철컹!", { size: 56, color: "#c4c2da", life: 1400 }); }
+  });
+
   const over = raid.status === "escaped" || raid.status === "caught";
   return (
     <dialog ref={dialog} className={styles.raid} data-status={raid.status} aria-labelledby="raid-title" onCancel={(e) => { e.preventDefault(); if (over || practice) onClose(); }}>
@@ -112,7 +126,7 @@ export function Raid({ first, items, practice = false, onStart, onFinish, onClos
       {running && (
         <>
           <div className={styles.time} role="timer" aria-label="남은 시간"><i style={{ width: `${left * 100}%` }} /></div>
-          <ol className={styles.keys} aria-label="누를 화살표">{raid.keys.map((key, i) => <li key={i} data-key={key} data-state={i < read.at ? "done" : i === read.at ? "now" : undefined} aria-label={NAMES[key]} aria-current={i === read.at || undefined}><Arrow to={key} /></li>)}</ol>
+          <ol ref={keys} className={styles.keys} aria-label="누를 화살표">{raid.keys.map((key, i) => <li key={i} data-key={key} data-state={i < read.at ? "done" : i === read.at ? "now" : undefined} aria-label={NAMES[key]} aria-current={i === read.at || undefined}><Arrow to={key} /></li>)}</ol>
           <p className={styles.slip} role="status">{read.slips ? "한 번 넘어졌어요. 더 틀리면 잡혀요!" : "\u00a0"}</p>
           <div className={styles.pad} role="group" aria-label="화살표">
             {(["up", "left", "down", "right"] as const).map((key) => <button key={key} type="button" style={{ gridArea: { up: "1 / 2", left: "2 / 1", down: "2 / 2", right: "2 / 3" }[key] }} aria-label={NAMES[key]} onPointerDown={(e) => { e.preventDefault(); press(key); }} onClick={(e) => { if (e.detail === 0) press(key); }}><Arrow to={key} /></button>)}

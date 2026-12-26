@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { BlackjackMove, BlackjackOutcome } from "@/modules/casino/blackjack";
 import type { BlackjackView } from "@/modules/casino/solo";
 import ui from "@/ui/controls.module.css";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { ask, messageOf } from "../api";
 import { Bets, Purse, usePurse } from "../Bets";
 import { Card } from "../Cards";
 import styles from "../casino.module.css";
+import { showSpoils } from "../spoils";
 
 const RESULT: Record<BlackjackOutcome, string> = { blackjack: "블랙잭! 이겼어요", win: "이겼어요", push: "비겼어요", lose: "딜러가 이겼어요", bust: "21을 넘었어요" };
 
@@ -26,13 +29,25 @@ export function Blackjack({ start, ...purse }: { start: BlackjackView | null; ba
       setMoney({ balance, left });
     } catch (e) { setError(messageOf(e)); } finally { setBusy(false); }
   };
-  const playing = !!round && !round.outcome;
+  const playing = !!round && !round.outcome, felt = useRef<HTMLDivElement>(null);
+  useChange(round, (now, before) => {
+    if (!now) return;
+    if (now.id !== before?.id) fx.clear();
+    const hands = felt.current?.querySelectorAll("section > div");
+    if (now.id === before?.id && now.player.length > before.player.length) fx.burst(hands?.[1]?.lastElementChild, { n: 8, shape: "spark", colors: HUES.gold, speed: 220, life: 0.35 });
+    if (!now.outcome || (now.id === before?.id && before.outcome)) return;
+    if (now.outcome === "blackjack" || now.outcome === "win") {
+      showSpoils(felt.current, { multiplier: now.outcome === "blackjack" ? 2.5 : 2, bet: now.bet, payout: now.payout });
+      if (now.outcome === "blackjack") fx.word(pointIn(felt.current, 0.5, 0.16), "블랙잭!", { size: 44, life: 1700 });
+    } else if (now.outcome === "bust") { fx.shake(hands?.[1], 9, 340); fx.burst(hands?.[1], { n: 18, colors: HUES.bad, speed: 280, size: 3 }); }
+    else if (now.outcome === "lose") fx.puff(hands?.[1], 9);
+  });
   const move = (name: BlackjackMove) => round && send({ do: "move", id: round.id, move: name, count: round.player.length });
   return (
     <>
       <Purse {...money} />
       <div className={styles.solo} data-playing>
-        <div className={styles.felt}>
+        <div ref={felt} className={styles.felt}>
           <section className={styles.hand} aria-label="딜러의 카드"><h2>딜러{round && <b>{round.dealerTotal}</b>}</h2><div>{round?.dealer.map((c, i) => <Card key={`${round.id}${i}${c}`} card={c} />)}</div></section>
           <section className={styles.hand} aria-label="내 카드"><h2>나{round && <b data-testid="total">{round.total}</b>}</h2><div>{round?.player.map((c, i) => <Card key={`${round.id}${i}`} card={c} />)}</div></section>
         </div>

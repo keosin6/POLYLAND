@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { FolkReply } from "@/app/api/folk/route";
 import { withJosa } from "@/lib/josa";
 import { findResident, GIFTS, type GiftId, type Resident } from "@/modules/folk/catalog";
@@ -91,6 +91,14 @@ export function ResidentTalk({ resident, status, onStatus, onPoints, onClose }: 
   // 창이 열리거나 차림표가 바뀌면 첫 단추에 초점을 두어 자판만으로도 이어 갈 수 있다.
   useEffect(() => { choices.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true }); }, [menu]);
 
+  // 누른 단추가 잠기거나 사라지는 동안에는 초점이 창 밖에 있다. 그때 누른 Esc도 받는다.
+  const escape = useEffectEvent((e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog:modal")) onClose(); });
+  useEffect(() => {
+    const listen = (e: KeyboardEvent) => escape(e);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
+
   const tell = (from: readonly string[], key: "line" | "secret") => { setText(from[told.current[key]++ % from.length]!); setNotes([]); };
   const throwHand = (mine: number) => {
     const theirs = anyHand(), result = beats(mine, theirs);
@@ -101,7 +109,7 @@ export function ResidentTalk({ resident, status, onStatus, onPoints, onClose }: 
     resident.likes === gift ? `${GIFTS[gift]}! 제가 정말 좋아하는 거예요. 어떻게 알았어요?` : `${withJosa(GIFTS[gift], "이", "가")} 생겼네요. 고마워요, 잘 간직할게요.`);
 
   return (
-    <section className={styles.talk} role="dialog" aria-label={`${withJosa(resident.name, "과", "와")} 나누는 대화`} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+    <section className={styles.talk} role="dialog" aria-label={`${withJosa(resident.name, "과", "와")} 나누는 대화`}>
       <div className={styles.portrait}><AvatarPreview items={resident.look} scale={4} view="tile" animated /></div>
       <div className={styles.body}>
         <header>

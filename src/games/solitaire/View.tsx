@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import ui from "@/ui/controls.module.css";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import play from "../play/play.module.css";
 import { useTurns } from "../play/turn";
 import type { GameViewProps } from "../views";
@@ -21,6 +23,20 @@ function Face({ card }: { card: number }) {
 export default function SolitaireGame(props: GameViewProps) {
   const { view, busy, submit } = useTurns<SolitaireView>(props);
   const [pick, setPick] = useState<Pick | null>(null);
+  const table = useRef<HTMLDivElement>(null);
+  useChange(view, (now, before) => {
+    // 앞의 세 자리는 더미, 버린 더미, 빈칸이다.
+    now.foundations.forEach((n, suit) => {
+      if (n <= before.foundations[suit]!) return;
+      const el = table.current?.children[3 + suit];
+      fx.burst(el, { n: 14, shape: "star", colors: HUES.gold, speed: 280, size: 3.4, life: 0.7 });
+      fx.ring(el, HUES.gold[1], 60);
+      fx.pop(el, 1.1);
+      if (n === 13) { fx.cheer(el, 1); fx.word(el, "한 벌!", { size: 30, life: 1000 }); }
+    });
+    now.tableau.forEach((pile, col) => { if (pile.down < before.tableau[col]!.down) fx.burst(pointIn(table.current?.children[7 + col], 0.5, 0.9), { n: 7, shape: "star", colors: HUES.water, speed: 170, size: 2.6, life: 0.45 }); });
+    if (now.won && !before.won) { fx.cheer(table.current, 3); for (let s = 0; s < 4; s++) fx.burst(table.current?.children[3 + s], { n: 30, shape: "paper", colors: s === 1 || s === 2 ? ["#c4553d", "#fff4e0", "#ef8d6c"] : ["#3a3550", "#fff4e0", "#7c7892"], speed: 700, size: 5, fall: 700, life: 2.2, wait: s * 0.25 }); fx.word(table.current, "모두 정리했어요!", { size: 42, life: 1700 }); }
+  });
   const move = (input: SolitaireInput) => {
     if (busy || !isLegal(view, input)) return false;
     setPick(null);
@@ -44,7 +60,7 @@ export default function SolitaireGame(props: GameViewProps) {
         <p>점수 <strong data-testid="score">{view.score}</strong> <span>{view.moves}번 움직임</span></p>
         <button type="button" className={ui.secondary} onClick={() => move("end")} disabled={busy || view.over}>여기서 끝내기</button>
       </div>
-      <div className={styles.table}>
+      <div ref={table} className={styles.table}>
         <button type="button" className={styles.card} data-back={view.stock > 0 || undefined} data-empty={!view.stock || undefined} aria-label={view.stock ? `덮인 더미 ${view.stock}장` : "버린 카드 되돌리기"} onClick={() => move("draw")}>{!view.stock && view.waste > 0 && <em>다시</em>}</button>
         <button type="button" className={styles.card} data-empty={view.wasteTop === null || undefined} data-picked={lit("w", 1) || undefined} aria-label={view.wasteTop === null ? "버린 더미 비어 있음" : `버린 더미 ${nameOf(view.wasteTop)}`} onClick={() => press("w", 1, null)}>{view.wasteTop !== null && <Face card={view.wasteTop} />}</button>
         <span />

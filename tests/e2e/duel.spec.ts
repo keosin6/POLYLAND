@@ -74,6 +74,10 @@ test("두 사람이 짝지어 체스를 두고 한 판 더 하며, 다른 사람
   await expect(yours).toHaveURL(mine.url());
   await expect(status(mine)).toContainText("차례예요", { timeout: 10_000 });
   await expect(status(mine)).not.toContainText("상대가 오면");
+  // 새로 고쳐도 판의 칸이 여덟 줄로 놓인다. 서버가 그린 style 속성은 CSP가 막기 때문에 따로 살린다.
+  await yours.reload();
+  const top = (cell: number) => yours.locator(`[data-cell="${cell}"]`).evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await expect.poll(async () => (await top(0)) === (await top(7)) && (await top(0)) !== (await top(8))).toBe(true);
   // 바보 메이트로 끝낸다.
   const white = (await status(mine).textContent()) === "내 차례예요" ? mine : yours, black = white === mine ? yours : mine;
   for (const [page, from, to] of [[white, "f2", "f3"], [black, "e7", "e5"], [white, "g2", "g4"], [black, "d8", "h4"]] as const) {

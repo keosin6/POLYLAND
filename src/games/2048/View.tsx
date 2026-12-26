@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import ui from "@/ui/controls.module.css";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import type { ReplayEvent } from "../sdk/types";
 import type { GameViewProps } from "../views";
 import { core2048, slide, SIZE, type Direction, type State2048 } from "./core";
@@ -11,6 +13,7 @@ const KEYS: Record<string, Direction> = {
   ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
 };
 const SWIPE = 24;
+const GLOW = [HUES.dust, HUES.gold, HUES.fire, HUES.party];
 
 interface Tile { id: number; cell: number; value: number; state: "new" | "merged" | "still" }
 interface Game { state: State2048; tiles: Tile[]; nextId: number }
@@ -80,6 +83,23 @@ export default function View2048({ seed, finish }: GameViewProps) {
     move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
   };
 
+  const board = useRef<HTMLDivElement>(null);
+  useChange(game, (now, before) => {
+    const merged = now.tiles.filter((t) => t.state === "merged"), top = Math.max(0, ...merged.map((t) => t.value));
+    for (const t of merged) {
+      const at = pointIn(board.current, ((t.cell % SIZE) + 0.5) / SIZE, (Math.floor(t.cell / SIZE) + 0.5) / SIZE), level = Math.log2(t.value);
+      fx.burst(at, { n: 3 + level * 2, colors: GLOW[Math.min(GLOW.length - 1, Math.floor(level / 3))]!, shape: level >= 6 ? "star" : "dot", speed: 120 + level * 28, size: level >= 6 ? 3 : 2.4, life: 0.4 + level * 0.03, spread: 14, wait: 0.08 });
+      if (level >= 5) fx.ring(at, HUES.gold[1], 34 + level * 7, { wait: 0.08 });
+    }
+    if (merged.length > 2) fx.word(pointIn(board.current, 0.5, 0.5), `${merged.length}번 합치기!`, { size: 22, life: 700, color: "#ffe1a6" });
+    // 처음 만든 큰 수는 더 크게 알린다.
+    if (top >= 128 && top > Math.max(...before.tiles.map((t) => t.value))) {
+      fx.shake(board.current, top >= 1024 ? 10 : 6);
+      fx.word(pointIn(board.current, 0.5, 0.4), `${top}!`, { size: top >= 1024 ? 64 : 46, life: 1200 });
+      fx.cheer(board.current, top >= 2048 ? 3 : top >= 512 ? 2 : 1);
+    }
+  });
+
   const giveUp = () => {
     if (done.current) return;
     events.current.push({ tick: 0, input: "end" });
@@ -94,6 +114,7 @@ export default function View2048({ seed, finish }: GameViewProps) {
         <button type="button" className={ui.secondary} onClick={giveUp} disabled={!game.state.moves}>여기서 끝내기</button>
       </div>
       <div
+        ref={board}
         className={styles.board}
         role="img"
         aria-label={`2048 판. ${rows.join(", ")}`}

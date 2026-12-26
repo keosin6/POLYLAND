@@ -1,6 +1,9 @@
 "use client";
 
+import { useRef } from "react";
 import { FRAME_H, FRAME_W, GROUND_Y, PAD_X } from "@/modules/avatar/sprite";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { PixelCanvas, useAvatarSheet, type Paint } from "../play/PixelCanvas";
 import { RealtimeFrame, useKeys, useRealtime } from "../play/realtime";
 import type { GameViewProps } from "../views";
@@ -44,7 +47,27 @@ function draw(s: FishingState, ctx: CanvasRenderingContext2D, paint: Paint, shee
 export default function FishingView({ seed, mode, avatar, finish }: GameViewProps) {
   const game = useRealtime({ core: fishingCore, seed: seed!, mode, tickMs: tick, onPause: RELEASE, finish });
   const sheet = useAvatarSheet(avatar);
-  const { state, act } = game;
+  const { state, act } = game, stage = useRef<HTMLDivElement>(null);
+  useChange(state, (now, before) => {
+    const bob = pointIn(stage.current, BOB.x / W, (BOB.y + 4) / H), up = { to: -Math.PI / 2, wide: 1.3, colors: HUES.water, shape: "drop" } as const;
+    const pull = now.phase === "reel" ? pointIn(stage.current, (BOB.x + (50 - now.fishAt) / 6) / W, (BOB.y + 4) / H) : bob;
+    if (now.phase === "wait" && before.phase === "idle") { fx.burst(bob, { n: 12, ...up, speed: 260, life: 0.5, wait: 0.05 }); fx.ring(bob, HUES.water[1], 44, { wait: 0.05 }); }
+    if (now.phase === "bite" && before.phase !== "bite") { fx.burst(bob, { n: 16, ...up, speed: 340 }); fx.ring(bob, HUES.gold[1], 70); fx.word(pointIn(stage.current, BOB.x / W, 0.42), "물었다!", { size: 34, life: 800 }); fx.shake(stage.current, 3, 160); }
+    if (now.phase === "reel") {
+      const inside = now.fishAt >= now.band && now.fishAt <= now.band + BAND;
+      if (now.ticks % 3 === 0 && now.ticks !== before.ticks) fx.burst(pull, { n: inside ? 4 : 2, ...up, speed: inside ? 280 : 150, life: 0.4 });
+      if (inside && now.ticks % 5 === 0 && now.ticks !== before.ticks) fx.burst(pointIn(stage.current, 243 / W, 0.9 - (now.progress / 100) * 0.79), { n: 2, shape: "star", colors: HUES.gold, speed: 90, size: 2.4, fall: 0, life: 0.35 });
+    }
+    if (now.catches.length === before.catches.length) return;
+    const got = now.catches.at(-1);
+    if (!got) { fx.puff(bob, 6); fx.word(bob, "놓쳤어요", { size: 24, color: "#c4c2da", life: 900 }); return; }
+    const rare = got.fish >= 4 ? 3 : got.fish >= 2 ? 2 : 1;
+    fx.burst(bob, { n: 16 + rare * 12, ...up, speed: 420 + rare * 90, size: 3, life: 0.9 });
+    fx.ring(bob, HUES.water[0], 60 + rare * 26);
+    fx.cheer(stage.current, rare);
+    if (rare > 1) fx.shake(stage.current, 3 + rare * 2);
+    fx.word(pointIn(stage.current, 0.5, 0.36), `${FISH[got.fish]!.name} ${got.size}cm!`, { size: 26 + rare * 7, color: rare === 3 ? "#cfe8ff" : undefined, life: 1500 });
+  });
   useKeys((code, repeat) => {
     if (code !== "Space") return false;
     if (!repeat) act("down");
@@ -59,7 +82,7 @@ export default function FishingView({ seed, mode, avatar, finish }: GameViewProp
   }[state.phase];
   return (
     <RealtimeFrame game={game} size="wide" status={<>합계 <strong data-testid="score">{fishingCore.result(state).score}</strong> cm <span>{Math.min(CASTS, state.catches.length + 1)} / {CASTS}번째</span></>}>
-      <div data-fishing={state.phase} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); act("down"); }} onPointerUp={() => act("up")} onPointerCancel={() => act("up")} onContextMenu={(e) => e.preventDefault()}>
+      <div ref={stage} data-fishing={state.phase} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); act("down"); }} onPointerUp={() => act("up")} onPointerCancel={() => act("up")} onContextMenu={(e) => e.preventDefault()}>
         <PixelCanvas width={W} height={H} label="낚시터 화면" draw={(ctx, paint) => draw(state, ctx, paint, sheet)} />
       </div>
       <p className={styles.hint} role="status">{game.over ? "다섯 번을 모두 던졌어요" : hint}</p>

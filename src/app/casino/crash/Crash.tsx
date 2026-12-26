@@ -4,9 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MAX_MULTIPLIER, multiplierAt } from "@/modules/casino/crash";
 import type { CrashView } from "@/modules/casino/solo";
 import ui from "@/ui/controls.module.css";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { ask, messageOf } from "../api";
 import { Bets, Purse, usePurse } from "../Bets";
 import styles from "../casino.module.css";
+import { showSpoils } from "../spoils";
 import { drawSky, SKY_H, SKY_W, type SkyState } from "./sky";
 
 const show = (n: number) => `${n.toFixed(2)}배`;
@@ -76,6 +79,28 @@ export function Crash({ start, ...purse }: { start: { current: CrashView | null;
     return () => cancelAnimationFrame(raf);
   }, [round]);
 
+  const sky = useRef<HTMLDivElement>(null), passed = useRef(1);
+  useChange(round, (now, before) => {
+    if (now && now.id !== before?.id) fx.clear();
+    if (!now || now.id !== before?.id || !now.done || before.done) return;
+    if (now.taken) showSpoils(sky.current, { multiplier: now.taken, bet: now.bet, payout: now.payout });
+    else { fx.blast(pointIn(sky.current, 0.5, 0.45), 0.9); fx.shake(sky.current, 9, 380); }
+  });
+  // 오르다가 큰 배수를 지날 때마다 숫자가 튄다.
+  useEffect(() => {
+    if (!flying) return;
+    passed.current = 1;
+    const timer = setInterval(() => {
+      const now = multiplierAt(performance.now() - clock.current.from), mark = [2, 3, 5, 10, 20, 30, 50].findLast((m) => now >= m) ?? 1;
+      if (mark <= passed.current) return;
+      passed.current = mark;
+      fx.pop(label.current, 1.3);
+      fx.ring(label.current, HUES.gold[1], 60 + mark * 5);
+      fx.burst(label.current, { n: Math.min(40, 10 + mark), shape: "star", colors: HUES.gold, speed: 320, size: 3.4, fall: 100 });
+    }, 80);
+    return () => clearInterval(timer);
+  }, [flying, id]);
+
   const send = async (body: unknown) => {
     setBusy(true);
     setError("");
@@ -87,7 +112,7 @@ export function Crash({ start, ...purse }: { start: { current: CrashView | null;
       <Purse {...money} />
       <div className={styles.solo} data-playing>
         <div>
-          <div className={styles.sky}>
+          <div ref={sky} className={styles.sky}>
             <canvas ref={canvas} width={SKY_W} height={SKY_H} aria-hidden="true" />
             <p ref={label} className={styles.multiplier} data-testid="multiplier" data-end={round?.done ? (round.taken ? "taken" : "out") : undefined} aria-hidden="true" />
           </div>

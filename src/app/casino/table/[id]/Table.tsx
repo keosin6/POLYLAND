@@ -5,6 +5,8 @@ import { BUY_IN, SEATS } from "@/modules/casino/config";
 import type { Action, Options, SeatView, TableView } from "@/modules/casino/table";
 import { AvatarPreview } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { ask, messageOf } from "../../api";
 import { Card, Hwatu } from "../../Cards";
 import common from "../../casino.module.css";
@@ -75,9 +77,30 @@ export function Table({ id, real, start }: { id: string; real: boolean; start: T
     : showing ? (winners.length ? `${winners.map((r) => `${r.name} ${r.net}개`).join(", ")} 획득` : "모두 비겼어요")
     : seated ? "다른 사람이 앉으면 시작해요" : "자리에 앉으면 함께할 수 있어요";
 
+  // 거는 칩은 가운데로, 모인 칩은 이긴 사람에게 날아간다.
+  const felt = useRef<HTMLDivElement>(null);
+  useChange(view, (now, before) => {
+    const place = (n: number) => felt.current?.querySelector(`[data-place="${PLACES[(n - first + SEATS) % SEATS]}"]`), middle = pointIn(felt.current, 0.5, 0.5);
+    now.seats.forEach((seat, i) => {
+      const old = before.seats[i];
+      if (seat && old && seat.id === old.id && seat.bet > old.bet) { fx.fly(place(i), middle, { n: Math.min(16, 3 + Math.ceil((seat.bet - old.bet) / 4)) }); if (seat.stack === 0 && old.stack > 0) { fx.word(place(i), "올인!", { size: 38, color: "#ffc566", life: 1300 }); fx.ring(place(i), HUES.fire[1], 110); fx.shake(felt.current, 6, 300); } }
+    });
+    if (now.board.length > before.board.length && now.pot) felt.current?.querySelectorAll(`.${styles.board} > *`).forEach((card, i) => { if (i >= before.board.length) fx.burst(card, { n: 8, shape: "star", colors: HUES.star, speed: 200, size: 2.8, life: 0.45, wait: (i - before.board.length) * 0.08 }); });
+    const ended = now.last && now.last !== before.last && before.seats.some((s) => s?.playing) && !now.seats.some((s) => s?.playing);
+    if (!ended) return;
+    for (const row of now.last!.rows) {
+      if (row.net <= 0) continue;
+      const seat = place(row.seat), mine = row.id === now.me;
+      fx.fly(middle, seat, { n: Math.min(30, 10 + row.net / 6) });
+      fx.burst(seat, { n: 18, shape: "star", colors: HUES.gold, speed: 300, size: 3.6, life: 0.8, wait: 0.6 });
+      fx.ring(seat, HUES.gold[1], 100, { wait: 0.6 });
+      if (mine) { fx.cheer(felt.current, row.net >= 100 ? 3 : row.net >= 30 ? 2 : 1); fx.word(middle, `+${row.net}개!`, { size: 46, life: 1600, wait: 0.3 }); }
+    }
+  });
+
   return (
     <div className={styles.wrap} data-playing>
-      <div className={styles.table}>
+      <div ref={felt} className={styles.table}>
         {PLACES.map((place, k) => {
           const seat = view.seats[(first + k) % SEATS]!, row = showing?.rows.find((r) => r.seat === (first + k) % SEATS && (!seat || r.id === seat.id));
           return <Seat key={place} place={place} seat={seat} cards={seat?.playing ? seat.cards : (row?.cards ?? [])} label={seat?.playing ? seat.label : (row?.label ?? null)} gain={row && row.net > 0 ? row.net : 0} mine={!!seat && seat.id === view.me} Piece={Piece} button={view.button === (first + k) % SEATS} />;

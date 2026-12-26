@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import type { ReplayEvent } from "../sdk/types";
 import type { GameViewProps } from "../views";
 import { FASTEST, reactionCore, ROUNDS, SLOWEST } from "./core";
@@ -55,7 +57,19 @@ export default function ReactionView({ seed, finish }: GameViewProps) {
     return () => removeEventListener("keydown", down);
   }, [press, round]);
 
-  const last = times.at(-1);
+  const last = times.at(-1), box = useRef<HTMLButtonElement>(null);
+  // 불이 켜지기를 기다리거나 재는 동안에는 기록에 영향을 줄 수 있어 아무 효과도 내지 않는다.
+  useChange(stage, (now) => {
+    const lamp = pointIn(box.current?.firstElementChild, 0.5, 0.5);
+    if (now === "waiting") fx.clear();
+    if (now === "early") { fx.puff(lamp, 12); fx.shake(box.current, 6, 240); }
+    if (now !== "shown") return;
+    const quick = last! < 200 ? 3 : last! < 260 ? 2 : 1;
+    fx.glow(lamp, HUES.gold[2], 90 + quick * 50);
+    fx.ring(lamp, HUES.gold[1], 80 + quick * 60);
+    fx.burst(lamp, { n: 14 * quick, shape: "spark", colors: HUES.gold, speed: 400 + quick * 160, size: 2.4, fall: 200 });
+    if (quick > 1) { fx.cheer(box.current, quick === 3 ? 2 : 1); fx.word(pointIn(box.current, 0.5, 0.2), quick === 3 ? "번개 같아요!" : "빨라요!", { size: 24 + quick * 7, life: 1000 }); }
+  });
   const [title, hint] = {
     idle: ["준비되면 누르세요", "등불이 켜지는 순간 다시 눌러요"],
     waiting: ["기다리세요", "등불이 켜지면 눌러요"],
@@ -67,7 +81,7 @@ export default function ReactionView({ seed, finish }: GameViewProps) {
 
   return (
     <div className={styles.game}>
-      <button type="button" className={styles.stage} data-stage={stage} onPointerDown={(e) => { if (e.button === 0) press(e.timeStamp); }}>
+      <button ref={box} type="button" className={styles.stage} data-stage={stage} onPointerDown={(e) => { if (e.button === 0) press(e.timeStamp); }}>
         <span className={styles.lantern} aria-hidden="true" />
         <strong role="status">{title}</strong>
         <span className={styles.hint}>{hint}</span>

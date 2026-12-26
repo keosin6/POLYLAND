@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { fx, HUES } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { PixelIcon } from "@/ui/PixelIcon";
 import ui from "@/ui/controls.module.css";
 import type { GameViewProps } from "../views";
@@ -20,6 +22,25 @@ export default function MinesweeperView({ initial, send }: GameViewProps) {
   const press = useRef<{ timer: ReturnType<typeof setTimeout>; fired: boolean } | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const size = LEVELS[view.level];
+
+  useChange(view, (now, before) => {
+    const cell = (i: number) => grid.current?.children[i], far = (a: number, b: number) => Math.hypot((a % size.width) - (b % size.width), Math.floor(a / size.width) - Math.floor(b / size.width));
+    const fresh = [...now.cells].flatMap((c, i) => (c !== "#" && before.cells[i] === "#" ? [i] : []));
+    const bang = now.cells.indexOf("!");
+    if (bang >= 0) {
+      fx.shake(grid.current, 14, 600);
+      fx.flash(cell(bang), HUES.fire[0]);
+      fx.blast(cell(bang), 1.5);
+      fx.word(cell(bang), "펑!", { size: 52, color: "#ffc566", life: 1200 });
+      fresh.filter((i) => now.cells[i] === "*").sort((a, b) => far(a, bang) - far(b, bang)).slice(0, 12).forEach((i, k) => fx.blast(cell(i), 0.45, 0.25 + k * 0.09));
+      return;
+    }
+    const from = fresh.includes(focus) ? focus : (fresh[0] ?? 0);
+    fresh.sort((a, b) => far(a, from) - far(b, from)).slice(0, 70).forEach((i) => fx.burst(cell(i), { n: fresh.length > 12 ? 3 : 7, colors: ["#9fb36c", "#7f9b57", "#c9b389"], speed: 170, size: 2.6, life: 0.45, wait: Math.min(0.5, far(i, from) * 0.035) }));
+    if (fresh.length >= 12) { fx.ring(cell(from), HUES.leaf[0], Math.min(320, 60 + fresh.length * 4)); fx.word(cell(from), `${fresh.length}칸!`, { size: 26, color: "#dcefb0", life: 800 }); }
+    if (now.won && !before.won) { fx.cheer(grid.current, 3); fx.word(grid.current, "마당을 다 치웠어요!", { size: 36, life: 1600 }); }
+  });
+  useChange(flags, (now, before) => { if (now.size > before.size) for (const i of now) if (!before.has(i)) { fx.pop(grid.current?.children[i], 1.25); fx.burst(grid.current?.children[i], { n: 6, shape: "spark", colors: HUES.gold, speed: 200, life: 0.3 }); } });
 
   // 화면의 시계는 참고용이다. 기록은 서버가 잰 시간으로 남는다.
   useEffect(() => {

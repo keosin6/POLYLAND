@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef } from "react";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { PixelCanvas, type Paint } from "../play/PixelCanvas";
 import { RealtimeFrame, useKeys, useRealtime } from "../play/realtime";
 import type { GameViewProps } from "../views";
@@ -37,7 +39,24 @@ function draw(state: SnakeState, paint: Paint) {
 export default function SnakeView({ seed, mode, finish }: GameViewProps) {
   const game = useRealtime({ core: snakeCore, seed: seed!, mode, tickMs: stepMs, finish });
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const { state, act } = game;
+  const { state, act } = game, stage = useRef<HTMLDivElement>(null);
+  useChange(state, (now, before) => {
+    const at = (cell: number) => pointIn(stage.current, ((cell % SIZE) + 0.5) / SIZE, (Math.floor(cell / SIZE) + 0.5) / SIZE), head = at(now.body[0]!);
+    if (now.score > before.score) {
+      fx.burst(head, { n: 14, colors: ["#e77a5a", "#b8432f", "#ffd9b0"], speed: 260, size: 2.6 });
+      fx.burst(head, { n: 6, colors: HUES.leaf, shape: "paper", speed: 200, size: 3, fall: 260, life: 0.8 });
+      fx.ring(head, "#ffd9b0", 46);
+      fx.word(head, `+${now.score - before.score}`, { size: 22, life: 650 });
+      // 몸을 따라 반짝임이 꼬리까지 흐른다.
+      now.body.forEach((cell, i) => { if (i % 2 === 0) fx.burst(at(cell), { n: 1, shape: "star", colors: HUES.gold, speed: 20, size: 2.4, fall: 0, life: 0.35, wait: i * 0.02 }); });
+      if (now.body.length % 10 === 0) { fx.cheer(stage.current, 1); fx.word(pointIn(stage.current, 0.5, 0.4), `${now.body.length}칸!`, { size: 40, life: 1100 }); }
+    }
+    if (now.dead && !before.dead) {
+      fx.shake(stage.current, 10, 420);
+      fx.blast(head, 0.7);
+      now.body.forEach((cell, i) => fx.burst(at(cell), { n: 4, colors: ["#e0a045", "#cf8a38", "#f6cf83"], speed: 180, size: 3, life: 0.7, wait: 0.1 + i * 0.025 }));
+    }
+  });
   useKeys((code) => {
     const dir = KEYS[code];
     if (dir) act(dir);
@@ -46,6 +65,7 @@ export default function SnakeView({ seed, mode, finish }: GameViewProps) {
   return (
     <RealtimeFrame game={game} status={<>점수 <strong data-testid="score">{state.score}</strong></>}>
       <div
+        ref={stage}
         onPointerDown={(e) => { touch.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); }}
         onPointerMove={(e) => {
           if (!touch.current) return;

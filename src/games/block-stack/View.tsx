@@ -1,9 +1,12 @@
 "use client";
 
+import { useRef } from "react";
+import { fx, HUES, pointIn } from "@/ui/fx";
+import { useChange } from "@/ui/useChange";
 import { PixelCanvas, type Paint } from "../play/PixelCanvas";
 import { PadButton, RealtimeFrame, useKeys, useRealtime } from "../play/realtime";
 import type { GameViewProps } from "../views";
-import { blockStackCore, cellsOf, COLS, landing, levelOf, ROWS, TICK_MS, type BlockInput, type Piece } from "./core";
+import { blockStackCore, cellsOf, COLS, landing, levelOf, ROWS, TICK_MS, type BlockInput, type BlockState, type Piece } from "./core";
 import styles from "./view.module.css";
 
 const KEYS: Record<string, BlockInput> = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "cw", KeyW: "cw", KeyX: "cw", KeyZ: "ccw", ArrowDown: "softOn", KeyS: "softOn", Space: "hard", KeyC: "hold" };
@@ -41,12 +44,42 @@ function Slot({ title, kinds }: { title: string; kinds: readonly number[] }) {
   );
 }
 
+/** 조각이 굳은 순간의 효과. 지워진 줄은 규칙이 이미 없앴으므로 굳기 전 판에서 다시 찾는다. */
+function celebrate(table: HTMLElement | null, now: BlockState, before: BlockState) {
+  const board = table?.querySelector("canvas"), at = (x: number, y: number) => pointIn(board, (x + 0.5) / COLS, (y + 0.5) / ROWS);
+  if (now.over && !before.over) {
+    fx.shake(table, 12, 500);
+    now.board.forEach((v, i) => { if (v && i % 3 === 0) fx.burst(at(i % COLS, Math.floor(i / COLS)), { n: 2, colors: TILES[v - 1]!, speed: 160, size: 3, life: 0.8, wait: (ROWS - Math.floor(i / COLS)) * 0.02 }); });
+    return;
+  }
+  if (now.board === before.board) return;
+  const landed = landing(before.board, before.piece), cells = cellsOf(landed), fell = landed.y - before.piece.y, colors = TILES[landed.kind]!;
+  for (const [x, y] of cells) if (!cells.some(([ox, oy]) => ox === x && oy > y)) {
+    fx.burst(pointIn(board, (x + 0.5) / COLS, (y + 1) / ROWS), { n: fell > 1 ? 5 : 2, colors: HUES.dust, speed: fell > 1 ? 190 : 90, to: -Math.PI / 2, wide: 2.6, life: 0.35 });
+    if (fell > 1) fx.flash(board, colors[1], [x / COLS, Math.max(0, y - fell) / ROWS, 1 / COLS, fell / ROWS], { life: 0.22 });
+  }
+  if (fell > 3) fx.shake(table, 3, 130);
+  const lines = now.lines - before.lines;
+  if (!lines) return;
+  const full = Array.from({ length: ROWS }, (_, y) => y).filter((y) => Array.from({ length: COLS }, (_, x) => x).every((x) => before.board[y * COLS + x] || cells.some(([cx, cy]) => cx === x && cy === y)));
+  for (const y of full) {
+    fx.flash(board, "#fff4cf", [0, y / ROWS, 1, 1 / ROWS], { life: 0.4 });
+    for (let x = 0; x < COLS; x++) { const kind = (before.board[y * COLS + x] || landed.kind + 1) - 1; fx.burst(at(x, y), { n: 3 + lines, colors: TILES[kind]!, speed: 220 + lines * 60, size: 3, life: 0.7, wait: Math.abs(x - 4.5) * 0.018 }); }
+  }
+  const y = full[0] ?? 10;
+  fx.shake(table, 3 + lines * 2, 200 + lines * 50);
+  fx.word(at(4.5, y), ["", "한 줄!", "두 줄!", "세 줄!", "네 줄!!"][lines]!, { size: 26 + lines * 7, life: 900 });
+  if (lines >= 4) fx.cheer(board, 3); else if (lines === 3) fx.cheer(board, 1);
+  if (levelOf(now.lines) > levelOf(before.lines)) { fx.ring(board, HUES.gold[1], 220, { wait: 0.3 }); fx.word(pointIn(board, 0.5, 0.25), `${levelOf(now.lines)}단계!`, { size: 40, color: "#c9e39a", life: 1200, wait: 0.35 }); }
+}
+
 const tick = () => TICK_MS;
 const RELEASE = ["softOff"] as const;
 
 export default function BlockStackView({ seed, mode, finish }: GameViewProps) {
   const game = useRealtime({ core: blockStackCore, seed: seed!, mode, tickMs: tick, onPause: RELEASE, finish });
-  const { state, act } = game;
+  const { state, act } = game, table = useRef<HTMLDivElement>(null);
+  useChange(state, (now, before) => celebrate(table.current, now, before));
   useKeys((code, repeat) => {
     const input = KEYS[code];
     if (input && (!repeat || REPEATS.includes(input))) act(input);
@@ -78,7 +111,7 @@ export default function BlockStackView({ seed, mode, finish }: GameViewProps) {
         </>
       }
     >
-      <div className={styles.table}>
+      <div ref={table} className={styles.table}>
         <PixelCanvas width={COLS * C} height={ROWS * C} label={`블록 쌓기 판. ${state.lines}줄 지움`} draw={(_, paint) => draw(paint)} />
         <div className={styles.side}>
           <Slot title="다음" kinds={state.queue.slice(0, 3)} />
