@@ -57,11 +57,14 @@ export function Gacha({ boxes, equipped, balance }: { boxes: readonly BoxStatus[
     <>
       <p className={styles.wallet}><strong data-testid="balance">{points(balance)}</strong><Link href="/shop/history">포인트 내역</Link></p>
       <p>게임으로 모은 포인트로만 뽑을 수 있어요. 이미 가진 아이템은 나오지 않아요.</p>
+      <nav className={styles.jump} aria-label="상자 고르기">
+        {boxes.map((box) => <a key={box.id} href={`#${box.id}`}>{findBox(box.id)!.name}<small>{box.odds.length ? `${box.total - box.odds.length} / ${box.total}` : "모두 모음"}</small></a>)}
+      </nav>
       <div className={styles.boxes}>
         {boxes.map((box) => {
           const { name, summary, items } = findBox(box.id)!, left = box.odds.length, short = box.price - balance;
           return (
-            <section key={box.id} className={styles.box} aria-label={name}>
+            <section key={box.id} id={box.id} className={styles.box} aria-label={name}>
               <div className={styles.stage}><ChestScene boxId={box.id} className={styles.backdrop} /></div>
               <div className={styles.body}>
                 <h2>{name}</h2>

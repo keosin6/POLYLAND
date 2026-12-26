@@ -19,6 +19,8 @@ interface HairStyle {
   tips?: number;
   /** 정수리의 삐친 갈래 */
   spikes?: readonly Point[][];
+  /** 끝으로 갈수록 번지는 색 */
+  tip?: string;
   extra?(b: Brush): void;
 }
 
@@ -45,29 +47,30 @@ export function tail(b: Brush, path: readonly (readonly [x: number, y: number, h
   b.shape("head", b.colors.hair, [...path.map(([x, y, h]) => [x - h, y] as const), ...[...path].reverse().map(([x, y, h]) => [x + h, y] as const)], { ...strands, soft: true, ...paint });
 }
 
-const hair = (id: string, style: HairStyle): DrawnPart => ({
+export const hair = (id: string, style: HairStyle): DrawnPart => ({
   id,
   slot: "hair",
   draw(b) {
     const { facing, shape, colors: { hair: color } } = b;
     const { fringe, volume = 0, lock = 23, length, spread = 8.5, wave = 0, tips = 4, spikes = [] } = style;
+    const fade = style.tip ? { to: style.tip, from: 22 + (length - 22) * 0.3, until: length - 2 } : undefined;
     if (facing === "front") {
-      if (length > 24) shape("head", color, mass(24, 9 + volume, spread, 17, length, wave, tips), { ...strands, z: Z.behind, lift: -0.3 });
+      if (length > 24) shape("head", color, mass(24, 9 + volume, spread, 17, length, wave, tips), { ...strands, z: Z.behind, lift: -0.3, fade });
       for (const s of spikes) shape("head", color, s, { ...strands, cast: false });
       shape("head", color, [...crown(volume), ...fringe], { ...strands, ring: (SHEEN - volume * 0.5) * 0.62 });
       if (lock) {
         const side: Point[] = [[14.7 - volume, 17], [18, 17], [18.3, lock - 3.5], [16.4, lock], [14.9 - volume, lock - 3]];
-        shape("head", color, side, strands);
-        shape("head", color, mirror(side), { ...strands, lift: -0.15 });
+        shape("head", color, side, { ...strands, fade });
+        shape("head", color, mirror(side), { ...strands, lift: -0.15, fade });
       }
     } else if (facing === "back") {
       for (const s of spikes) shape("head", color, s, { ...strands, cast: false });
       const down = mass(24, 9.3 + volume, spread, 18.5, Math.max(length, 25), wave, tips);
-      shape("head", color, [...crown(volume), ...[...down].reverse()], { ...strands, ring: (SHEEN - volume * 0.5) * 0.62 });
+      shape("head", color, [...crown(volume), ...[...down].reverse()], { ...strands, fade, ring: (SHEEN - volume * 0.5) * 0.62 });
     } else {
       const sideFringe = style.sideFringe ?? [[32.2, 19.8], [30, 18.4], [29, 20.4], [27, 18.2], [25.6, 21]];
       for (const s of spikes) shape("head", color, s, { ...strands, cast: false });
-      if (length > 28) shape("head", color, mass(18.2, 4.2 + volume / 2, Math.min(5, spread * 0.6), 18, length, wave, 2), { ...strands, z: Z.cape, lift: -0.1 });
+      if (length > 28) shape("head", color, mass(18.2, 4.2 + volume / 2, Math.min(5, spread * 0.6), 18, length, wave, 2), { ...strands, z: Z.cape, lift: -0.1, fade });
       const nape = Math.min(Math.max(length, 24), 28);
       shape("head", color, [...crown(volume, 23.4), ...sideFringe, [24.6, Math.max(20, lock || 20)], [22.6, Math.max(19, (lock || 20) - 1)], [21.4, nape - 1], [17.5, nape], [14.4 - volume * 0.8, nape - 3]], { ...strands, ring: (SHEEN - volume * 0.5) * 0.62 });
     }
@@ -75,24 +78,24 @@ const hair = (id: string, style: HairStyle): DrawnPart => ({
   },
 });
 
-const tie = (b: Brush, color: string, x: number, y: number, z?: number) => { b.rect("head", color, x, y, 3, 2, z ?? Z.hair + 2); b.rect("head", "#fff0d8", x, y, 1, 1, z ?? Z.hair + 2); };
-const ball = (b: Brush, x: number, y: number, r: number, paint: Paint = {}) => b.shape("head", b.colors.hair, ellipse(x, y, r, r), { ...strands, ring: (y - r + 1) * 0.67, ...paint });
+export const tie = (b: Brush, color: string, x: number, y: number, z?: number) => { b.rect("head", color, x, y, 3, 2, z ?? Z.hair + 2); b.rect("head", "#fff0d8", x, y, 1, 1, z ?? Z.hair + 2); };
+export const ball = (b: Brush, x: number, y: number, r: number, paint: Paint = {}) => b.shape("head", b.colors.hair, ellipse(x, y, r, r), { ...strands, ring: (y - r + 1) * 0.67, ...paint });
 /** 땋은 마디들 */
-const braid = (b: Brush, knots: readonly Point[], z: number, tieColor: string) => {
+export const braid = (b: Brush, knots: readonly Point[], z: number, tieColor: string) => {
   knots.forEach(([x, y], i) => b.shape("head", b.colors.hair, ellipse(x, y, 2.6 - i * 0.18, 2.1), { grain: "smooth", z }));
   const [x, y] = knots.at(-1)!;
   tie(b, tieColor, Math.round(x) - 1, Math.round(y) + 2, z + 1);
 };
 
 // 앞머리 선 모음. 오른쪽에서 왼쪽으로.
-const STRAIGHT: Point[] = [[33, 19.5], [31, 20.5], [29.5, 19], [28, 20.6], [26, 19.2], [24, 20.6], [22, 19.2], [20, 20.6], [18.5, 19], [17, 20.5], [15, 19.5]];
-const SWEPT: Point[] = [[33.2, 20], [31, 20.5], [29.8, 18], [27, 17.4], [24.5, 18.4], [22.6, 20.8], [21, 19], [19, 21.6], [17.6, 19.4], [15, 21]];
-const PARTED: Point[] = [[33.2, 21.5], [31.4, 20.6], [30.4, 20], [28, 19], [25.4, 16.4], [23.8, 16.6], [21.4, 19.4], [19, 20.4], [17.4, 20.6], [14.8, 21.5]];
-const JAGGED: Point[] = [[33.2, 19], [31.6, 21.4], [30, 18.4], [28.4, 21], [26.4, 17.8], [24.4, 21.6], [22.6, 18], [20.4, 21.2], [18.8, 18.4], [17, 21.4], [15, 19]];
-const HIGH: Point[] = [[33, 18], [31, 17.4], [29, 15.6], [24, 14.6], [19, 15.6], [17, 17.4], [15, 18]];
-const ONE_SIDE: Point[] = [[33.2, 19], [31.4, 18.4], [30, 16.4], [28, 18], [26, 18.6], [24, 21.4], [22, 23], [20.6, 20.8], [18.6, 23.4], [16.4, 21.6], [14.8, 22]];
+export const STRAIGHT: Point[] = [[33, 19.5], [31, 20.5], [29.5, 19], [28, 20.6], [26, 19.2], [24, 20.6], [22, 19.2], [20, 20.6], [18.5, 19], [17, 20.5], [15, 19.5]];
+export const SWEPT: Point[] = [[33.2, 20], [31, 20.5], [29.8, 18], [27, 17.4], [24.5, 18.4], [22.6, 20.8], [21, 19], [19, 21.6], [17.6, 19.4], [15, 21]];
+export const PARTED: Point[] = [[33.2, 21.5], [31.4, 20.6], [30.4, 20], [28, 19], [25.4, 16.4], [23.8, 16.6], [21.4, 19.4], [19, 20.4], [17.4, 20.6], [14.8, 21.5]];
+export const JAGGED: Point[] = [[33.2, 19], [31.6, 21.4], [30, 18.4], [28.4, 21], [26.4, 17.8], [24.4, 21.6], [22.6, 18], [20.4, 21.2], [18.8, 18.4], [17, 21.4], [15, 19]];
+export const HIGH: Point[] = [[33, 18], [31, 17.4], [29, 15.6], [24, 14.6], [19, 15.6], [17, 17.4], [15, 18]];
+export const ONE_SIDE: Point[] = [[33.2, 19], [31.4, 18.4], [30, 16.4], [28, 18], [26, 18.6], [24, 21.4], [22, 23], [20.6, 20.8], [18.6, 23.4], [16.4, 21.6], [14.8, 22]];
 
-const spikesOf = (...tips: (readonly [x: number, y: number, tipX: number, tipY: number, w: number])[]): Point[][] => tips.map(([x, y, tx, ty, w]) => [[x - w, y], [tx, ty], [x + w, y]]);
+export const spikesOf = (...tips: (readonly [x: number, y: number, tipX: number, tipY: number, w: number])[]): Point[][] => tips.map(([x, y, tx, ty, w]) => [[x - w, y], [tx, ty], [x + w, y]]);
 
 // ---- 기본: 남자 머리 ----
 export const shortHair = hair("hair.short-chestnut", { fringe: SWEPT, lock: 21.5, length: 24.6 });

@@ -115,11 +115,96 @@ function clockTower(rect: Rect) {
   for (let y = 49; y < 56; y += 4) for (let x = y % 8 === 1 ? 0 : 5; x < BACKDROP_W; x += 11) rect("#86766f", x, y, 10, 1);
 }
 
+/** 벚꽃이 흩날리는 밤의 누각 */
+function cherryPavilion(rect: Rect) {
+  sky(rect, ["#252a54", "#3a3568", "#604878", "#95607f", "#cf8c86"], 46);
+  for (let y = -7; y <= 7; y++) { const half = Math.floor(Math.sqrt(56 - y * y)); rect(y < -2 ? "#fff3cc" : "#f8dfa4", 46 - half, 12 + y, half * 2, 1); }
+  for (const [x, y, w] of [[43, 9, 3], [48, 14, 4], [42, 15, 2]] as const) rect("#ecca8c", x, y, w, 1);
+  // 기와지붕과 등불 켠 누각
+  for (const [y, half, height] of [[17, 12, 5], [28, 18, 6]] as const) {
+    for (let i = 0; i < height; i++) rect(i ? (i % 2 ? "#2f3c5c" : "#3d4d70") : "#6d7ea4", 20 - half + (height - i) - 2, y + i, (half - height + i + 2) * 2, 1);
+    rect("#6d7ea4", 20 - half - 1, y + height - 2, 3, 1); rect("#6d7ea4", 18 + half, y + height - 2, 3, 1);
+    rect("#c8505a", 20 - half + 3, y + height, half * 2 - 6, 2); rect("#5fae92", 20 - half + 3, y + height + 1, half * 2 - 6, 1);
+  }
+  rect("#8c3440", 11, 24, 18, 4); for (const x of [13, 18, 23]) { rect("#ffd98b", x, 25, 4, 3); rect("#fff3cc", x + 1, 25, 1, 2); }
+  rect("#6a2c3c", 7, 36, 27, 10); for (const x of [9, 16, 23]) { rect("#ffcf7c", x, 38, 6, 8); rect("#c98a4a", x + 2, 38, 1, 8); rect("#c98a4a", x, 41, 6, 1); }
+  for (const x of [7, 15, 22, 32]) rect("#b8404c", x, 36, 1, 10);
+  // 벚나무
+  const random = createRandom("cherry");
+  for (let i = 0; i < 9; i++) rect("#3a2438", 62 - Math.floor(i * 1.1), 22 + i, 3, 1);
+  rect("#3a2438", 60, 24, 4, 24);
+  for (let i = 0; i < 54; i++) { const x = 44 + random.int(20), y = 15 + random.int(15) + Math.max(0, 50 - x); rect(["#b85f86", "#dd8aa6", "#f3b4c4", "#fbdcdf"][random.int(4)]!, x, y, 3, 2); }
+  rect("#4c3a58", 0, 46, BACKDROP_W, 10); rect("#7d5a74", 0, 46, BACKDROP_W, 1);
+  for (let i = 0; i < 40; i++) rect(i % 3 ? "#e8a0b4" : "#fbdcdf", random.int(64), i < 14 ? random.int(44) : 46 + random.int(10), 1, 1);
+}
+
+/** 색유리 창이 있는 대연회장 */
+function throneHall(rect: Rect) {
+  rect("#33294a", 0, 0, BACKDROP_W, BACKDROP_H);
+  for (let y = 0; y < 46; y += 5) for (let x = y % 2 ? 0 : 5; x < BACKDROP_W; x += 11) rect("#3d3258", x, y, 9, 4);
+  // 가운데 둥근 창
+  for (let y = 0; y < 34; y++) { const half = y < 9 ? Math.floor(Math.sqrt(81 - (9 - y) * (9 - y))) : 9; if (half) { rect("#1d1730", 32 - half - 1, 3 + y, half * 2 + 2, 1); rect(["#6fa8d0", "#8fc4dc", "#e9b0a0", "#f2cc84", "#d9707c"][Math.floor(y / 7)]!, 32 - half, 3 + y, half * 2, 1); } }
+  for (let y = 4; y < 37; y += 6) rect("#1d1730", 23, y + 2, 18, 1); for (const x of [28, 32, 36]) rect("#1d1730", x, 4, 1, 33);
+  for (const [x, y] of [[30, 9], [33, 9], [30, 13], [33, 13]] as const) rect("#fff0c0", x, y, 2, 3);
+  for (const x of [2, 12, 48, 58]) { rect("#8d7a98", x, 0, 5, 46); rect("#b7a4b8", x, 0, 1, 46); rect("#65547a", x + 4, 0, 1, 46); rect("#e0b45c", x - 1, 4, 7, 2); rect("#a87838", x - 1, 43, 7, 3); }
+  for (const x of [8, 54]) { rect("#a8344a", x, 6, 3, 24); rect("#cf5566", x, 6, 1, 24); rect("#e0b45c", x, 29, 3, 1); rect("#a8344a", x + 1, 30, 1, 2); }
+  // 샹들리에와 붉은 융단
+  rect("#e0b45c", 32, 0, 1, 3); rect("#e0b45c", 24, 3, 17, 1); for (const x of [24, 28, 32, 36, 40]) { rect("#fff3cc", x, 1, 1, 2); }
+  rect("#5a4868", 0, 46, BACKDROP_W, 10); for (let x = 0; x < BACKDROP_W; x += 8) rect("#6b5878", x, 46 + (x % 16 ? 5 : 0), 8, 5);
+  for (let y = 46; y < 56; y++) { const half = 11 + Math.floor((y - 46) / 2); rect("#a8344a", 32 - half, y, half * 2, 1); rect("#e0b45c", 32 - half, y, 1, 1); rect("#e0b45c", 31 + half, y, 1, 1); }
+}
+
+/** 북쪽 하늘의 빛 커튼과 눈 덮인 숲 */
+function auroraField(rect: Rect) {
+  sky(rect, ["#141c3c", "#1c2a50", "#294064", "#3f5c7c"], 42);
+  const random = createRandom("aurora");
+  for (let i = 0; i < 34; i++) rect(random.int(3) ? "#9fb0dc" : "#fbf6e0", random.int(64), random.int(30), 1, 1);
+  for (const [base, height, colors, phase] of [[21, 16, ["#6fd0b0", "#4aa89c", "#357c88", "#2a5a78"], 0], [15, 12, ["#b48fd8", "#8468b4", "#5a4c90", "#3a3a70"], 2.4]] as const)
+    for (let x = 0; x < BACKDROP_W; x++) { const y = base + Math.round(4 * Math.sin(x / 8 + phase) + 2 * Math.sin(x / 3.4)), h = height - ((x * 7) % 5); for (let i = 0; i < h; i++) if (((x + i) & 1) === 0 || i < h / 2) rect(colors[Math.min(3, Math.floor((i / h) * 4))]!, x, y - i, 1, 1); }
+  for (let x = 0; x < BACKDROP_W; x++) { const y = 33 - Math.round(5 * Math.abs(Math.sin(x / 11 + 0.6))); rect("#55708f", x, y, 1, 20); rect("#c4d8e8", x, y, 1, 2); }
+  for (const [x, y, h] of [[4, 24, 20], [12, 29, 15], [56, 22, 22], [48, 30, 14], [62, 30, 14]] as const) for (let i = 0; i < h; i++) { const half = Math.floor(((i % 6) + i / 2.4) / 2.2); rect(i % 6 < 2 ? "#e6f0f6" : "#2c4a5c", x - half, y + i, half * 2 + 1, 1); }
+  rect("#dfeaf3", 0, 44, BACKDROP_W, 12); rect("#f8fbfc", 0, 44, BACKDROP_W, 1); for (let i = 0; i < 20; i++) rect(i % 2 ? "#b9cde0" : "#f8fbfc", random.int(60), 46 + random.int(10), 4, 1);
+}
+
+/** 풍차가 도는 꽃 언덕 */
+function flowerHill(rect: Rect) {
+  sky(rect, ["#7fa8cc", "#9fc0d4", "#c9d3cc", "#f0dcb4"], 34);
+  for (const [x, y, w] of [[4, 8, 14], [7, 6, 8], [40, 5, 16], [45, 3, 8], [22, 14, 10]] as const) { rect("#fbf2e2", x, y, w, 2); rect("#dfd3d0", x + 1, y + 2, w - 2, 1); }
+  for (let x = 0; x < BACKDROP_W; x++) { const y = 31 - Math.round(4 * Math.sin((x + 6) / 16)); rect("#8fae78", x, y, 1, 20); rect("#a9c488", x, y, 1, 1); }
+  // 풍차
+  for (let i = 0; i < 16; i++) { const half = 3 + Math.floor(i / 5); rect("#f3e4c8", 13 - half, 16 + i, half * 2, 1); rect("#cdb49c", 12 + half, 16 + i, 1, 1); }
+  for (let i = 0; i < 5; i++) rect("#b0585a", 13 - i, 11 + i, i * 2, 1); rect("#6b4433", 11, 27, 4, 5); rect("#6b8fb0", 12, 21, 2, 3);
+  for (let i = 1; i < 11; i++) for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) { rect("#7a5544", 13 + dx * i, 17 + dy * i, 1, 1); if (i > 2) rect("#fbf4e4", 13 + dx * i + (dy > 0 ? dx : -dx), 17 + dy * i, 2, 1); }
+  for (let x = 0; x < BACKDROP_W; x++) { const y = 40 + Math.round(2 * Math.sin(x / 10)); rect("#5f8f5c", x, y, 1, 18); rect("#7fac68", x, y, 1, 1); }
+  const random = createRandom("meadow"), petals = ["#d9667c", "#f3b4c0", "#f6d06a", "#fbf4e8", "#a98ad0", "#e8845a"];
+  for (let i = 0; i < 90; i++) { const x = random.int(63), y = 41 + random.int(14), c = petals[random.int(6)]!; if (y > 48 && i % 2) { rect(c, x, y, 3, 1); rect(c, x + 1, y - 1, 1, 3); rect("#fff0b0", x + 1, y, 1, 1); } else rect(c, x, y, 1, 1); }
+}
+
+/** 구름 위에 뜬 섬 */
+function skyIsles(rect: Rect) {
+  sky(rect, ["#5a78b8", "#7f9ccc", "#abbedc", "#dcc8d0", "#f6d4b4"], 48);
+  for (let y = -5; y <= 5; y++) { const half = Math.floor(Math.sqrt(29 - y * y)); rect("#fff3d0", 33 - half, 15 + y, half * 2, 1); }
+  for (const [cx, y, half] of [[10, 20, 9], [54, 14, 8], [50, 34, 6]] as const) {
+    for (let i = 0; i < half + 3; i++) { const h = Math.max(1, Math.round(half * (1 - i / (half + 3)))); rect(i % 3 === 1 ? "#75607c" : "#8d748c", cx - h, y + i, h * 2, 1); rect("#ac92a0", cx - h, y + i, 1, 1); }
+    rect("#6fa070", cx - half, y - 1, half * 2, 2); rect("#97c088", cx - half, y - 2, half * 2, 1);
+  }
+  rect("#f3e6d4", 7, 8, 5, 10); rect("#cdb8b8", 11, 8, 1, 10); for (let i = 0; i < 4; i++) rect("#a85a6a", 9 - i, 4 + i, i * 2 + 1, 1); rect("#ffd98b", 9, 12, 1, 3);
+  for (const [x, y] of [[4, 14], [15, 15], [50, 8], [57, 7]] as const) { rect("#4f7f60", x - 1, y - 2, 4, 5); rect("#78a878", x, y - 3, 2, 2); }
+  for (let i = 0; i < 24; i++) rect(i % 3 ? "#e4f0f8" : "#ffffff", 47 + (i % 2), 15 + i, 1, 1);
+  for (const [x, y, w] of [[0, 40, 22], [6, 38, 12], [40, 41, 24], [46, 39, 12], [20, 43, 26], [26, 41, 12]] as const) { rect("#fbf3f0", x, y, w, 4); rect("#ffffff", x + 2, y, w - 4, 1); }
+  rect("#f0e2e6", 0, 46, BACKDROP_W, 10); rect("#ffffff", 0, 46, BACKDROP_W, 1); for (let i = 0; i < 16; i++) rect(i % 2 ? "#dcc8d8" : "#ffffff", (i * 19) % 58, 48 + ((i * 3) % 8), 7, 1);
+}
+
 export const BACKDROPS: Readonly<Record<string, (rect: Rect) => void>> = {
   "background.clock-tower": clockTower,
   "background.harbor": harbor,
   "background.star-hill": starHill,
   "background.lantern-alley": lanternAlley,
+  "background.cherry-pavilion": cherryPavilion,
+  "background.throne-hall": throneHall,
+  "background.aurora": auroraField,
+  "background.flower-hill": flowerHill,
+  "background.sky-isles": skyIsles,
 };
 
 export function drawBackdrop(ctx: CanvasRenderingContext2D, id: string | undefined) {

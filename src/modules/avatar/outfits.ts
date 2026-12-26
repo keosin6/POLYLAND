@@ -29,11 +29,11 @@ const cloth = { grain: "cloth" } as const;
 const FRONT_TOP: readonly Point[] = [[18.4, 30.4], [20.6, 28.8], [27.4, 28.8], [29.6, 30.4], [28.8, 35.8]];
 
 /** 앞뒤가 같은 치마나 긴 자락. 허리에서 밑단으로 퍼진다. */
-const drape = (side: boolean, from: number, to: number, flare: number): Point[] => (side
+export const drape = (side: boolean, from: number, to: number, flare: number): Point[] => (side
   ? [[20.4, from], [27.4, from], [28 + flare * 0.8, to - 0.6], [24, to + 0.5], [19.6 - flare * 0.8, to - 0.6]]
   : [[19.2, from], [28.8, from], [30.2 + flare, to - 0.8], [24, to + 0.6], [17.8 - flare, to - 0.8]]);
 
-const outfit = (id: string, g: Garment): DrawnPart => ({
+export const outfit = (id: string, g: Garment): DrawnPart => ({
   id,
   slot: "outfit",
   // 부 색상은 치마, 소매, 바지 가운데 가장 잘 보이는 곳. 자락이 길어 바지가 가려지면 테두리다.
@@ -87,14 +87,14 @@ const outfit = (id: string, g: Garment): DrawnPart => ({
 
 const buttons = (b: Brush, x: number, ys: readonly number[], color = "#f2c868") => { if (b.facing === "front") for (const y of ys) b.rect("torso", color, x, y, 1, 1, Z.coat + 1); };
 /** 어깨 장식 */
-const epaulettes = (b: Brush, color: string) => {
+export const epaulettes = (b: Brush, color: string) => {
   if (b.facing === "side") { b.shape("armL", color, [[21.8, 30], [26.4, 30], [26, 31.8], [22.2, 31.8]], { z: Z.arm + 1 }); return; }
   const left: Point[] = [[14.6, 32], [16.2, 29.6], [19.8, 28.6], [20, 30.6], [16, 33.4]];
   b.shape("armL", color, left, { z: Z.arm + 1 });
   b.shape("armR", color, mirror(left), { z: Z.arm + 1 });
 };
 /** 등 뒤로 늘어지는 망토 */
-const cloak = (b: Brush, color: string, to: number, trim?: string) => {
+export const cloak = (b: Brush, color: string, to: number, trim?: string) => {
   const side = b.facing === "side";
   const shape: Point[] = side ? [[21, 29.4], [24.6, 29], [21.4, 29 + (to - 29) * 0.4], [18.6, to], [12.6, to - 1], [17.4, 29 + (to - 29) * 0.3]] : [[18, 29.6], [30, 29.6], [34, 36], [37, to - 0.6], [30, to + 0.6], [24, to - 0.4], [18, to + 0.6], [11, to - 0.6], [14, 36]];
   const z = b.facing === "back" ? Z.cape : side ? Z.arm + 1 : Z.behind;
@@ -162,8 +162,8 @@ export const greenMantle = outfit("outfit.green-mantle", {
 });
 
 // ---- 의상 상자 ----
-const bothArms = (b: Brush, color: string, points: Point[], z: number = Z.arm + 1) => { if (b.facing !== "side") { b.shape("armL", color, points, { z }); b.shape("armR", color, mirror(points), { z, lift: -0.12 }); } };
-const GAUNTLET: Point[] = [[11.8, 37.4], [16, 40], [15.4, 44.6], [10.6, 44.4], [9.2, 41.6]];
+export const bothArms = (b: Brush, color: string, points: Point[], z: number = Z.arm + 1) => { if (b.facing !== "side") { b.shape("armL", color, points, { z }); b.shape("armR", color, mirror(points), { z, lift: -0.12 }); } };
+export const GAUNTLET: Point[] = [[11.8, 37.4], [16, 40], [15.4, 44.6], [10.6, 44.4], [9.2, 41.6]];
 
 export const knightPlate = outfit("outfit.knight", {
   top: "#8d8a90", sleeve: "#2c4a68", pants: "#a5a1a6", inner: "#5a4a40", belt: "#6a4c38", collar: "#c7c5c8", hem: 45, flare: 1.4,

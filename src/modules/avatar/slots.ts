@@ -11,6 +11,9 @@ export const AVATAR_SLOTS = [
   "motion",
   "frame",
   "title",
+  "back",
+  "hand",
+  "pet",
 ] as const;
 
 export type AvatarSlot = (typeof AVATAR_SLOTS)[number];

@@ -41,7 +41,7 @@ export function AvatarPreview({ items, scale, animated = false, scenery = false,
     const look = lookFromItems(ids);
     let cancelled = false;
     let timer: ReturnType<typeof setInterval> | undefined;
-    void loadSheets(look).then(() => {
+    const paint = () => void loadSheets(look).then(() => {
       if (cancelled) return;
       const sheet = composeAvatar(look, { facings: turn ? 3 : 1, frames: animated ? 2 : 1 });
       let frame = 0;
@@ -67,7 +67,10 @@ export function AvatarPreview({ items, scale, animated = false, scenery = false,
       if (!animated || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       timer = setInterval(() => { frame = 1 - frame; draw(); }, 620);
     });
-    return () => { cancelled = true; clearInterval(timer); };
+    // 목록의 작은 그림은 수백 개일 수 있어, 화면에 가까워질 때 그린다.
+    const near = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { near.disconnect(); paint(); } }, { rootMargin: "300px" });
+    near.observe(ctx.canvas);
+    return () => { cancelled = true; near.disconnect(); clearInterval(timer); };
   }, [key, scale, animated, scenery, turn, w, h]);
 
   return <canvas ref={ref} width={w * scale} height={h * scale} aria-hidden="true" />;

@@ -106,6 +106,13 @@
       "when": 1798281924424,
       "tag": "0014_duel_bets",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798284431939,
+      "tag": "0015_fancy_parts",
+      "breakpoints": true
     }
   ]
 }

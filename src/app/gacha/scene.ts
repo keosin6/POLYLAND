@@ -17,7 +17,7 @@ export const toneOf = (rarity: Rarity | null) => (rarity && TONES[rarity]) || PL
 const X = SCENE / 2, CHEST_Y = 128, MOUTH = CHEST_Y + 20;
 type Rect = readonly [color: string, x: number, y: number, w: number, h: number];
 /** 상자마다 나무와 쇠의 색이 다르다. */
-const WOODS = { hair: ["#b0605e", "#d88a7c", "#7c3f4a", "#5a2a38"], outfit: ["#566a9c", "#7f97c8", "#3b4a78", "#2a3458"] } as const;
+const WOODS = { hair: ["#b0605e", "#d88a7c", "#7c3f4a", "#5a2a38"], outfit: ["#566a9c", "#7f97c8", "#3b4a78", "#2a3458"], gala: ["#8a4470", "#c078a0", "#5f2c54", "#44203e"], treasure: ["#3f7a72", "#6fb0a0", "#2a5656", "#1e4044"] } as const;
 
 function chest(ctx: CanvasRenderingContext2D, boxId: string, open: boolean, dx: number, dy: number, squash: number) {
   const [wood, bright, dark, deep] = WOODS[boxId as keyof typeof WOODS] ?? WOODS.hair;

@@ -9,7 +9,11 @@ export interface Box { id: string; name: string; summary: string; price: number;
 export const BOXES: readonly Box[] = [
   {
     id: "hair", name: "머리 상자", summary: "상점에서 팔지 않는 머리 모양이 들어 있어요", price: 300,
-    items: ["hair.slick", "hair.low-tail", "hair.half-up", "hair.braid", "hair.buns", "hair.wolf", "hair.twin-tails", "hair.spiky", "hair.flowing", "hair.princess"],
+    items: [
+      "hair.slick", "hair.low-tail", "hair.half-up", "hair.braid", "hair.buns", "hair.wolf", "hair.twin-tails", "hair.spiky", "hair.flowing", "hair.princess",
+      "hair.warrior-tail", "hair.pompadour", "hair.top-knot", "hair.binyeo", "hair.drill-tails", "hair.hime", "hair.ember-tips", "hair.mermaid-braid",
+      "hair.aurora", "hair.crown-braid",
+    ],
   },
   {
     id: "outfit", name: "의상 상자", summary: "상자에서만 나오는 옷과 모자, 소품이 들어 있어요", price: 350,
@@ -17,6 +21,24 @@ export const BOXES: readonly Box[] = [
       "outfit.scout", "outfit.corsair", "outfit.knight", "hat.bandana",
       "outfit.merchant", "outfit.festival", "outfit.scholar", "outfit.detective", "outfit.tea-dress", "outfit.night-watch", "outfit.rose-coat", "outfit.snow-robe",
       "hat.flower-crown", "hat.feather", "hat.top", "shoes.ribbon", "accessory.satchel",
+    ],
+  },
+  {
+    id: "gala", name: "예복 상자", summary: "드레스와 갑옷, 왕관처럼 가장 화려한 차림이 들어 있어요", price: 400,
+    items: [
+      "outfit.stage", "outfit.white-tuxedo", "hat.witch", "hat.captain", "hat.rose-band", "hat.moon-pins", "hat.wisteria", "glasses.masquerade",
+      "outfit.rose-gown", "outfit.night-lace", "outfit.petal-dress", "outfit.archmage", "outfit.shadow", "hat.crystal-tiara", "hat.plume-helm", "shoes.gold-greaves",
+      "shoes.glass-heels", "shoes.winged-boots", "outfit.star-gown", "outfit.dragon-robe", "outfit.marshal", "outfit.paladin", "outfit.dragon-armor", "outfit.celestial",
+      "hat.royal-crown",
+    ],
+  },
+  {
+    id: "treasure", name: "보물 상자", summary: "날개와 무기, 함께 다니는 친구가 들어 있어요", price: 400,
+    items: [
+      "back.bat-wings", "hand.star-wand", "hand.painted-fan", "hand.lace-parasol", "hand.lion-shield", "pet.wisp", "pet.ghost", "pet.butterflies",
+      "hat.fox-ears", "hat.bunny-ears", "glasses.star-shades", "back.raven-wings", "back.fairy-wings", "back.butterfly-wings", "back.royal-mantle", "hand.holy-sword",
+      "hand.moon-scythe", "hand.moon-staff", "hand.grimoire", "hand.crystal-bow", "pet.owl", "hat.demon-horns", "glasses.fox-mask", "back.dragon-wings",
+      "back.phoenix-wings", "back.fox-tails", "back.crescent-moon", "hand.ember-sword", "pet.baby-dragon", "pet.fire-chick", "pet.star-ring", "hat.halo",
     ],
   },
 ];

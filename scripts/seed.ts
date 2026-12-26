@@ -26,7 +26,7 @@ try {
   await db
     .insert(items)
     .values(ITEMS.map(({ id, slot, name, rarity, price, stockLimit, saleEndsAt }) => ({ id, slot, name, rarity, price, stockLimit, saleEndsAt })))
-    .onConflictDoUpdate({ target: items.id, set: { name: sql`excluded.name`, rarity: sql`excluded.rarity`, price: sql`excluded.price` } });
+    .onConflictDoUpdate({ target: items.id, set: { slot: sql`excluded.slot`, name: sql`excluded.name`, rarity: sql`excluded.rarity`, price: sql`excluded.price` } });
   console.log(`아이템 ${ITEMS.length}종을 동기화했습니다.`);
   await grantStarterHair(db);
   await db

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Db } from "@/db";
-import { boxOpens, items, userItems, users } from "@/db/schema";
+import { avatarEquips, boxOpens, items, userItems, users } from "@/db/schema";
 import { BOXES } from "@/modules/avatar/boxes";
 import { ITEMS, STARTER_HAIR } from "@/modules/avatar/catalog";
 import { grantStarterHair, saveLook } from "@/modules/avatar/wardrobe";
@@ -98,4 +98,17 @@ it("시드는 기존 회원에게 없는 기본 머리만 채우고, 첫 입장 
   for (const { id } of STARTER_HAIR) expect(owned.filter((i) => i.itemId === id)).toHaveLength(1);
   expect(owned.find((i) => i.itemId === "hair.bob-ink")!.source).toBe("purchase");
   expect(await db.select().from(userItems).where(eq(userItems.userId, pending))).toEqual([]);
+});
+
+it("아이템의 칸이 바뀌면 이미 입은 회원의 칸도 함께 옮겨지고, 날개와 무기와 친구를 한꺼번에 낄 수 있다", async () => {
+  const user = await member(), cape = "accessory.star-cape", more = ["accessory.scarf", "hand.holy-sword", "pet.puppy"];
+  await db.insert(userItems).values([cape, ...more].map((itemId) => ({ userId: user, itemId, source: "event" as const })));
+  // 별밤 망토는 예전에 소품 칸이었다.
+  await db.update(items).set({ slot: "accessory" }).where(eq(items.id, cape));
+  await db.insert(avatarEquips).values({ userId: user, slot: "accessory", itemId: cape });
+  await db.update(items).set({ slot: sql`'back'` }).where(eq(items.id, cape));
+  expect(await db.select({ slot: avatarEquips.slot }).from(avatarEquips).where(and(eq(avatarEquips.userId, user), eq(avatarEquips.itemId, cape)))).toEqual([{ slot: "back" }]);
+  const look = [...(await getEquippedItems(db, user)), ...more];
+  expect(await saveLook(db, user, look)).toEqual({ ok: true });
+  expect([...(await getEquippedItems(db, user))].sort()).toEqual([...look].sort());
 });

@@ -4,7 +4,7 @@ import { BACKDROPS } from "./backdrops";
 import { boxOdds, BOXES, pick } from "./boxes";
 import { DEFAULT_COLORS, findItem, hairColorOf, ITEMS, lookFromItems, STARTER_HAIR, withHairColor } from "./catalog";
 import { parseHex, ramp } from "./shading";
-import { composePixels, drawOps, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W } from "./sprite";
+import { composePixels, drawOps, DROP, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W } from "./sprite";
 
 const LOOK = ["hair.short-chestnut", "face.calm", "hat.patrol", "shoes.boots", "outfit.patrol"];
 const drawn = ITEMS.flatMap((i) => (i.part && "draw" in i.part ? [[i.id, i.part] as const] : []));
@@ -23,6 +23,14 @@ describe("아바타 레이어", () => {
     const w = FRAME_W * 2 * 4, W = FRAME_W * FRAME_COUNT * 4;
     // 마지막 열의 테두리는 옆 칸과 섞이지 않으므로 줄마다 그대로 같다.
     for (let y = 0; y < FRAME_H; y++) expect(part.subarray(y * w, y * w + w)).toEqual(full.subarray(y * W, y * W + w));
+  });
+
+  it("떠 있는 것은 숨 쉴 때 몸과 반대로 움직이고, 빛나는 점은 번갈아 켜진다", () => {
+    const part = findItem("back.angel-wings")!.part!, glow = drawOps([part], DEFAULT_COLORS, "front").filter((o) => o.glow !== undefined);
+    expect(new Set(glow.map((o) => o.glow))).toEqual(new Set([0, 1]));
+    const data = composePixels(lookFromItems([...LOOK, "back.angel-wings"])), W = FRAME_W * FRAME_COUNT;
+    const lit = (frame: number, op: (typeof glow)[number], dy: number) => { const [x, y, ...rgb] = op.pixels[0]!, i = ((y + DROP + dy) * W + frame * FRAME_W + x) * 4; return rgb.every((v, k) => data[i + k] === v); };
+    for (const op of glow) { expect(lit(0, op, 0)).toBe(op.glow === 0); expect(lit(1, op, -1)).toBe(op.glow === 1); }
   });
 
   it("PNG 파츠는 합성 시트와 크기가 같다", () => {
@@ -47,7 +55,7 @@ describe("아바타 레이어", () => {
     let count = 0;
     for (const facing of FACINGS) for (const { pixels } of drawOps([part], DEFAULT_COLORS, facing)) for (const [x, y] of pixels) {
       count++;
-      if (x < 0 || y < 0 || x >= FRAME_W || y >= FRAME_H) expect.fail(`${facing} (${x}, ${y})`);
+      if (x < 0 || y + DROP < 0 || x >= FRAME_W || y >= FRAME_H) expect.fail(`${facing} (${x}, ${y})`);
     }
     expect(count).toBeGreaterThan(0);
   });

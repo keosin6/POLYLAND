@@ -118,7 +118,8 @@ it("도감은 얻는 방법을 알려 주고, 더는 얻을 수 없는 아이템
   expect(find(after, "hat.night-cap")).toMatchObject({ source: "판매가 끝났어요", gone: true });
   expect(find(during, "hat.laurel")!.source).toBe("숨은 업적 보상");
   expect(find(during, "background.clock-tower")!.source).toBe("업적 '시계탑지기' 보상");
-  expect(completion(after)).toEqual({ owned: 1, total: completion(during).total - 1 });
+  const seasonal = ITEMS.filter((i) => i.saleEndsAt).length;
+  expect(completion(after)).toEqual({ owned: 1, total: completion(during).total - seasonal });
 });
 
 it("업적 목록이 스스로 어긋나지 않는다", async () => {

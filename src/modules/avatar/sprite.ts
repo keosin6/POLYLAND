@@ -13,13 +13,14 @@ export const GROUND_Y = 39;
 const SCALE = 2 / 3;
 export const FACINGS = ["front", "back", "side"] as const;
 export type Facing = (typeof FACINGS)[number];
-export type Anchor = "head" | "torso" | "armL" | "armR" | "legL" | "legR";
+/** float은 몸이 숨을 내쉴 때 거꾸로 떠오른다. 날개, 후광, 떠다니는 친구가 쓴다. */
+export type Anchor = "head" | "torso" | "armL" | "armR" | "legL" | "legR" | "float";
 
 type Offset = readonly [x: number, y: number];
 type Pose = Record<Anchor, Offset>;
 
 const pose = (bob: number, l: Offset, r: Offset, armL: Offset = [0, 0], armR: Offset = [0, 0]): Pose => ({
-  head: [0, bob], torso: [0, bob], armL: [armL[0], bob + armL[1]], armR: [armR[0], bob + armR[1]], legL: l, legR: r,
+  head: [0, bob], torso: [0, bob], armL: [armL[0], bob + armL[1]], armR: [armR[0], bob + armR[1]], legL: l, legR: r, float: [0, -bob],
 });
 
 /** 0~1은 대기, 2~5는 걷기. side에서는 팔다리가 앞뒤로, 나머지에서는 위아래로 움직인다. */
@@ -44,7 +45,9 @@ export const Z = { behind: 0, body: 10, legs: 20, shoes: 25, coat: 30, arm: 34, 
 /** main과 sub는 회원이 직접 정한 옷의 주 색상과 부 색상 */
 export interface AvatarColors { hair: string; eyes: string; skin: string; main?: string; sub?: string }
 
-export interface Paint extends Shade {
+export interface Paint extends Omit<Shade, "fade"> {
+  /** 아래로 갈수록 이 색으로 번진다. 높이는 밑그림 기준이다. */
+  fade?: { to: string | Ramp; from: number; until: number };
   z?: number;
   /** 점을 곡선으로 잇는다. */
   soft?: boolean;
@@ -60,11 +63,13 @@ export interface Brush {
   rect(anchor: Anchor, color: string, x: number, y: number, w: number, h: number, z?: number): void;
   /** 프레임의 점을 직접 찍는다. 좌표는 32x40 프레임 기준이고 색을 그대로 쓴다. 얼굴처럼 한 점이 중요한 곳에 쓴다. */
   dot(anchor: Anchor, color: string | Rgb, x: number, y: number, w?: number, h?: number, z?: number): void;
+  /** 테두리 없이 빛나는 점. 좌표는 dot과 같다. beat가 0이나 1이면 번갈아 깜빡이고, 없으면 늘 켜져 있다. */
+  spark(anchor: Anchor, color: string, x: number, y: number, beat?: 0 | 1): void;
 }
 
 interface PartBase {
   id: string;
-  slot: Extract<AvatarSlot, "face" | "outfit" | "shoes" | "hair" | "glasses" | "hat" | "accessory"> | "base";
+  slot: Extract<AvatarSlot, "face" | "outfit" | "shoes" | "hair" | "glasses" | "hat" | "accessory" | "back" | "hand" | "pet"> | "base";
   /** 정수리를 덮지 않는 모자. 머리 모양을 그대로 둔다. */
   open?: boolean;
 }
@@ -82,12 +87,13 @@ export interface AvatarLook { parts: readonly AvatarPart[]; colors: AvatarColors
 export const SHEET_W = FRAME_W * FRAME_COUNT;
 export const SHEET_H = FRAME_H * FACINGS.length;
 
-const SLOT_Z: Record<PartBase["slot"], number> = { base: Z.body, shoes: Z.shoes, outfit: Z.coat, face: Z.face, hair: Z.hair, glasses: Z.glasses, hat: Z.hat, accessory: Z.accessory };
+const SLOT_Z: Record<PartBase["slot"], number> = { base: Z.body, shoes: Z.shoes, outfit: Z.coat, face: Z.face, hair: Z.hair, glasses: Z.glasses, hat: Z.hat, accessory: Z.accessory, back: Z.behind, hand: Z.hand + 1, pet: Z.accessory };
 /** 모자가 덮는 높이. 이 위의 머리카락은 그리지 않는다. */
 const HAT_LINE = 9;
 const HIP = 27, FOOT = 37;
 /** 다리는 밑그림보다 짧게 줄이고, 그만큼 전체를 내려 바닥에 세운다. */
-const KNEE = 39, LEG = 0.84, DROP = 2;
+const KNEE = 39, LEG = 0.84;
+export const DROP = 2;
 /** 앞뒤 모습의 팔은 몸 쪽으로 모은다. */
 const REACH = 0.84;
 const tucked = (anchor: Anchor, facing: Facing, x: number) => (facing !== "side" && anchor.startsWith("arm") ? 24 + (x - 24) * REACH : x);
@@ -96,7 +102,7 @@ const stubby = (anchor: Anchor, y: number) => (anchor.startsWith("leg") && y > K
 /** 겹친 파츠의 경계선. 아래쪽이 가장 짙다. */
 const EDGE = [[0, 1, 0.42], [1, 0, 0.45], [-1, 0, 0.5]] as const;
 
-interface Op { z: number; anchor: Anchor; pixels: readonly Pixel[]; shadow: readonly (readonly [x: number, y: number, keep: number])[] }
+interface Op { z: number; anchor: Anchor; /** 빛나는 점이면 켜지는 박자 */ glow?: 0 | 1 | "always"; pixels: readonly Pixel[]; shadow: readonly (readonly [x: number, y: number, keep: number])[] }
 
 /** 한 방향의 모든 파츠를 그리는 순서대로 펼친다. */
 export function drawOps(parts: readonly AvatarPart[], colors: AvatarColors, facing: Facing): Op[] {
@@ -111,11 +117,12 @@ export function drawOps(parts: readonly AvatarPart[], colors: AvatarColors, faci
     const block = (anchor: Anchor, rgb: Rgb, x: number, y: number, w: number, h: number, z: number) =>
       ops.push({ z, anchor, shadow: [], pixels: Array.from({ length: w * h }, (_, i) => [x + (i % w), y + Math.floor(i / w), ...rgb] as const).filter(keep) });
     const tint = part.dye && (colors.main || colors.sub) ? dyer(part.dye, colors) : (color: string) => color;
+    const toRamp = (color: string | Ramp) => (typeof color === "string" ? ramp(muted(tint(color))) : color);
     part.draw({
       facing,
       colors: ramps,
-      shape(anchor, color, points, { z = SLOT_Z[part.slot], soft, cast = true, ...shade } = {}) {
-        const pixels = fill((soft ? smooth(points) : points).map(([x, y]) => [tucked(anchor, facing, x) * SCALE, stubby(anchor, y) * SCALE] as const), typeof color === "string" ? ramp(muted(tint(color))) : color, shade).filter(keep);
+      shape(anchor, color, points, { z = SLOT_Z[part.slot], soft, cast = true, fade, ...shade } = {}) {
+        const pixels = fill((soft ? smooth(points) : points).map(([x, y]) => [tucked(anchor, facing, x) * SCALE, stubby(anchor, y) * SCALE] as const), toRamp(color), { ...shade, fade: fade && { to: toRamp(fade.to), from: fade.from * SCALE, until: fade.until * SCALE } }).filter(keep);
         const own = new Set(pixels.map(([x, y]) => y * 1000 + x));
         ops.push({ z, anchor, pixels, shadow: cast ? pixels.flatMap(([x, y]) => EDGE.filter(([dx, dy]) => !own.has((y + dy) * 1000 + x + dx)).map(([dx, dy, k]) => [x + dx, y + dy, k] as const)) : [] });
       },
@@ -123,9 +130,10 @@ export function drawOps(parts: readonly AvatarPart[], colors: AvatarColors, faci
         block(anchor, parseHex(muted(tint(color))), Math.round(tucked(anchor, facing, x) * SCALE), Math.round(stubby(anchor, y) * SCALE), Math.max(1, Math.round(w * SCALE)), Math.max(1, Math.round(h * SCALE)), z);
       },
       dot: (anchor, color, x, y, w = 1, h = 1, z = SLOT_Z[part.slot]) => { block(anchor, typeof color === "string" ? parseHex(tint(color)) : color, x, y, w, h, z); },
+      spark: (anchor, color, x, y, beat) => { ops.push({ z: Infinity, anchor, glow: beat ?? "always", shadow: [], pixels: [[x, y, ...parseHex(color)]] }); },
     });
   }
-  return ops.sort((a, b) => a.z - b.z);
+  return ops.sort((a, b) => (a.z === b.z ? 0 : a.z - b.z));
 }
 
 const sheets = new Map<string, Promise<void>>();
@@ -158,12 +166,14 @@ const FULL: SheetRange = { facings: FACINGS.length, frames: FRAME_COUNT };
 /** 열은 프레임, 행은 방향인 스프라이트 시트의 RGBA. 브라우저 없이도 돌아간다. */
 export function composePixels({ parts, colors }: AvatarLook, { facings, frames }: SheetRange = FULL): Uint8ClampedArray<ArrayBuffer> {
   const width = FRAME_W * frames, data = new Uint8ClampedArray(width * FRAME_H * facings * 4);
+  const drawn = FACINGS.slice(0, facings).map((facing) => drawOps(parts, colors, facing));
   FACINGS.slice(0, facings).forEach((facing, row) => {
-    const ops = drawOps(parts, colors, facing);
+    const ops = drawn[row]!;
     POSES[facing].slice(0, frames).forEach((p, col) => {
       const at = (x: number, y: number, w: number) => ((row * FRAME_H + y) * w + col * FRAME_W + x) * 4;
       const index = (x: number, y: number) => (x < 0 || y < 0 || x >= FRAME_W || y >= FRAME_H ? -1 : at(x, y, width));
-      for (const { anchor, pixels, shadow } of ops) {
+      for (const { anchor, pixels, shadow, glow } of ops) {
+        if (glow !== undefined) continue;
         const [ox, bob] = p[anchor], dy = bob + DROP, leg = anchor === "legL" || anchor === "legR";
         // 다리는 골반에 붙어 있고 발끝으로 갈수록 크게 움직인다.
         const shift = (y: number) => (leg ? Math.round(ox * Math.min(1, Math.max(0, (y - HIP) / (FOOT - HIP)))) : ox);
@@ -183,6 +193,16 @@ export function composePixels({ parts, colors }: AvatarLook, { facings, frames }
     });
   });
   addOutline(data, width, FRAME_H * facings);
+  // 빛나는 점은 테두리가 생기지 않게 마지막에 찍는다.
+  FACINGS.slice(0, facings).forEach((facing, row) => {
+    const glows = drawn[row]!.filter((op) => op.glow !== undefined);
+    if (glows.length) POSES[facing].slice(0, frames).forEach((p, col) => {
+      for (const { anchor, pixels, glow } of glows) if (glow === "always" || glow === col % 2) for (const [px, py, r, g, b] of pixels) {
+        const x = px + p[anchor][0], y = py + p[anchor][1] + DROP;
+        if (x >= 0 && y >= 0 && x < FRAME_W && y < FRAME_H) data.set([r, g, b, 255], ((row * FRAME_H + y) * width + col * FRAME_W + x) * 4);
+      }
+    });
+  });
   return data;
 }
 

@@ -80,6 +80,8 @@ export interface Shade {
   lift?: number;
   /** 머리카락의 윤기 띠가 지나는 높이 */
   ring?: number;
+  /** 이 높이 사이에서 다른 색으로 점점이 번진다. */
+  fade?: { to: Ramp; from: number; until: number };
 }
 export type Pixel = readonly [x: number, y: number, r: number, g: number, b: number];
 
@@ -108,9 +110,12 @@ function inside(points: readonly Point[], x: number, y: number) {
 /** 같은 자리면 언제나 같은 값을 주는 -1에서 1 사이의 고르지 않은 무늬 */
 const speck = (x: number, y: number) => { const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return (n - Math.floor(n)) * 2 - 1; };
 
+/** 두 색을 섞는 체크무늬의 문턱값 */
+const DITHER = [0.12, 0.62, 0.87, 0.37];
+
 const DEPTH = 3;
 /** 다각형 안쪽을 점으로 바꾸고, 가장자리까지의 거리로 볼록한 정도를 짐작해 칠한다. */
-export function fill(points: readonly Point[], colors: Ramp, { grain = "smooth", lift = 0, ring }: Shade = {}): Pixel[] {
+export function fill(points: readonly Point[], colors: Ramp, { grain = "smooth", lift = 0, ring, fade }: Shade = {}): Pixel[] {
   const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
   const x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs)), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys)), w = x1 - x0;
   const mask = Array.from({ length: w * (y1 - y0) }, (_, i) => inside(points, x0 + (i % w) + 0.5, y0 + Math.floor(i / w) + 0.5));
@@ -128,7 +133,8 @@ export function fill(points: readonly Point[], colors: Ramp, { grain = "smooth",
       v += 0.24 * strand + 0.22 * speck(x, y >> 1);
       if (ring !== undefined) { const off = y - ring - Math.abs(x - 15) * 0.3; if (off >= 0 && off < 3) v += strand > 0 ? 0.55 : 0.2; }
     }
-    const [r, g, b] = colors[v > 0.66 ? 0 : v > 0.24 ? 1 : v > -0.27 ? 2 : v > -0.64 ? 3 : 4]!;
+    const mixed = fade && (y - fade.from) / (fade.until - fade.from) > DITHER[(x & 1) + (y & 1) * 2]! ? fade.to : colors;
+    const [r, g, b] = mixed[v > 0.66 ? 0 : v > 0.24 ? 1 : v > -0.27 ? 2 : v > -0.64 ? 3 : 4]!;
     out.push([x, y, r, g, b]);
   }
   return out;

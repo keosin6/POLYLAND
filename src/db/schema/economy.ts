@@ -118,6 +118,6 @@ export const avatarEquips = pgTable(
   (t) => [
     primaryKey({ columns: [t.userId, t.slot] }),
     foreignKey({ name: "avatar_equips_owned", columns: [t.userId, t.itemId], foreignColumns: [userItems.userId, userItems.itemId] }).onDelete("cascade"),
-    foreignKey({ name: "avatar_equips_slot_match", columns: [t.itemId, t.slot], foreignColumns: [items.id, items.slot] }),
+    foreignKey({ name: "avatar_equips_slot_match", columns: [t.itemId, t.slot], foreignColumns: [items.id, items.slot] }).onUpdate("cascade"),
   ],
 );

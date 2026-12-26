@@ -51,7 +51,7 @@ const LASH = "#1d141c", WHITE = "#f8f3de", GREY = "#b9b9bb";
 type Eye = (b: Brush, out: number, iris: number, right: boolean) => void;
 type Mouth = (b: Brush, x: number) => void;
 
-const face = (id: string, eye: Eye, mouth?: Mouth): DrawnPart => ({
+export const face = (id: string, eye: Eye, mouth?: Mouth): DrawnPart => ({
   id,
   slot: "face",
   draw(b) {
@@ -67,7 +67,7 @@ const face = (id: string, eye: Eye, mouth?: Mouth): DrawnPart => ({
     }
   },
 });
-const lid = (b: Brush, out: number, iris: number, y: number) => { b.dot("head", LASH, out, y); b.dot("head", LASH, iris, y); };
+export const lid = (b: Brush, out: number, iris: number, y: number) => { b.dot("head", LASH, out, y); b.dot("head", LASH, iris, y); };
 
 const openEye: Eye = (b, out, iris) => {
   const [, , base, shade, deep] = b.colors.eyes, edge = out + Math.sign(out - iris);

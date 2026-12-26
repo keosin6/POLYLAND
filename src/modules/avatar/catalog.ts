@@ -1,15 +1,21 @@
 import type { AvatarSlot } from "./slots";
 import * as b from "./body";
+import * as c from "./coiffure";
+import * as f from "./finery";
+import * as o2 from "./gala";
 import * as g from "./gear";
 import * as h from "./hair";
+import * as n from "./held";
 import * as o from "./outfits";
+import * as p from "./pets";
 import type { AvatarColors, AvatarLook, AvatarPart } from "./sprite";
+import * as w from "./wings";
 
 export type Rarity = "common" | "uncommon" | "rare" | "epic" | "limited";
 export const RARITY_NAMES: Readonly<Record<Rarity, string>> = { common: "일반", uncommon: "고급", rare: "희귀", epic: "특급", limited: "한정" };
 /** 그림이 있는 칸과 순서. 상점과 도감이 쓴다. */
 export const DRAWN_SLOTS = [
-  ["hair", "머리"], ["face", "얼굴"], ["outfit", "옷"], ["shoes", "신발"], ["hat", "모자"], ["glasses", "안경"], ["accessory", "소품"], ["background", "배경"],
+  ["hair", "머리"], ["face", "얼굴"], ["outfit", "옷"], ["shoes", "신발"], ["hat", "모자"], ["glasses", "안경"], ["accessory", "소품"], ["back", "등 장식"], ["hand", "손에 든 것"], ["pet", "친구"], ["background", "배경"],
 ] as const satisfies readonly (readonly [AvatarSlot, string])[];
 /** 의상실에서는 칭호도 고른다. */
 export const DRESS_SLOTS = [...DRAWN_SLOTS, ["title", "칭호"]] as const satisfies readonly (readonly [AvatarSlot, string])[];
@@ -123,6 +129,102 @@ export const ITEMS: readonly CatalogItem[] = [
   item(g.topHat, "신사 모자", "rare", null),
   item(g.ribbonShoes, "리본 구두", "uncommon", null),
   item(g.satchel, "가죽 가방", "uncommon", null),
+  // ---- 화려한 꾸미기 ----
+  // 상점: 칸마다 바로 살 수 있는 것을 하나씩은 둔다.
+  item(w.angelWings, "천사 날개", "epic", 2500),
+  item(w.grandRibbon, "커다란 등 리본", "uncommon", 450),
+  item(n.roseBouquet, "장미 꽃다발", "uncommon", 400),
+  item(p.honeyPup, "꿀색 강아지", "rare", 900),
+  item(p.snowBunny, "눈토끼", "rare", 900),
+  item(p.chubbyPenguin, "목도리 펭귄", "rare", 900),
+  item(f.catEars, "고양이 귀", "rare", 600),
+  item(f.eyePatch, "검은 안대", "uncommon", 280),
+  item(f.chainGlasses, "금사슬 안경", "uncommon", 320),
+  item(f.laceBoots, "끈 묶은 긴 장화", "uncommon", 300),
+  item(f.oddEyes, "짝짝이 눈동자", "rare", 500),
+  item(f.rubyEyes, "붉은 눈과 송곳니", "rare", 500),
+  item(f.starryEyes, "별이 담긴 눈", "rare", 500),
+  item(f.shyFace, "발그레한 얼굴", "uncommon", 260),
+  item(f.catGrin, "고양이 웃음", "uncommon", 260),
+  backdrop("background.cherry-pavilion", "벚꽃 누각", "epic", 1200),
+  backdrop("background.throne-hall", "대연회장", "epic", 1200),
+  backdrop("background.aurora", "빛 커튼 설원", "rare", 800),
+  backdrop("background.flower-hill", "풍차 꽃 언덕", "rare", 700),
+  backdrop("background.sky-isles", "구름 위의 섬", "epic", 1200),
+  // 설빔. 2월 말까지 판다.
+  ...([
+    [o2.hanbokDress, "꽃자수 한복", 900], [o2.scholarHanbok, "하늘빛 도포", 900], [f.jokduri, "족두리", 400], [f.gat, "구슬 갓", 400], [f.flowerShoes, "꽃신", 250], [n.silkLantern, "청사초롱", 350],
+  ] as const).map(([part, name, price]): CatalogItem => ({ ...item(part, name, "limited", price), saleEndsAt: new Date("2027-03-01T00:00:00+09:00") })),
+  // 머리 상자
+  hair(c.warriorTail, "무사의 높은 묶음", "#33303f", "uncommon", null),
+  hair(c.pompadour, "크게 올린 머리", "#8a4a34", "uncommon", null),
+  hair(c.knotLong, "비녀 꽂은 상투 머리", "#4a5578", "uncommon", null),
+  hair(c.pinnedBun, "쪽진 머리", "#2f2b3d", "uncommon", null),
+  hair(c.drillTails, "소라 양갈래", "#e0b060", "rare", null),
+  hair(c.princessCut, "보라 끝 공주 머리", "#33303f", "rare", null),
+  hair(c.emberTips, "불씨 끝머리", "#7f2f34", "rare", null),
+  hair(c.mermaidBraid, "조개 땋은 머리", "#4f8fa8", "rare", null),
+  hair(c.auroraHair, "노을 번지는 물결 머리", "#7f6bb8", "epic", null),
+  hair(c.crownBraid, "꽃 왕관 땋은 머리", "#a8704a", "epic", null),
+  // 예복 상자
+  item(o2.stageIdol, "무대 의상", "uncommon", null),
+  item(o2.whiteTuxedo, "하얀 연미복", "uncommon", null),
+  item(f.witchHat, "별 달린 고깔모자", "uncommon", null),
+  item(f.captainHat, "선장 모자", "uncommon", null),
+  item(f.roseBand, "장미 머리띠", "uncommon", null),
+  item(f.moonPins, "달과 별 머리핀", "uncommon", null),
+  item(f.orchidCrown, "등꽃 화관", "uncommon", null),
+  item(f.masquerade, "무도회 가면", "uncommon", null),
+  item(o2.roseGown, "장미 겹드레스", "rare", null),
+  item(o2.nightLace, "밤의 레이스 드레스", "rare", null),
+  item(o2.petalDress, "꽃잎 드레스", "rare", null),
+  item(o2.archmageRobe, "대마법사의 옷", "rare", null),
+  item(o2.shadowCloak, "그림자 망토", "rare", null),
+  item(f.crystalTiara, "수정 티아라", "rare", null),
+  item(f.plumeHelm, "붉은 깃 투구", "rare", null),
+  item(f.goldGreaves, "황금 각반", "rare", null),
+  item(f.glassHeels, "유리 구두", "rare", null),
+  item(f.wingedBoots, "날개 장화", "rare", null),
+  item(o2.starGown, "별밤 무도회 드레스", "epic", null),
+  item(o2.dragonRobe, "곤룡포", "epic", null),
+  item(o2.marshalUniform, "총감 정복", "epic", null),
+  item(o2.paladinPlate, "성기사 갑옷", "epic", null),
+  item(o2.dragonArmor, "불씨 용갑", "epic", null),
+  item(o2.celestialRobe, "비단 날개옷", "epic", null),
+  item(f.royalCrown, "보석 왕관", "epic", null),
+  // 보물 상자
+  item(w.batWings, "꼬마 악마 날개", "uncommon", null),
+  item(n.starWand, "별 지팡이", "uncommon", null),
+  item(n.paintedFan, "매화 부채", "uncommon", null),
+  item(n.laceParasol, "레이스 양산", "uncommon", null),
+  item(n.lionShield, "별 문장 방패", "uncommon", null),
+  item(p.wispFlame, "푸른 도깨비불", "uncommon", null),
+  item(p.littleGhost, "꼬마 유령", "uncommon", null),
+  item(p.butterflies, "나비 떼", "uncommon", null),
+  item(f.foxEars, "여우 귀", "uncommon", null),
+  item(f.bunnyEars, "토끼 귀 머리띠", "uncommon", null),
+  item(f.starShades, "별 안경", "uncommon", null),
+  item(w.ravenWings, "밤까마귀 날개", "rare", null),
+  item(w.fairyWings, "요정 날개", "rare", null),
+  item(w.swallowtail, "나비 날개", "rare", null),
+  item(w.royalMantle, "대례 망토", "rare", null),
+  item(n.holySword, "푸른 성검", "rare", null),
+  item(n.greatScythe, "초승달 낫", "rare", null),
+  item(n.moonStaff, "달의 지팡이", "rare", null),
+  item(n.grimoire, "떠 있는 마법서", "rare", null),
+  item(n.crystalBow, "수정 활", "rare", null),
+  item(p.scholarOwl, "학자 부엉이", "rare", null),
+  item(f.demonHorns, "붉은 뿔", "rare", null),
+  item(f.foxMask, "여우 가면", "rare", null),
+  item(w.dragonWings, "용의 날개", "epic", null),
+  item(w.phoenixWings, "불새 날개", "epic", null),
+  item(w.foxTails, "여섯 갈래 여우 꼬리", "epic", null),
+  item(w.crescentMoon, "등 뒤의 초승달", "epic", null),
+  item(n.emberSword, "타오르는 검", "epic", null),
+  item(p.babyDragon, "아기 용", "epic", null),
+  item(p.starPhoenix, "아기 불새", "epic", null),
+  item(p.starRing, "별의 고리", "epic", null),
+  item(f.halo, "후광", "epic", null),
   // 업적으로만 얻는다.
   item(g.laurel, "금빛 월계관", "epic", null),
   backdrop("background.clock-tower", "시계탑 꼭대기", "epic", null),

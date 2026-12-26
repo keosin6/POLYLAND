@@ -3,7 +3,7 @@ import { ellipse, mirror, type Point } from "./shading";
 import { Z, type Brush, type DrawnPart, type SheetPart } from "./sprite";
 
 // ---- 신발 ----
-const shoes = (id: string, color: string, sole: string, top: number, cuff?: string): DrawnPart => ({
+export const shoes = (id: string, color: string, sole: string, top: number, cuff?: string): DrawnPart => ({
   id,
   slot: "shoes",
   draw({ facing, shape, rect }) {
@@ -47,7 +47,7 @@ export const monocle: DrawnPart = {
 };
 
 // ---- 모자 ----
-const hat = (id: string, draw: DrawnPart["draw"], open = false): DrawnPart => ({ id, slot: "hat", draw, open });
+export const hat = (id: string, draw: DrawnPart["draw"], open = false): DrawnPart => ({ id, slot: "hat", draw, open });
 
 export const patrolCap = hat("hat.patrol", (b) => {
   const { facing, shape, rect } = b, side = facing === "side";
@@ -60,7 +60,7 @@ export const patrolCap = hat("hat.patrol", (b) => {
   rect("head", "#e9b659", x, 7, side ? 3 : 4, 4); rect("head", "#fff0b8", x + 1, 8, side ? 1 : 2, 1); rect("head", "#a8702f", x + 1, 10, side ? 1 : 2, 1);
 });
 /** 챙이 넓은 모자의 바탕 */
-const brimmed = (b: Brush, color: string, band: string, wide: number, top: number, tip = 0) => {
+export const brimmed = (b: Brush, color: string, band: string, wide: number, top: number, tip = 0) => {
   const cx = b.facing === "side" ? 23.6 : 24;
   b.shape("head", color, [[cx - 7.6, 15], [cx - 7 + tip, top + 3], [cx - 4, top], [cx + 4, top], [cx + 7, top + 3], [cx + 7.8, 15]], { grain: "cloth" });
   b.shape("head", band, [[cx - 7.8, 11.6], [cx + 7.8, 11.6], [cx + 8, 14.4], [cx - 8, 14.4]]);
@@ -78,7 +78,7 @@ export const mushroomHat = hat("hat.mushroom", (b) => {
   for (const [x, y, r] of [[17, 8, 2.1], [25, 5.4, 2.3], [31.6, 9.6, 1.9], [22.6, 11.6, 1.8], [14.4, 13, 1.3]] as const) b.shape("head", "#fff2dc", ellipse(x, y, r, r * 0.85), { cast: false });
   b.rect("head", "#f3ddc0", 15, 16, 18, 1);
 });
-const wreath = (b: Brush, item: (x: number, y: number, i: number) => void) => (b.facing === "side" ? [[15, 15], [18.4, 13.4], [22, 12.6], [25.6, 12.8], [29, 13.8]] : [[14.6, 15.6], [17.4, 13.6], [20.6, 12.4], [24, 12], [27.4, 12.4], [30.6, 13.6], [33.4, 15.6]]).forEach(([x, y], i) => item(x!, y!, i));
+export const wreath = (b: Brush, item: (x: number, y: number, i: number) => void) => (b.facing === "side" ? [[15, 15], [18.4, 13.4], [22, 12.6], [25.6, 12.8], [29, 13.8]] : [[14.6, 15.6], [17.4, 13.6], [20.6, 12.4], [24, 12], [27.4, 12.4], [30.6, 13.6], [33.4, 15.6]]).forEach(([x, y], i) => item(x!, y!, i));
 export const laurel = hat("hat.laurel", (b) => wreath(b, (x, y, i) => { b.shape("head", "#dca744", [[x - 2, y + 1], [x, y - 2.6], [x + 2.2, y + 0.4], [x, y + 1.8]], { cast: i % 2 === 0, lift: 0.15 }); b.rect("head", "#fff0b8", Math.round(x), Math.round(y) - 1, 1, 1); }), true);
 export const flowerCrown = hat("hat.flower-crown", (b) => wreath(b, (x, y, i) => { b.rect("head", "#6f9a5a", Math.round(x) - 2, Math.round(y) + 1, 4, 1); b.shape("head", ["#e88fa0", "#f6ead6", "#e9b659", "#a98ad0"][i % 4]!, ellipse(x, y, 2, 1.9)); b.rect("head", i % 4 === 2 ? "#a8513a" : "#f2c868", Math.round(x) - 1, Math.round(y) - 1, 1, 1); }), true);
 export const bandana = hat("hat.bandana", (b) => {
@@ -104,7 +104,7 @@ export const featherHat = hat("hat.feather", (b) => {
 export const topHat = hat("hat.top", (b) => { brimmed(b, "#3b3548", "#8f2f3e", 11, 2.2, -0.6); if (b.facing !== "back") { const x = b.facing === "front" ? 28 : 27; b.rect("head", "#e9b659", x, 11, 2, 3); b.rect("head", "#fff0b8", x, 11, 1, 1); } });
 
 // ---- 소품 ----
-const accessory = (id: string, draw: DrawnPart["draw"]): DrawnPart => ({ id, slot: "accessory", draw });
+const accessory = (id: string, draw: DrawnPart["draw"], slot: DrawnPart["slot"] = "accessory"): DrawnPart => ({ id, slot, draw });
 export const redScarf = accessory("accessory.scarf", ({ facing, shape }) => {
   const side = facing === "side", c = "#b8433f";
   shape("torso", c, side ? [[19.6, 27.6], [28.6, 27.6], [28.4, 31.4], [20, 31.4]] : [[18, 28], [30, 28], [30.4, 31], [24, 32.4], [17.6, 31]], { z: Z.head + 1, grain: "cloth" });
@@ -116,7 +116,7 @@ export const patrolLantern = accessory("accessory.lantern", ({ facing, shape, re
   rect("armR", "#4a3436", x, 41, 1, 2, Z.hand + 1);
   shape("armR", "#6b4a3a", [[x - 2, 43], [x + 3, 43], [x + 3, 49], [x - 2, 49]], { z: Z.hand + 1 });
   rect("armR", "#ffd98b", x - 1, 44, 3, 4, Z.hand + 1); rect("armR", "#fff8dc", x, 45, 1, 2, Z.hand + 1);
-});
+}, "hand");
 export const starCape = accessory("accessory.star-cape", (b) => {
   const { facing, shape, rect } = b, side = facing === "side", c = "#3a3f7a";
   const z = facing === "back" ? Z.cape : side ? Z.arm + 1 : Z.behind;
@@ -124,7 +124,7 @@ export const starCape = accessory("accessory.star-cape", (b) => {
   for (const [x, y] of side ? [[17, 38], [14, 44], [17, 46]] : facing === "back" ? [[18, 36], [27, 38], [22, 42], [31, 45], [16, 46], [25, 47]] : [[12, 46], [35, 45], [13, 42]]) { rect("torso", "#ffe6a4", x!, y!, 1, 1, z + 0.5); }
   shape("torso", "#525aa4", side ? [[20.4, 28.2], [28, 28.2], [27.4, 31.4], [20.6, 31.8]] : [[17.4, 30.6], [20, 28.2], [28, 28.2], [30.6, 30.6], [27, 32], [21, 32]], { z: Z.neck, grain: "cloth" });
   if (facing === "front") rect("torso", "#ffe6a4", 23, 30, 2, 2, Z.neck + 1);
-});
+}, "back");
 export const satchel = accessory("accessory.satchel", ({ facing, shape, rect }) => {
   const side = facing === "side";
   if (!side) { const strap: Point[] = [[19, 29.6], [20.8, 29.2], [31, 39.6], [29.6, 40.8]]; shape("torso", "#6b4433", facing === "front" ? strap : mirror(strap), { z: Z.coat + 3 }); }
@@ -133,4 +133,4 @@ export const satchel = accessory("accessory.satchel", ({ facing, shape, rect }) 
   shape("torso", "#c08a5e", [[x, 38.6], [x + 7, 38.6], [x + 6.4, 42], [x + 0.6, 42]], { z: Z.hand + 1 });
   rect("torso", "#f2c868", x + 3, 41, 1, 2, Z.hand + 1);
 });
-export const villageCat: SheetPart = { id: "accessory.cat", slot: "accessory", sheet: "/parts/accessory.cat.png" };
+export const villageCat: SheetPart = { id: "accessory.cat", slot: "pet", sheet: "/parts/accessory.cat.png" };
