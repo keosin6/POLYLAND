@@ -18,6 +18,8 @@ interface Garment {
   skirt?: { color: string; hem: number; flare: number; trim?: string };
   /** 어깨를 부풀린다. */
   puff?: boolean;
+  /** 치마가 가장 넓은 옷. 물들일 때 치마가 주 색상이 된다. */
+  dress?: boolean;
   /** 반소매 */
   short?: boolean;
   extra?(b: Brush): void;
@@ -34,6 +36,8 @@ const drape = (side: boolean, from: number, to: number, flare: number): Point[] 
 const outfit = (id: string, g: Garment): DrawnPart => ({
   id,
   slot: "outfit",
+  // 부 색상은 치마, 소매, 바지 가운데 가장 잘 보이는 곳. 자락이 길어 바지가 가려지면 테두리다.
+  dye: g.dress ? { main: g.skirt!.color, sub: g.top } : { main: g.top, sub: g.skirt?.color ?? (g.sleeve !== g.top ? g.sleeve : undefined) ?? ((g.hem ?? 0) >= 44 ? (g.trim ?? g.inner) : undefined) ?? g.pants },
   draw(b) {
     const { facing, shape, rect } = b, side = facing === "side", { hem = 41, flare = 0.4, trim } = g;
     for (const leg of LEGS) {
@@ -202,10 +206,10 @@ export const scoutVest = outfit("outfit.scout", {
 
 export const merchantVest = outfit("outfit.merchant", { top: "#4e7d78", sleeve: "#f1e4cb", pants: "#6d513d", trim: "#e9b659", inner: "#f1e4cb", belt: "#b0453f", hem: 41, flare: 0.8, extra(b) { if (b.facing === "front") { b.rect("torso", "#b0453f", 27, 38, 2, 5, Z.coat + 1); b.rect("torso", "#e9b659", 27, 43, 2, 1, Z.coat + 1); } buttons(b, 20, [32, 34]); buttons(b, 27, [32, 34]); } });
 export const scholarRobe = outfit("outfit.scholar", { top: "#6a4b8c", pants: "#3e3552", trim: "#d9b96a", inner: "#efe4d0", collar: "#8a68ad", belt: "#d9b96a", hem: 49, flare: 2.6, extra(b) { if (b.facing !== "back") for (const y of [40, 43, 46]) b.rect("torso", "#d9b96a", b.facing === "front" ? 19 : 26, y, 1, 1, Z.coat + 1); } });
-export const festivalDress = outfit("outfit.festival", { top: "#2f8c8c", sleeve: "#f6ead6", pants: "#e9c7a4", trim: "#e08a86", collar: "#f6ead6", belt: "#d6606a", hem: 38, flare: 0, puff: true, skirt: { color: "#d6606a", hem: 45, flare: 3, trim: "#f2cf72" }, extra(b) { if (b.facing !== "back") for (const x of b.facing === "front" ? [18, 22, 26, 30] : [20, 24, 27]) b.rect("torso", "#f2cf72", x, 41, 1, 1, Z.coat); } });
+export const festivalDress = outfit("outfit.festival", { top: "#2f8c8c", sleeve: "#f6ead6", pants: "#e9c7a4", trim: "#e08a86", collar: "#f6ead6", belt: "#d6606a", hem: 38, flare: 0, puff: true, dress: true, skirt: { color: "#d6606a", hem: 45, flare: 3, trim: "#f2cf72" }, extra(b) { if (b.facing !== "back") for (const x of b.facing === "front" ? [18, 22, 26, 30] : [20, 24, 27]) b.rect("torso", "#f2cf72", x, 41, 1, 1, Z.coat); } });
 export const detectiveCoat = outfit("outfit.detective", { top: "#8d6a48", pants: "#3f3a45", trim: "#5f4433", inner: "#e9dcc2", collar: "#a98058", belt: "#5a3a33", hem: 48, flare: 2.6, extra(b) { cloak(b, "#9b7650", 36.4); if (b.facing === "front") { b.rect("torso", "#4a6f62", 23, 30, 2, 5, Z.coat + 1); b.rect("torso", "#f2c868", 20, 39, 1, 3, Z.coat + 1); } } });
 export const teaDress = outfit("outfit.tea-dress", {
-  top: "#d98a3d", sleeve: "#f6dfae", pants: "#fbf0dc", trim: "#a8513a", collar: "#fff4dc", belt: "#8a4632", hem: 38, flare: 0, puff: true, skirt: { color: "#e6a94e", hem: 49, flare: 4.2, trim: "#fff0cf" },
+  top: "#d98a3d", sleeve: "#f6dfae", pants: "#fbf0dc", trim: "#a8513a", collar: "#fff4dc", belt: "#8a4632", hem: 38, flare: 0, puff: true, dress: true, skirt: { color: "#e6a94e", hem: 49, flare: 4.2, trim: "#fff0cf" },
   extra(b) { const s = b.facing === "side"; b.shape("torso", "#fff0cf", drape(s, 41.4, 43.6, 2.6).map(([x, y]) => [x, y] as const), { z: Z.coat, lift: 0.1 }); if (b.facing === "front") { b.shape("torso", "#b0453f", [[24, 31], [21, 29.6], [21.4, 32.8]], { z: Z.neck + 1 }); b.shape("torso", "#b0453f", [[24, 31], [27, 29.6], [26.6, 32.8]], { z: Z.neck + 1 }); } },
 });
 export const roseCoat = outfit("outfit.rose-coat", { top: "#8f2f3e", pants: "#2c2434", trim: "#e9b659", inner: "#2c2434", collar: "#b8485a", belt: "#2c2434", hem: 48, flare: 2.8, puff: true, extra(b) { epaulettes(b, "#c9973f"); if (b.facing === "front") { for (const x of [21, 26]) for (const y of [38, 40, 42]) b.rect("torso", "#e9b659", x, y, 1, 1, Z.coat + 1); b.rect("torso", "#e88fa0", 27, 32, 2, 2, Z.coat + 1); b.rect("torso", "#7d9f63", 26, 33, 1, 1, Z.coat + 1); } } });

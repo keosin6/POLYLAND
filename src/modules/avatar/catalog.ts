@@ -143,7 +143,8 @@ const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
 export const findItem = (id: string) => BY_ID.get(id);
 
 /**
- * 모습은 입은 아이템 ID의 목록이다. 회원이 머리색을 직접 정했으면 "#rrggbb" 하나가 함께 들어 있다.
+ * 모습은 입은 아이템 ID의 목록이다. 회원이 직접 정한 색도 함께 들어 있다.
+ * 머리색은 "#rrggbb", 옷의 주 색상과 부 색상은 "main:#rrggbb"와 "sub:#rrggbb"다.
  * 그래서 광장, 프로필, 전당, 게임이 모두 같은 목록 하나만 주고받는다.
  */
 export const HAIR_COLOR = /^#[0-9a-f]{6}$/;
@@ -154,9 +155,25 @@ export const DEFAULT_COLORS: AvatarColors = { hair: "#7b4634", eyes: "#3f6fae", 
 export const hairColorOf = (look: readonly string[]) => look.find(isColor) ?? look.map(findItem).find((i) => i?.hairColor)?.hairColor ?? DEFAULT_COLORS.hair;
 export const withHairColor = (look: readonly string[], color: string | null) => [...look.filter((entry) => !isColor(entry)), ...(color ? [color] : [])];
 
+/** 옷의 주 색상과 부 색상 */
+export const DYES = ["main", "sub"] as const;
+export type Dye = (typeof DYES)[number];
+const DYE = /^(main|sub):#[0-9a-f]{6}$/;
+export const isDye = (entry: string) => DYE.test(entry);
+export const dyeIn = (look: readonly string[], dye: Dye) => look.find((e) => isDye(e) && e.startsWith(dye))?.slice(dye.length + 1);
+/** 지금 보이는 색. 직접 정하지 않았으면 그 옷의 원래 색. */
+export const dyeOf = (look: readonly string[], dye: Dye): string | undefined => {
+  const part = look.map(findItem).find((i) => i?.slot === "outfit")?.part;
+  return part && "draw" in part && part.dye ? (dyeIn(look, dye) ?? part.dye[dye]) : undefined;
+};
+export const withDye = (look: readonly string[], dye: Dye, color: string) => [...look.filter((e) => !(isDye(e) && e.startsWith(dye))), `${dye}:${color}`];
+export const withoutDyes = (look: readonly string[]) => look.filter((e) => !isDye(e));
+/** DB에 따로 둔 색을 모습 목록에 넣을 모양으로 바꾼다. */
+export const colorEntries = (c: { hairColor: string | null; outfitMain: string | null; outfitSub: string | null }) => [...(c.hairColor ? [c.hairColor] : []), ...(c.outfitMain ? [`main:${c.outfitMain}`] : []), ...(c.outfitSub ? [`sub:${c.outfitSub}`] : [])];
+
 /** 모습을 그릴 수 있는 파츠와 색으로 바꾼다. 그림이 없는 ID는 건너뛴다. */
 export function lookFromItems(look: readonly string[]): AvatarLook {
-  return { parts: [b.base, ...look.flatMap((id) => findItem(id)?.part ?? [])], colors: { ...DEFAULT_COLORS, hair: hairColorOf(look) } };
+  return { parts: [b.base, ...look.flatMap((id) => findItem(id)?.part ?? [])], colors: { ...DEFAULT_COLORS, hair: hairColorOf(look), main: dyeIn(look, "main"), sub: dyeIn(look, "sub") } };
 }
 
 /** 광장 주민의 모습 */
@@ -168,8 +185,9 @@ export const TOWNSFOLK_LOOKS: readonly AvatarLook[] = [
 export const titleOf = (itemIds: readonly string[]) => itemIds.map(findItem).find((i) => i?.slot === "title")?.name;
 export const backdropOf = (itemIds: readonly string[]) => itemIds.find((id) => findItem(id)?.slot === "background");
 
-/** 같은 칸의 아이템을 바꿔 입은 모습. */
+/** 같은 칸의 아이템을 바꿔 입은 모습. 옷을 갈아입으면 새 옷은 원래 색으로 보인다. */
 export function wearItem(itemIds: readonly string[], id: string): string[] {
+  if (itemIds.includes(id)) return [...itemIds];
   const slot = findItem(id)?.slot;
-  return [...itemIds.filter((other) => findItem(other)?.slot !== slot), id];
+  return [...(slot === "outfit" ? withoutDyes(itemIds) : itemIds).filter((other) => findItem(other)?.slot !== slot), id];
 }

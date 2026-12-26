@@ -1,9 +1,11 @@
+import { reach } from "./map";
+
 export interface Vec2 { x: number; z: number }
 export interface Obstacle { x: number; z: number; w: number; d: number }
 
-/** 광장에서 걸을 수 있는 범위(타원) 밖이거나 장애물 안이면 true. */
+/** 지역과 길을 벗어났거나 장애물 안이면 true. */
 export function blocked(x: number, z: number, obstacles: readonly Obstacle[]): boolean {
-  if ((x / 11.5) ** 2 + ((z + 1) / 7.2) ** 2 > 1) return true;
+  if (reach(x, z) < 0) return true;
   return obstacles.some((o) => Math.abs(x - o.x) < o.w / 2 && Math.abs(z - o.z) < o.d / 2);
 }
 

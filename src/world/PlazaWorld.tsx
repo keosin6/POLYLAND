@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { lookFromItems } from "@/modules/avatar/catalog";
 import { loadSheets } from "@/modules/avatar/sprite";
-import { DESTINATIONS } from "@/ui/navigation";
 import { PixelIcon } from "@/ui/PixelIcon";
+import { SPOTS, zoneAt } from "./map";
+import { PlazaMap } from "./PlazaMap";
 import type { World } from "./scene";
+import { joinPlaza, type TogetherStatus } from "./together";
 import styles from "./plaza.module.css";
 
 const KEYS: Record<string, readonly [number, number]> = {
@@ -17,6 +19,21 @@ const KEYS: Record<string, readonly [number, number]> = {
   ArrowRight: [1, 0], KeyD: [1, 0],
 };
 const ENTER_DISTANCE = 1.6;
+/** 이보다 먼 간판은 숨긴다. 다른 지역의 간판이 지평선에 몰려 겹치지 않게 한다. */
+const SIGN_DISTANCE = 17;
+/** 이름표가 뜨는 높이 */
+const NAME_Y = 2.45;
+const PLACE_KEY = "polyland:place";
+
+/** 건물이나 게임에 들어갔다 오면 나갔던 자리에서 다시 시작한다. */
+const lastPlace = () => {
+  try {
+    const [x, z] = JSON.parse(sessionStorage.getItem(PLACE_KEY) ?? "[]") as unknown[];
+    return Number.isFinite(x) && Number.isFinite(z) ? { x: x as number, z: z as number } : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 /** items는 장착한 아이템 ID. backdrop이면 조작과 간판 없이 배경으로만 그린다. */
 export function PlazaWorld({ items, backdrop = false }: { items?: readonly string[]; backdrop?: boolean }) {
@@ -25,7 +42,14 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const signRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const worldRef = useRef<World | null>(null);
+  const namesRef = useRef<HTMLDivElement>(null);
   const nearRef = useRef<string | null>(null);
+  /** 누르고 있는 손가락이나 마우스의 자리. 누르는 동안 계속 따라 걷는다. */
+  const pointerRef = useRef<{ x: number; y: number } | null>(null);
+  const placesRef = useRef<{ me: { x: number; z: number }; others: { x: number; z: number }[] }>({ me: { x: 0, z: 0 }, others: [] });
+  const [map, setMap] = useState<typeof placesRef.current | null>(null);
+  const [zone, setZone] = useState("광장");
+  const [together, setTogether] = useState<TogetherStatus>({ others: 0, resting: false });
   const [near, setNear] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
 
@@ -33,6 +57,8 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
     const canvas = canvasRef.current!;
     let cancelled = false;
     let observer: ResizeObserver | undefined;
+    let plaza: ReturnType<typeof joinPlaza> | undefined;
+    const names = new Map<string, HTMLElement>(), nameLayer = namesRef.current;
 
     void (async () => {
       try {
@@ -40,28 +66,53 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
         const [{ createWorld }] = await Promise.all([import("./scene"), look && loadSheets(look)]);
         if (cancelled) return;
         let first = true;
+        let title = "광장";
+        const signSpots = backdrop ? [] : SPOTS;
         const world = createWorld({
           canvas,
           look,
           reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-          onFrame(project, player) {
+          start: backdrop ? undefined : lastPlace(),
+          onFrame(project, player, people) {
             let closest: string | null = null;
             let best = ENTER_DISTANCE;
-            DESTINATIONS.forEach(({ href, door: [x, z], signY }, i) => {
+            signSpots.forEach(({ href, door: [x, z], signY }, i) => {
+              const d = Math.hypot(player.x - x, player.z - z);
               const p = project(x, signY, z);
               const sign = signRefs.current[i];
               if (sign) {
                 sign.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
-                sign.style.visibility = p.visible ? "visible" : "hidden";
+                sign.style.visibility = p.visible && d < SIGN_DISTANCE ? "visible" : "hidden";
               }
-              const d = Math.hypot(player.x - x, player.z - z);
               if (d < best) { best = d; closest = href; }
             });
             if (closest !== nearRef.current) { nearRef.current = closest; setNear(closest); }
+            const others: { x: number; z: number }[] = [], here = new Set<string>();
+            for (const { nickname, x, z } of people) {
+              others.push({ x, z });
+              here.add(nickname);
+              let name = names.get(nickname);
+              if (!name) {
+                name = document.createElement("span");
+                name.textContent = nickname;
+                nameLayer?.append(name);
+                names.set(nickname, name);
+              }
+              const p = project(x, NAME_Y, z);
+              name.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`;
+              name.style.visibility = p.visible ? "visible" : "hidden";
+            }
+            for (const [nickname, name] of names) if (!here.has(nickname)) { name.remove(); names.delete(nickname); }
+            placesRef.current = { me: { x: player.x, z: player.z }, others };
+            const now = zoneAt(player.x, player.z)?.title;
+            if (now && now !== title) { title = now; setZone(now); }
+            if (pointerRef.current) worldRef.current?.walkTo(pointerRef.current.x, pointerRef.current.y);
+            plaza?.move(player.x, player.z);
             if (first) { first = false; setStatus("ready"); }
           },
         });
         worldRef.current = world;
+        if (!backdrop) plaza = joinPlaza({ setPeople: (people) => worldRef.current?.setPeople(people), onStatus: setTogether });
         const resize = () => world.resize(canvas.clientWidth, canvas.clientHeight);
         observer = new ResizeObserver(resize);
         observer.observe(canvas);
@@ -75,10 +126,15 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
     return () => {
       cancelled = true;
       observer?.disconnect();
+      plaza?.stop();
+      for (const name of names.values()) name.remove();
+      if (plaza) sessionStorage.setItem(PLACE_KEY, JSON.stringify([placesRef.current.me.x, placesRef.current.me.z]));
       worldRef.current?.dispose();
       worldRef.current = null;
     };
-  }, [itemKey]);
+  }, [itemKey, backdrop]);
+
+  const openMap = () => { pointerRef.current = null; setMap(placesRef.current); };
 
   useEffect(() => {
     if (backdrop) return;
@@ -115,12 +171,21 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
         ref={canvasRef}
         className={styles.canvas}
         role="img"
-        aria-label="저녁 햇살이 드는 폴리랜드 광장"
-        onPointerDown={(e) => !backdrop && worldRef.current?.walkTo(e.clientX, e.clientY)}
+        aria-label="저녁 햇살이 드는 폴리랜드"
+        onPointerDown={(e) => {
+          if (backdrop || !e.isPrimary) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          pointerRef.current = { x: e.clientX, y: e.clientY };
+          worldRef.current?.walkTo(e.clientX, e.clientY);
+        }}
+        onPointerMove={(e) => { if (pointerRef.current && e.isPrimary) pointerRef.current = { x: e.clientX, y: e.clientY }; }}
+        onPointerUp={() => { pointerRef.current = null; }}
+        onPointerCancel={() => { pointerRef.current = null; }}
       />
+      <div ref={namesRef} className={styles.names} aria-hidden="true" />
       {!backdrop && status !== "failed" && (
-        <nav className={styles.signs} aria-label="광장 건물">
-          {DESTINATIONS.map(({ href, title, icon }, i) => (
+        <nav className={styles.signs} aria-label="둘러볼 곳">
+          {SPOTS.map(({ href, title, icon }, i) => (
             <Link key={href} href={href} ref={(el) => { signRefs.current[i] = el; }} className={styles.sign} data-near={near === href}>
               <PixelIcon name={icon} size={24} />
               <span>{title}</span>
@@ -129,6 +194,13 @@ export function PlazaWorld({ items, backdrop = false }: { items?: readonly strin
           ))}
         </nav>
       )}
+      {!backdrop && status === "ready" && (
+        <div className={styles.whereabouts}>
+          <button type="button" onClick={openMap}>지도</button>
+          <p role="status">{zone}, {together.resting ? "오늘은 함께 걷기를 쉬어요" : together.others ? `${together.others}명과 함께 있어요` : "지금은 혼자예요"}</p>
+        </div>
+      )}
+      {map && <PlazaMap me={map.me} others={map.others} onTravel={(x, z) => worldRef.current?.travel(x, z)} onClose={() => setMap(null)} />}
       {status === "loading" && <p className={styles.notice} role="status">광장에 불을 켜는 중</p>}
       {!backdrop && status === "failed" && <p className={styles.notice} role="alert">이 브라우저에서는 광장을 그릴 수 없어요. 아래 메뉴로 이동해 주세요.</p>}
     </div>

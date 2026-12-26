@@ -47,8 +47,8 @@ export default async function PlazaPage() {
       </header>
       <div className={styles.bottom}>
         <p className={styles.hint}>
-          <span className={styles.keys}>방향키나 WASD로 걷고, 문 앞에서 Enter로 들어가요</span>
-          <span className={styles.touch}>바닥을 누르면 걸어가고, 간판을 누르면 들어가요</span>
+          <span className={styles.keys}>방향키나 WASD로 걷고, 간판 앞에서 Enter로 들어가요</span>
+          <span className={styles.touch}>바닥을 누르고 있으면 걸어가고, 간판을 누르면 들어가요</span>
         </p>
         <Dock current="/" />
       </div>

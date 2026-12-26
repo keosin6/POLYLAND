@@ -31,6 +31,24 @@ export function muted(hex: string): string {
 }
 export const toHex = (c: Rgb) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
+/** 원래 색을 회원이 고른 색으로 바꾸는 함수. 같은 계열의 밝고 어두운 색은 밝기 차이를 지키며 함께 바꾼다. */
+export function dyer(own: { main: string; sub: string }, chosen: { main?: string; sub?: string }): (color: string) => string {
+  const pairs = (["main", "sub"] as const).map((k) => ({ from: own[k], hsl: toHsl(parseHex(own[k])), to: chosen[k] }));
+  /** 0이면 같은 계열, 1 이상이면 다른 색 */
+  const distance = ([h, s, l]: readonly number[], [h2, s2, l2]: readonly number[]) => {
+    const grey = s! < 0.12, grey2 = s2! < 0.12;
+    if (grey !== grey2) return 1;
+    return grey ? Math.abs(l! - l2!) / 0.24 : Math.abs(((h! - h2! + 540) % 360) - 180) / 16 + Math.abs(l! - l2!) / 0.8;
+  };
+  return (color) => {
+    const hsl = toHsl(parseHex(color));
+    const near = pairs.find((p) => p.from === color) ?? pairs.filter((p) => distance(hsl, p.hsl) < 1).sort((a, b) => distance(hsl, a.hsl) - distance(hsl, b.hsl))[0];
+    if (!near?.to || near.to === near.from) return color;
+    const [h, s, l] = toHsl(parseHex(near.to));
+    return toHex(fromHsl((h + hsl[0] - near.hsl[0] + 360) % 360, near.hsl[1] > 0.05 ? Math.min(s + 0.08, (s * hsl[1]) / near.hsl[1]) : s, Math.min(0.96, Math.max(0.04, l + hsl[2] - near.hsl[2]))));
+  };
+}
+
 const ramps = new Map<string, Ramp>();
 /** 살색의 그늘은 따뜻한 주황빛이다. */
 export function skinRamp(hex: string): Ramp {

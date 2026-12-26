@@ -57,6 +57,13 @@
       "when": 1798260145684,
       "tag": "0007_avatar_overhaul",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798262447666,
+      "tag": "0008_wide_world",
+      "breakpoints": true
     }
   ]
 }

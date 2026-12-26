@@ -1,5 +1,5 @@
 import type { AvatarSlot } from "./slots";
-import { fill, muted, parseHex, ramp, skinRamp, smooth, type Pixel, type Point, type Ramp, type Rgb, type Shade } from "./shading";
+import { dyer, fill, muted, parseHex, ramp, skinRamp, smooth, type Pixel, type Point, type Ramp, type Rgb, type Shade } from "./shading";
 
 /**
  * 레이어 합성 규격. 파츠는 신체 기준점(anchor)에 대해 한 번만 그리면 되고,
@@ -41,7 +41,8 @@ export const FRAME_COUNT = POSES.front.length;
 /** 겹치는 순서. 파츠 안에서도 뒷머리는 몸 뒤, 앞머리는 얼굴 앞에 그릴 수 있다. */
 export const Z = { behind: 0, body: 10, legs: 20, shoes: 25, coat: 30, arm: 34, hand: 35, cape: 36, neck: 38, head: 40, face: 45, hair: 50, glasses: 60, hat: 70, accessory: 80 } as const;
 
-export interface AvatarColors { hair: string; eyes: string; skin: string }
+/** main과 sub는 회원이 직접 정한 옷의 주 색상과 부 색상 */
+export interface AvatarColors { hair: string; eyes: string; skin: string; main?: string; sub?: string }
 
 export interface Paint extends Shade {
   z?: number;
@@ -52,7 +53,7 @@ export interface Paint extends Shade {
 }
 export interface Brush {
   facing: Facing;
-  colors: Readonly<Record<keyof AvatarColors, Ramp>>;
+  colors: Readonly<Record<"hair" | "eyes" | "skin", Ramp>>;
   /** 다각형. 좌표는 48x60 밑그림 기준이며 명암은 저절로 들어간다. */
   shape(anchor: Anchor, color: string | Ramp, points: readonly Point[], paint?: Paint): void;
   /** 한 가지 색 사각형. 눈, 단추처럼 작은 것에 쓴다. */
@@ -68,7 +69,11 @@ interface PartBase {
   open?: boolean;
 }
 /** 코드로 그리는 파츠. 방향마다 한 번만 그리면 모든 동작에 맞는다. */
-export interface DrawnPart extends PartBase { draw(brush: Brush): void }
+export interface DrawnPart extends PartBase {
+  /** 물들일 수 있는 옷의 원래 주 색상과 부 색상. 비슷한 색으로 그린 곳도 함께 물든다. */
+  dye?: { main: string; sub: string };
+  draw(brush: Brush): void;
+}
 /** PNG 시트로 그린 파츠. 프레임마다 직접 그려야 하지만 자기만의 동작을 가질 수 있다. 크기와 칸 배치는 합성 결과와 같다. */
 export interface SheetPart extends PartBase { sheet: `/parts/${string}.png` }
 export type AvatarPart = DrawnPart | SheetPart;
@@ -105,18 +110,19 @@ export function drawOps(parts: readonly AvatarPart[], colors: AvatarColors, faci
     const keep = part.slot === "hair" && covered ? ([, y]: Pixel) => y >= HAT_LINE : () => true;
     const block = (anchor: Anchor, rgb: Rgb, x: number, y: number, w: number, h: number, z: number) =>
       ops.push({ z, anchor, shadow: [], pixels: Array.from({ length: w * h }, (_, i) => [x + (i % w), y + Math.floor(i / w), ...rgb] as const).filter(keep) });
+    const tint = part.dye && (colors.main || colors.sub) ? dyer(part.dye, colors) : (color: string) => color;
     part.draw({
       facing,
       colors: ramps,
       shape(anchor, color, points, { z = SLOT_Z[part.slot], soft, cast = true, ...shade } = {}) {
-        const pixels = fill((soft ? smooth(points) : points).map(([x, y]) => [tucked(anchor, facing, x) * SCALE, stubby(anchor, y) * SCALE] as const), typeof color === "string" ? ramp(muted(color)) : color, shade).filter(keep);
+        const pixels = fill((soft ? smooth(points) : points).map(([x, y]) => [tucked(anchor, facing, x) * SCALE, stubby(anchor, y) * SCALE] as const), typeof color === "string" ? ramp(muted(tint(color))) : color, shade).filter(keep);
         const own = new Set(pixels.map(([x, y]) => y * 1000 + x));
         ops.push({ z, anchor, pixels, shadow: cast ? pixels.flatMap(([x, y]) => EDGE.filter(([dx, dy]) => !own.has((y + dy) * 1000 + x + dx)).map(([dx, dy, k]) => [x + dx, y + dy, k] as const)) : [] });
       },
       rect(anchor, color, x, y, w, h, z = SLOT_Z[part.slot]) {
-        block(anchor, parseHex(muted(color)), Math.round(tucked(anchor, facing, x) * SCALE), Math.round(stubby(anchor, y) * SCALE), Math.max(1, Math.round(w * SCALE)), Math.max(1, Math.round(h * SCALE)), z);
+        block(anchor, parseHex(muted(tint(color))), Math.round(tucked(anchor, facing, x) * SCALE), Math.round(stubby(anchor, y) * SCALE), Math.max(1, Math.round(w * SCALE)), Math.max(1, Math.round(h * SCALE)), z);
       },
-      dot: (anchor, color, x, y, w = 1, h = 1, z = SLOT_Z[part.slot]) => { block(anchor, typeof color === "string" ? parseHex(color) : color, x, y, w, h, z); },
+      dot: (anchor, color, x, y, w = 1, h = 1, z = SLOT_Z[part.slot]) => { block(anchor, typeof color === "string" ? parseHex(tint(color)) : color, x, y, w, h, z); },
     });
   }
   return ops.sort((a, b) => a.z - b.z);

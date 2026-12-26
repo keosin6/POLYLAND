@@ -4,6 +4,7 @@ import { avatarEquips, users } from "@/db/schema";
 import { queryRows } from "@/db/rows";
 import { findGame, GAME_CATALOG, modesOf } from "@/games/catalog";
 import { startOfKstMonth, startOfKstWeek } from "@/lib/time";
+import { colorEntries } from "@/modules/avatar/catalog";
 
 export type RankingPeriod = "all" | "month" | "week";
 const STARTS: Record<RankingPeriod, (now: Date) => Date | null> = { all: () => null, month: startOfKstMonth, week: startOfKstWeek };
@@ -67,8 +68,8 @@ export function overallRanking(boards: readonly BoardEntry[]): OverallEntry[] {
 /** 여러 회원의 모습을 한 번에 가져온다. */
 export async function getLooks(db: Db, userIds: readonly string[]): Promise<Record<string, string[]>> {
   if (!userIds.length) return {};
-  const rows = await db.select({ userId: avatarEquips.userId, itemId: avatarEquips.itemId, color: users.hairColor }).from(avatarEquips).innerJoin(users, eq(users.id, avatarEquips.userId)).where(inArray(avatarEquips.userId, [...userIds]));
+  const rows = await db.select({ userId: avatarEquips.userId, itemId: avatarEquips.itemId, hairColor: users.hairColor, outfitMain: users.outfitMain, outfitSub: users.outfitSub }).from(avatarEquips).innerJoin(users, eq(users.id, avatarEquips.userId)).where(inArray(avatarEquips.userId, [...userIds]));
   const looks: Record<string, string[]> = {};
-  for (const r of rows) (looks[r.userId] ??= r.color ? [r.color] : []).push(r.itemId);
+  for (const r of rows) (looks[r.userId] ??= colorEntries(r)).push(r.itemId);
   return looks;
 }

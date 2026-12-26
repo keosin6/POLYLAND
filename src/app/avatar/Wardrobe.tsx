@@ -2,25 +2,27 @@
 
 import Link from "@/ui/Link";
 import { useDeferredValue, useState, useTransition } from "react";
-import { DRESS_SLOTS, findItem, hairColorOf, HAIR_COLOR, ITEMS, wearItem, withHairColor, type DressSlot } from "@/modules/avatar/catalog";
+import { DRESS_SLOTS, dyeOf, findItem, hairColorOf, HAIR_COLOR, isDye, ITEMS, wearItem, withDye, withHairColor, withoutDyes, type DressSlot, type Dye } from "@/modules/avatar/catalog";
 import { AvatarPreview } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
-import { DressingRoom, itemGrid, ItemTile, SlotTabs, tileClass } from "@/ui/DressingRoom";
-import { HairColorPicker } from "@/ui/HairColorPicker";
+import { ChoiceTabs, DressingRoom, itemGrid, ItemTile, SlotTabs, tileClass } from "@/ui/DressingRoom";
+import { ColorPicker } from "@/ui/ColorPicker";
 import { saveMyLook } from "./actions";
 
+const DYE_TABS: readonly (readonly [Dye, string])[] = [["main", "주 색상"], ["sub", "부 색상"]];
 const sameLook = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
 export function Wardrobe({ owned, equipped }: { owned: readonly string[]; equipped: readonly string[] }) {
   const [worn, setWorn] = useState(equipped);
   const [saved, setSaved] = useState(equipped);
   const [slot, setSlot] = useState<DressSlot>("hair");
+  const [dye, setDye] = useState<Dye>("main");
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, startSaving] = useTransition();
   const slotTitle = DRESS_SLOTS.find(([id]) => id === slot)![1];
   const kind = slot === "title" ? slotTitle : `${slotTitle} 아이템`;
   const choices = ITEMS.filter((i) => i.slot === slot && owned.includes(i.id)).map((i) => i.id);
-  const bare = worn.filter((id) => findItem(id)?.slot !== slot);
+  const bare = (slot === "outfit" ? withoutDyes(worn) : worn).filter((id) => findItem(id)?.slot !== slot), dyed = dyeOf(worn, dye);
   // 색을 끄는 동안 큰 그림부터 바꾸고 목록의 작은 그림은 뒤따라 바꾼다.
   const shown = useDeferredValue(worn), shownBare = shown.filter((id) => findItem(id)?.slot !== slot && !(slot === "hair" && findItem(id)?.slot === "hat"));
   const ownColor = worn.some((entry) => HAIR_COLOR.test(entry));
@@ -51,14 +53,21 @@ export function Wardrobe({ owned, equipped }: { owned: readonly string[]; equipp
       <SlotTabs value={slot} onChange={(next) => next !== "all" && setSlot(next)} />
       {slot === "hair" && (
         <>
-          <HairColorPicker value={hairColorOf(worn)} onChange={(color) => change(withHairColor(worn, color))} />
+          <ColorPicker label="머리색" value={hairColorOf(worn)} onChange={(color) => change(withHairColor(worn, color))} />
           {ownColor && <button type="button" className={`${ui.secondary} ${ui.fit}`} onClick={() => change(withHairColor(worn, null))}>머리 모양의 원래 색으로</button>}
+        </>
+      )}
+      {slot === "outfit" && dyed && (
+        <>
+          <ChoiceTabs label="옷에서 바꿀 색" options={DYE_TABS} value={dye} onChange={(next) => setDye(next)} />
+          <ColorPicker label={DYE_TABS.find(([id]) => id === dye)![1]} value={dyed} onChange={(color) => change(withDye(worn, dye, color))} />
+          {worn.some(isDye) && <button type="button" className={`${ui.secondary} ${ui.fit}`} onClick={() => change(withoutDyes(worn))}>옷의 원래 색으로</button>}
         </>
       )}
       <ul className={itemGrid}>
         {slot !== "face" && (
           <li>
-            <button type="button" className={tileClass} data-text={slot === "title" || undefined} aria-pressed={bare.length === worn.length} onClick={() => change(bare)}>
+            <button type="button" className={tileClass} data-text={slot === "title" || undefined} aria-pressed={!worn.some((id) => findItem(id)?.slot === slot)} onClick={() => change(bare)}>
               {slot !== "title" && <AvatarPreview items={shownBare} scale={slot === "background" ? 2 : 3} scenery={slot === "background"} />}
               <strong>{slot === "background" ? "저녁 하늘" : slot === "title" ? "칭호 없이" : "벗기"}</strong>
             </button>

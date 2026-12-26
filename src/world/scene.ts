@@ -7,21 +7,32 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { createRandom } from "@/games/sdk/rng";
 import { TOWNSFOLK_LOOKS } from "@/modules/avatar/catalog";
 import { composeAvatar, FACINGS, FRAME_COUNT, FRAME_H, FRAME_W, GROUND_Y, IDLE_FRAMES, WALK_FRAMES, type AvatarLook, type Facing } from "@/modules/avatar/sprite";
+import { buildLandmarks } from "./landmarks";
+import { GROUND, HEDGES, inLake, LAMPS, OBSTACLES, paving, PLOTS, PROPS, reach, ZONES } from "./map";
 import { blocked, stepToward, type Vec2 } from "./movement";
-import { facade, flowers, paint, pixelTexture, plazaGround, PPU, roofTiles, speckled, stripes, tree, type WallStyle, type WindowSpec } from "./pixels";
+import { facade, flowers, paint, pixelTexture, PPU, roofTiles, speckled, stripes, tree, type WallStyle, type WindowSpec, worldGround } from "./pixels";
+import { createWalker, type TrailPoint } from "./walker";
 
 export interface WorldOptions {
   canvas: HTMLCanvasElement;
   /** 내 캐릭터의 모습. null이면 주민만 있는 광장을 그린다. */
   look: AvatarLook | null;
   reducedMotion: boolean;
+  /** 처음 서는 곳. 막힌 자리면 광장에서 시작한다. */
+  start?: Vec2;
   /** 매 프레임 표지판과 캐릭터의 화면 좌표를 알려 준다. */
-  onFrame(project: (x: number, y: number, z: number) => { x: number; y: number; visible: boolean }, player: Vec2): void;
+  onFrame(project: (x: number, y: number, z: number) => { x: number; y: number; visible: boolean }, player: Vec2, people: Iterable<{ nickname: string; x: number; z: number }>): void;
 }
+
+export interface WorldPerson { nickname: string; key: string; look: AvatarLook; trail: readonly TrailPoint[] }
 
 export interface World {
   setDirection(dx: number, dz: number): void;
   walkTo(clientX: number, clientY: number): void;
+  /** 지도에서 고른 곳으로 바로 옮긴다. */
+  travel(x: number, z: number): void;
+  /** 함께 있는 사람들. 목록에 없는 사람은 사라진다. */
+  setPeople(people: readonly WorldPerson[]): void;
   resize(width: number, height: number): void;
   dispose(): void;
 }
@@ -46,7 +57,7 @@ const TiltShift = {
     }`,
 };
 
-export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptions): World {
+export function createWorld({ canvas, look, reducedMotion, start, onFrame }: WorldOptions): World {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -62,13 +73,18 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
   // 빛: 낮은 저녁 해가 왼쪽 앞에서 들어오고, 하늘의 푸른빛이 그늘을 채운다.
   scene.add(new THREE.HemisphereLight("#93a4e6", "#6b4c44", 1.35));
   const sun = new THREE.DirectionalLight("#ffc185", 2.7);
-  sun.position.set(-13, 13, 11);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 16, bottom: -14, near: 1, far: 50 });
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.03;
-  scene.add(sun);
+  scene.add(sun, sun.target);
+  /** 그림자는 보고 있는 곳만 그린다. 그림자 점 크기에 맞춰 옮겨 떨리지 않게 한다. */
+  const placeSun = (x: number, z: number) => {
+    const step = 36 / 2048, sx = Math.round(x / step) * step, sz = Math.round(z / step) * step;
+    sun.target.position.set(sx, 0, sz);
+    sun.position.set(sx - 13, 13, sz + 11);
+  };
 
   const matte = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ map, roughness: 0.92, ...extra });
   const flat = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
@@ -82,16 +98,10 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
   const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
 
   // ---- 바닥 ----
-  const GW = 44, GD = 30;
-  const near = (x: number, z: number, ax: number, az: number, bx: number, bz: number, r: number) => {
-    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
-    return r - Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
-  };
-  const ground = plazaGround(GW, GD, (x, z) =>
-    Math.max((1 - Math.hypot(x / 8.2, z / 4.9)) * 5, near(x, z, 0, 0, 0, 16, 1.7), near(x, z, -9, -0.6, 9, -0.6, 1.2), near(x, z, -5, -5.9, 5, -5.9, 1), near(x, z, 0, 0, 0, -6, 1.6)),
-  );
+  const mine = ZONES.find((o) => o.id === "mine")!;
+  const ground = worldGround(GROUND, paving, (x, z) => (Math.hypot(x - mine.x, (z - mine.z) * 1.3) < 15 + random.next() * 2 ? "scrub" : "grass"));
   const bump = new THREE.CanvasTexture(ground.bump);
-  const floor = add(new THREE.PlaneGeometry(GW, GD), matte(pixelTexture(ground.color), { bumpMap: bump, bumpScale: 2.2, roughness: 0.78 }), 0, 0, 0);
+  const floor = add(new THREE.PlaneGeometry(GROUND.x1 - GROUND.x0, GROUND.z1 - GROUND.z0), matte(pixelTexture(ground.color), { bumpMap: bump, bumpScale: 2.2, roughness: 0.78 }), (GROUND.x0 + GROUND.x1) / 2, 0, (GROUND.z0 + GROUND.z1) / 2);
   floor.rotation.x = -Math.PI / 2;
   floor.castShadow = false;
 
@@ -99,10 +109,10 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
   const wood = matte(pixelTexture(speckled(["#6f4a3c", "#5a3a34", "#825844"], 24, 6)));
   const darkWood = matte(pixelTexture(speckled(["#4d3436", "#3f2a30", "#5e403b"], 24, 6)));
   const stone = matte(pixelTexture(speckled(["#958d92", "#7d767f", "#aaa19e"], 32, 4)));
-  const obstacles: { x: number; z: number; w: number; d: number }[] = [];
 
-  interface House { x: number; z: number; w: number; h: number; d: number; roof: readonly [string, string, string]; roofH: number; style: WallStyle; door: string; awning?: readonly [string, string]; arch?: boolean }
-  const house = ({ x, z, w, h, d, roof, roofH, style, door, awning, arch }: House) => {
+  interface House { roof: readonly [string, string, string]; roofH: number; style: WallStyle; door: string; awning?: readonly [string, string]; arch?: boolean }
+  const house = (id: (typeof PLOTS)[number]["id"], { roof, roofH, style, door, awning, arch }: House) => {
+    const { x, z, w, h, d } = PLOTS.find((p) => p.id === id)!;
     const group = new THREE.Group();
     group.position.set(x, 0, z);
     scene.add(group);
@@ -145,16 +155,21 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
       cloth.rotation.x = 0.42;
     }
     add(box(1.5, 0.12, 0.6), stone, 0, 0.06, d / 2 + 0.3, group);
-    obstacles.push({ x, z, w: w + 0.5, d: d + 0.5 });
     return group;
   };
 
   const plaster = (light: string, main: string, shade: string): WallStyle => ({ kind: "plaster", colors: [light, main, shade, shade], timber: "#5b3a37" });
-  house({ x: -8.4, z: -3.2, w: 5, h: 3.2, d: 3.4, roofH: 1.7, roof: ["#6d86ad", "#4c6690", "#33466d"], style: { kind: "brick", colors: ["#c07a5c", "#a65f4a", "#874a42", "#6b3b3c"] }, door: "#35527f", awning: ["#e9dcc0", "#43639a"] });
-  house({ x: -4.9, z: -8, w: 3.9, h: 3.1, d: 3, roofH: 1.8, roof: ["#c98a68", "#a8634d", "#7c4341"], style: plaster("#f3e2c0", "#e2c99f", "#c9aa82"), door: "#8a4b47", arch: true });
-  house({ x: 4.9, z: -8, w: 3.9, h: 3.1, d: 3, roofH: 1.8, roof: ["#8b9c6b", "#66794f", "#46573f"], style: plaster("#e8dcc6", "#d3c3a6", "#b7a389"), door: "#4d6a4a", arch: true });
-  house({ x: 8.4, z: -3.2, w: 5, h: 3.2, d: 3.4, roofH: 1.7, roof: ["#cd8262", "#ab5a49", "#7c3d40"], style: plaster("#f5e3bd", "#e6cb98", "#cbab78"), door: "#7c4a35", awning: ["#f1e2c0", "#b9574b"] });
-  const hall = house({ x: 0, z: -9, w: 5, h: 4, d: 3.6, roofH: 1.5, roof: ["#7f8fb4", "#56688f", "#39466c"], style: { kind: "stone", colors: ["#cfc3b2", "#b5a89d", "#958a8a", "#776d74"] }, door: "#33466f", arch: true });
+  house("arcade", { roofH: 1.7, roof: ["#6d86ad", "#4c6690", "#33466d"], style: { kind: "brick", colors: ["#c07a5c", "#a65f4a", "#874a42", "#6b3b3c"] }, door: "#35527f", awning: ["#e9dcc0", "#43639a"] });
+  house("avatar", { roofH: 1.8, roof: ["#c98a68", "#a8634d", "#7c4341"], style: plaster("#f3e2c0", "#e2c99f", "#c9aa82"), door: "#8a4b47", arch: true });
+  house("collection", { roofH: 1.8, roof: ["#8b9c6b", "#66794f", "#46573f"], style: plaster("#e8dcc6", "#d3c3a6", "#b7a389"), door: "#4d6a4a", arch: true });
+  house("shop", { roofH: 1.7, roof: ["#cd8262", "#ab5a49", "#7c3d40"], style: plaster("#f5e3bd", "#e6cb98", "#cbab78"), door: "#7c4a35", awning: ["#f1e2c0", "#b9574b"] });
+  const hall = house("hall", { roofH: 1.5, roof: ["#7f8fb4", "#56688f", "#39466c"], style: { kind: "stone", colors: ["#cfc3b2", "#b5a89d", "#958a8a", "#776d74"] }, door: "#33466f", arch: true });
+
+  house("boxes", { roofH: 1.8, roof: ["#b98fc4", "#8d68a4", "#5f4678"], style: plaster("#f7e6cf", "#e8cfae", "#cdae8c"), door: "#6a4b8c", awning: ["#f3e2c0", "#8d68a4"] });
+  house("sudoku", { roofH: 1.7, roof: ["#9a7a5c", "#7c5d48", "#573f38"], style: { kind: "brick", colors: ["#b98a6a", "#9d6f56", "#7f5548", "#604340"] }, door: "#4d3a5c", arch: true });
+  house("typing", { roofH: 1.6, roof: ["#7f9fa8", "#587a86", "#3c5562"], style: plaster("#ece4d2", "#d8ccb2", "#bcae93"), door: "#35606b", awning: ["#ece4d2", "#587a86"] });
+  house("number-guess", { roofH: 1.6, roof: ["#c98a68", "#a8634d", "#7c4341"], style: { kind: "stone", colors: ["#c9bdb0", "#aa9f98", "#8c8285", "#6c646e"] }, door: "#7a4a3a", arch: true });
+  house("reaction", { roofH: 1.5, roof: ["#7d92bd", "#4c6690", "#33466d"], style: { kind: "stone", colors: ["#d5cabb", "#b9aea2", "#99908f", "#787079"] }, door: "#34508a", awning: ["#f1e2c0", "#34508a"] });
 
   // 명예의 전당 시계탑
   const towerWall = facade(48, 60, { kind: "stone", colors: ["#cfc3b2", "#b5a89d", "#958a8a", "#776d74"] }, "tower", []);
@@ -176,57 +191,84 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
   spire.rotation.y = Math.PI / 4;
 
   // ---- 나무와 꽃 ----
-  const palettes = [["#b5c06a", "#7f9a50", "#567543", "#38543b"], ["#e8b45f", "#c98544", "#9a5b3c", "#683f39"], ["#94b06c", "#668a52", "#476b47", "#30503f"]] as const;
+  const palettes = [["#b5c06a", "#7f9a50", "#567543", "#38543b"], ["#e8b45f", "#c98544", "#9a5b3c", "#683f39"], ["#94b06c", "#668a52", "#476b47", "#30503f"], ["#f3c3cc", "#dc94a6", "#b06a84", "#74486a"]] as const;
   const trees = palettes.map((p, i) => pixelTexture(tree(`tree${i}`, p)));
-  const plant = (x: number, z: number, kind: number, scale = 1) => {
-    const mesh = add(new THREE.PlaneGeometry(3.5 * scale, 4.5 * scale), matte(trees[kind]!, { alphaTest: 0.5, side: THREE.DoubleSide }), x, 2.25 * scale, z);
-    mesh.rotation.x = -0.08;
-    return mesh;
+  const FLOWER = { w: 1.1, h: 0.75 };
+  /** 같은 그림을 여러 곳에 세운다. 수백 그루도 종류마다 한 번에 그린다. */
+  const stand = (geometry: THREE.BufferGeometry, material: THREE.Material, spots: readonly (readonly [x: number, y: number, z: number, scale: number])[]) => {
+    const mesh = new THREE.InstancedMesh(geometry, material, spots.length);
+    const at = new THREE.Object3D();
+    const place = (sway: (i: number) => number) => {
+      spots.forEach(([x, y, z, k], i) => { at.position.set(x, y, z); at.rotation.set(-0.08, 0, sway(i)); at.scale.setScalar(k); at.updateMatrix(); mesh.setMatrixAt(i, at.matrix); });
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+    place(() => 0);
+    mesh.frustumCulled = false;
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+    return place;
   };
-  const leaves = [plant(-12.4, -0.6, 1), plant(12.4, -0.8, 2, 1.05), plant(-2.6, -6.9, 2, 0.62), plant(2.6, -6.9, 1, 0.62), plant(-10.6, 4.2, 0, 0.92), plant(10.8, 4, 1, 0.95)];
-  for (let i = 0; i < 17; i++) plant(-19 + i * 2.4 + random.next(), -11.8 - random.next() * 2, random.int(3), 1.1 + random.next() * 0.45);
-
-  const petals = [["#f0a07c", "#f6d59a"], ["#c98fc0", "#efc7d6"], ["#f3e3b0", "#e9b659"]] as const;
-  const flowerMats = petals.map((p, i) => matte(pixelTexture(flowers(`bed${i}`, p)), { alphaTest: 0.5, side: THREE.DoubleSide }));
-  const flowerGeo = new THREE.PlaneGeometry(1.1, 0.75);
-  for (let i = 0; i < 90; i++) {
-    const a = random.next() * Math.PI * 2, x = Math.cos(a) * (9 + random.next() * 5), z = Math.sin(a) * (5.6 + random.next() * 2.6);
-    if (z < -3 || Math.abs(x) < 2.6 || (Math.abs(z + 0.6) < 1.7 && Math.abs(x) < 10)) continue;
-    add(flowerGeo, flowerMats[random.int(3)]!, x, 0.34, z);
+  const groves: [number, number, number, number][][] = [[], [], [], []];
+  const beds: [number, number, number, number][][] = [[], [], []];
+  const grow = (x: number, z: number, kind: number, scale: number) => groves[kind]!.push([x, 2.25 * scale, z, scale]);
+  // 광장 건물 사이의 나무
+  grow(-2.6, -6.9, 2, 0.62);
+  grow(2.6, -6.9, 1, 0.62);
+  const onPlot = (x: number, z: number) => [...PLOTS, PROPS.cave, PROPS.windmill, PROPS.pavilion].some((p) => Math.abs(x - p.x) < p.w / 2 + 1.4 && z > p.z - p.d / 2 - 1 && z < p.z + p.d / 2 + 2);
+  /** 북쪽 가까이에 걷는 땅이 있으면 그 사람을 가리므로 키 큰 나무를 심지 않는다. */
+  const hidesPath = (x: number, z: number) => { for (let k = -1; k < 9; k++) if (reach(x - 1.5, z - k) > 0 || reach(x + 1.5, z - k) > 0) return true; return false; };
+  for (let z = GROUND.z0 + 2; z < GROUND.z1; z += 2.2) for (let x = GROUND.x0 + 1; x < GROUND.x1; x += 2.5) {
+    const px = x + random.next() * 1.6 - 0.8, pz = z + random.next() * 1.4 - 0.7;
+    if (inLake(px, pz, 1.4) || onPlot(px, pz)) continue;
+    const garden = Math.hypot(px - 15, pz - 26) < 16;
+    if (!hidesPath(px, pz)) { if (random.next() < 0.62) grow(px, pz, garden && random.next() < 0.7 ? 3 : random.int(3), 0.95 + random.next() * 0.5); }
+    else if (reach(px, pz) < 0.9 && random.next() < 0.75) for (let i = 0; i < 3; i++) {
+      const fx = px + random.next() * 2 - 1, fz = pz + random.next() * 1.4 - 0.7;
+      if (!paving(fx, fz) && !onPlot(fx, fz) && reach(fx, fz) < 1.4) beds[random.int(3)]!.push([fx, 0.34, fz, 0.85 + random.next() * 0.4]);
+    }
   }
+  const treeGeo = new THREE.PlaneGeometry(3.5, 4.5);
+  const swayTrees = groves.map((spots, i) => stand(treeGeo, matte(trees[i]!, { alphaTest: 0.5, side: THREE.DoubleSide }), spots));
+  const petals = [["#f0a07c", "#f6d59a"], ["#c98fc0", "#efc7d6"], ["#f3e3b0", "#e9b659"]] as const;
+  beds.forEach((spots, i) => stand(new THREE.PlaneGeometry(FLOWER.w, FLOWER.h), matte(pixelTexture(flowers(`bed${i}`, petals[i]!)), { alphaTest: 0.5, side: THREE.DoubleSide }), spots));
 
   const hedgeTex = pixelTexture(speckled(["#5f7d48", "#4a673f", "#7b9a56", "#3a5338"], 48, 3));
-  for (const [x, z, w] of [[-5.6, 3.6, 2], [5.6, 3.6, 2], [-8, 1.9, 1.5], [8, 1.9, 1.5]] as const) {
+  for (const [x, z, w] of HEDGES) {
     add(box(w, 0.62, 0.6), matte(hedgeTex), x, 0.31, z);
-    obstacles.push({ x, z, w: w + 0.3, d: 0.8 });
   }
 
   // ---- 가로등, 벤치, 상자 ----
   const lantern = new THREE.MeshStandardMaterial({ color: "#ffdf9c", emissive: "#ffb45a", emissiveIntensity: 3.2 });
   const iron = flat("#2f2c40");
   const lamps: THREE.PointLight[] = [];
-  for (const [x, z] of [[-3.7, 2.6], [3.7, 2.6], [-3.4, -4.4], [3.4, -4.4]] as const) {
+  for (const [x, z] of LAMPS) {
     add(box(0.42, 0.2, 0.42), stone, x, 0.1, z);
     add(box(0.13, 2.3, 0.13), iron, x, 1.3, z);
     add(box(0.5, 0.1, 0.5), iron, x, 2.45, z);
     add(box(0.32, 0.42, 0.32), lantern, x, 2.72, z).castShadow = false;
     add(new THREE.ConeGeometry(0.38, 0.28, 4), iron, x, 3.08, z).rotation.y = Math.PI / 4;
-    const light = new THREE.PointLight("#ffac5c", 15, 8, 1.9);
-    light.position.set(x, 2.6, z + 0.1);
+  }
+  for (let i = 0; i < 4; i++) {
+    const light = new THREE.PointLight("#ffac5c", 0, 8, 1.9);
     scene.add(light);
     lamps.push(light);
-    obstacles.push({ x, z, w: 0.6, d: 0.5 });
   }
-  for (const x of [-6, 6]) {
+  /** 조명은 비싸서 네 개만 둔다. 보고 있는 곳에서 가까운 가로등을 옮겨 다니며 비추고, 멀어지면 먼저 어두워진다. */
+  const lightLamps = (x: number, z: number, flicker: (i: number) => number) => {
+    const near = LAMPS.map(([lx, lz], i) => ({ lx, lz, i, d: Math.hypot(lx - x, lz - z) })).sort((a, b) => a.d - b.d);
+    // 다섯 번째로 가까운 등과 거리가 같아지는 순간 밝기가 0이 되어, 등이 바뀌는 것이 보이지 않는다.
+    const limit = Math.min(20, near[4]!.d);
+    lamps.forEach((light, k) => { const { lx, lz, i, d } = near[k]!; light.position.set(lx, 2.6, lz + 0.1); light.intensity = Math.min(1, Math.max(0, (limit - d) / 2.5)) * (15 + flicker(i)); });
+  };
+  for (const { x } of [PROPS.benchWest, PROPS.benchEast]) {
     add(box(1.7, 0.12, 0.55), wood, x, 0.48, 1.0);
     add(box(1.7, 0.5, 0.1), wood, x, 0.8, 0.74);
     for (const s of [-0.65, 0.65]) add(box(0.12, 0.45, 0.45), iron, x + s, 0.23, 1.0);
-    obstacles.push({ x, z: 1, w: 1.9, d: 0.8 });
   }
-  for (const [x, z, s] of [[10.6, -1.0, 0.7], [11.2, -0.8, 0.55], [10.75, -1.0, 0.45], [-10.7, -1.0, 0.65]] as const) add(box(s, s, s), wood, x, s / 2 + (x === 10.75 ? 0.7 : 0), z);
+  for (const [x, z, s] of [[11.5, -2.4, 0.7], [12, -2.2, 0.5], [10.75, -2.4, 0.45], [-11.4, -2.4, 0.65]] as const) add(box(s, s, s), wood, x, s / 2, z);
 
   // ---- 분수 ----
-  const FZ = -1.4;
+  const FZ = PROPS.fountain.z;
   add(new THREE.CylinderGeometry(1.75, 1.9, 0.55, 12), stone, 0, 0.27, FZ);
   add(new THREE.CylinderGeometry(0.22, 0.34, 1.5, 8), stone, 0, 0.9, FZ);
   add(new THREE.CylinderGeometry(0.78, 0.4, 0.26, 10), stone, 0, 1.55, FZ);
@@ -241,18 +283,20 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
   const waterTex = pixelTexture(waterCanvas, [1, 1]);
   const water = matte(waterTex, { roughness: 0.18, metalness: 0.15 });
   for (const [r, y] of [[1.55, 0.57], [0.68, 1.69]] as const) add(new THREE.CircleGeometry(r, 12), water, 0, y, FZ).rotation.x = -Math.PI / 2;
+  const lakeWater = matte(pixelTexture(waterCanvas, [7, 4]), { roughness: 0.2, metalness: 0.15 });
+  const animate = buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, iron, water: lakeWater });
   const DROPS = 110;
   const drops = new THREE.InstancedMesh(box(0.06, 0.11, 0.06), new THREE.MeshStandardMaterial({ color: "#d5eef0", emissive: "#6d9fb0", emissiveIntensity: 0.5 }), DROPS);
   scene.add(drops);
   const dropSeeds = Array.from({ length: DROPS }, () => [random.next(), random.next() * Math.PI * 2, random.next()] as const);
-  obstacles.push({ x: 0, z: FZ, w: 3.9, d: 3.5 });
 
   // ---- 빛 먼지 ----
   const MOTES = 70;
   const moteGeo = new THREE.BufferGeometry();
   const moteBase = Float32Array.from({ length: MOTES * 3 }, (_, i) => (i % 3 === 0 ? random.next() * 26 - 13 : i % 3 === 1 ? 0.6 + random.next() * 4.5 : random.next() * 14 - 7));
   moteGeo.setAttribute("position", new THREE.BufferAttribute(moteBase.slice(), 3));
-  scene.add(new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: "#ffdc9a", size: 0.07, transparent: true, opacity: 0.75, depthWrite: false })));
+  const motesMesh = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: "#ffdc9a", size: 0.07, transparent: true, opacity: 0.75, depthWrite: false }));
+  scene.add(motesMesh);
 
   // ---- 캐릭터 ----
   const CH = 2.2, CW = (CH * FRAME_W) / FRAME_H, STAND = (CH / 2) - (CH * (FRAME_H - GROUND_Y)) / FRAME_H;
@@ -268,9 +312,19 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
       mesh.scale.x = flip ? -1 : 1;
     };
     show("front", 0, false);
-    return { mesh, show };
+    const remove = () => { scene.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); texture.dispose(); };
+    return { mesh, show, remove };
   };
-  const player = look && actor(look, 0, 3.1);
+  /** 걷는 방향으로 몸을 돌리고 걸음을 옮긴다. */
+  const turn = (dx: number, dz: number): { facing: Facing; flip: boolean } => (Math.abs(dx) > Math.abs(dz) * 0.8 ? { facing: "side", flip: dx < 0 } : { facing: dz > 0 ? "front" : "back", flip: false });
+  const pose = (who: ReturnType<typeof actor>, { facing, flip }: ReturnType<typeof turn>, moving: boolean, clock: number) => {
+    const frames = moving ? WALK_FRAMES : IDLE_FRAMES;
+    who.show(facing, frames[Math.floor(clock * (moving ? 8 : 1.6)) % frames.length]!, flip);
+  };
+  const position: Vec2 = start && !blocked(start.x, start.z, OBSTACLES) ? { ...start } : { x: 0, z: 3.1 };
+  const player = look && actor(look, position.x, position.z);
+  interface Other { nickname: string; key: string; actor: ReturnType<typeof actor>; walker: ReturnType<typeof createWalker>; heading: ReturnType<typeof turn>; x: number; z: number; phase: number }
+  const others = new Map<string, Other>();
   const folk = [actor(TOWNSFOLK_LOOKS[0]!, -4.7, 2.0), actor(TOWNSFOLK_LOOKS[1]!, 6.4, 2.3)];
   folk[0]!.show("side", 0, false);
 
@@ -284,27 +338,26 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
   composer.addPass(tilt);
 
   // ---- 진행 ----
-  const position: Vec2 = { x: 0, z: 3.1 };
   let direction: Vec2 = { x: 0, z: 0 };
   let target: Vec2 | null = null;
-  let facing: Facing = "front";
-  let flip = false;
+  let heading: ReturnType<typeof turn> = { facing: "front", flip: false };
   let width = 1, height = 1, raf = 0, last = 0, elapsed = 0;
   const focus = new THREE.Vector3(0, 0, 0);
-  const isBlocked = (x: number, z: number) => blocked(x, z, obstacles);
+  const isBlocked = (x: number, z: number) => blocked(x, z, OBSTACLES);
   const v = new THREE.Vector3();
   const project = (x: number, y: number, z: number) => {
     v.set(x, y, z).project(camera);
-    return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height, visible: v.z < 1 && Math.abs(v.x) < 1.1 };
+    return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height, visible: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 };
   };
   const dummy = new THREE.Object3D();
 
   const placeCamera = (ease: number) => {
     const portrait = Math.max(0, 1.25 - camera.aspect);
-    focus.x += (position.x * (0.3 + portrait * 0.7) - focus.x) * ease;
-    focus.z += ((position.z - 3.1) * 0.28 - focus.z) * ease;
+    focus.x += (position.x - focus.x) * ease;
+    focus.z += (position.z - 3.1 - focus.z) * ease;
+    placeSun(focus.x, focus.z);
     const dist = 1 + portrait * 0.35;
-    camera.position.set(focus.x * 0.9, 8.6 * dist, focus.z + 17.6 * dist);
+    camera.position.set(focus.x, 8.6 * dist, focus.z + 17.6 * dist);
     camera.lookAt(focus.x, 1.55, focus.z - 1.6);
   };
 
@@ -318,22 +371,31 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
       else wish = { x: dx, z: dz };
     }
     if (wish.x || wish.z) {
-      const next = stepToward(position, wish, dt * 4.2, isBlocked);
+      const next = stepToward(position, wish, dt * 5.4, isBlocked);
       moving = Math.hypot(next.x - position.x, next.z - position.z) > dt * 0.6;
       if (!moving) target = null;
       Object.assign(position, next);
-      if (Math.abs(wish.x) > Math.abs(wish.z) * 0.8) { facing = "side"; flip = wish.x < 0; }
-      else { facing = wish.z > 0 ? "front" : "back"; flip = false; }
+      heading = turn(wish.x, wish.z);
     }
     player?.mesh.position.set(position.x, STAND, position.z);
-    const frames = moving ? WALK_FRAMES : IDLE_FRAMES;
-    player?.show(facing, frames[Math.floor(elapsed * (moving ? 8 : 1.6)) % frames.length]!, flip);
+    if (player) pose(player, heading, moving, elapsed);
+    for (const other of others.values()) {
+      const step = other.walker.step(dt * 1000);
+      if (step.moving) other.heading = turn(step.dx, step.dz);
+      other.x = step.x; other.z = step.z;
+      other.actor.mesh.position.set(step.x, STAND, step.z - 0.01);
+      pose(other.actor, other.heading, step.moving, elapsed + other.phase);
+    }
+    lightLamps(focus.x, focus.z + 1, reducedMotion ? () => 0 : (i) => Math.sin(elapsed * 5 + i * 2) * 0.7);
     if (!reducedMotion) {
       folk[0]!.show("side", Math.floor(elapsed * 1.4 + 0.5) % 2, false);
       folk[1]!.show("front", Math.floor(elapsed * 1.5) % 2, false);
       waterTex.offset.set(Math.floor(elapsed * 6) / 64, Math.floor(elapsed * 3) / 64);
-      lamps.forEach((l, i) => { l.intensity = 15 + Math.sin(elapsed * 5 + i * 2) * 0.7; });
-      leaves.forEach((m, i) => { m.rotation.z = Math.sin(elapsed * 0.9 + i) * 0.012; });
+      lakeWater.map!.offset.set(Math.floor(elapsed * 4) / 64, Math.floor(elapsed * 2) / 64);
+      animate(elapsed);
+      // 한 번에 한 종류씩만 흔든다. 천천히 움직여 차이가 보이지 않고 계산은 넷으로 나뉜다.
+      swayTrees[Math.floor(elapsed * 30) % swayTrees.length]!((i) => Math.sin(elapsed * 0.9 + i) * 0.012);
+      motesMesh.position.set(focus.x, 0, focus.z);
       const motes = moteGeo.getAttribute("position") as THREE.BufferAttribute;
       for (let i = 0; i < MOTES; i++) motes.setXYZ(i, moteBase[i * 3]! + Math.sin(elapsed * 0.3 + i) * 0.7, moteBase[i * 3 + 1]! + Math.sin(elapsed * 0.5 + i * 2) * 0.35, moteBase[i * 3 + 2]!);
       motes.needsUpdate = true;
@@ -357,7 +419,7 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
     camera.updateMatrixWorld();
     tilt.uniforms.uFocus!.value = THREE.MathUtils.clamp(1 - project(position.x, 1, position.z).y / height + 0.07, 0.3, 0.62);
     composer.render();
-    onFrame(project, position);
+    onFrame(project, position, others.values());
   };
 
   const world: World = {
@@ -371,6 +433,23 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
       ray.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, 1 - ((clientY - rect.top) / rect.height) * 2), camera);
       const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
       if (hit) target = { x: hit.x, z: hit.z };
+    },
+    travel(x, z) {
+      Object.assign(position, { x, z });
+      target = null;
+      heading = { facing: "front", flip: false };
+      placeCamera(1);
+    },
+    setPeople(people) {
+      const names = new Set(people.map((p) => p.nickname));
+      for (const [name, other] of others) if (!names.has(name)) { other.actor.remove(); others.delete(name); }
+      for (const p of people) {
+        const known = others.get(p.nickname);
+        if (known?.key === p.key) { known.walker.push(p.trail); continue; }
+        known?.actor.remove();
+        const [, x, z] = p.trail.at(-1)!;
+        others.set(p.nickname, { nickname: p.nickname, key: p.key, actor: actor(p.look, x, z), walker: createWalker(p.trail), heading: { facing: "front", flip: false }, x, z, phase: random.next() * 3 });
+      }
     },
     resize(w, h) {
       width = Math.max(1, w);
@@ -400,6 +479,7 @@ export function createWorld({ canvas, look, reducedMotion, onFrame }: WorldOptio
       renderer.dispose();
     },
   };
+  if (reducedMotion) animate(0.6);
   raf = requestAnimationFrame(frame);
   return world;
 }

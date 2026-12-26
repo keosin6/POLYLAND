@@ -86,7 +86,7 @@ test("PNG로 그린 파츠도 내려받아 캐릭터에 그린다", async ({ pag
 test("랜덤 상자를 열어 나온 아이템을 입고, 내역과 도감에서 확인한다", async ({ page }) => {
   await grant(await enterPlaza(page), 400);
   await page.goto("/shop");
-  await page.getByRole("link", { name: "랜덤 상자 열기" }).click();
+  await page.getByLabel("상점 메뉴").getByRole("link", { name: /랜덤 상자/ }).click();
   const box = page.getByRole("region", { name: "머리 상자" });
   await expect(box.getByText("10개 가운데 0개를 모았어요")).toBeVisible();
   await box.getByRole("button", { name: "300포인트로 열기" }).click();
@@ -135,3 +135,27 @@ for (const path of ["/shop/history", "/shop/boxes", "/shop?slot=background", "/a
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+test("캐릭터를 돌려 뒷모습을 보고, 옷 색을 바꿔 저장한다", async ({ page }) => {
+  await enterPlaza(page);
+  await page.goto("/shop");
+  const stage = page.getByLabel("내 모습"), picture = () => stage.locator("canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const front = await picture();
+  await stage.getByRole("button", { name: "왼쪽으로 돌리기" }).click();
+  await stage.getByRole("button", { name: "왼쪽으로 돌리기" }).click();
+  await expect(stage.getByText("뒷모습")).toBeVisible();
+  await expect.poll(picture).not.toBe(front);
+
+  await page.goto("/avatar");
+  await page.getByRole("button", { name: "옷", exact: true }).click();
+  await page.getByRole("button", { name: "주 색상 풀색" }).click();
+  await page.getByRole("button", { name: "부 색상", exact: true }).click();
+  await page.getByRole("button", { name: "부 색상 분홍" }).click();
+  await page.getByRole("button", { name: "저장하기" }).click();
+  await expect(page.getByText("저장했어요.")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "옷", exact: true }).click();
+  await expect(page.getByRole("button", { name: "주 색상 풀색" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "옷의 원래 색으로" }).click();
+  await expect(page.getByRole("button", { name: "주 색상 풀색" })).toHaveAttribute("aria-pressed", "false");
+});

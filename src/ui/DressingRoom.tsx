@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { DRAWN_SLOTS, DRESS_SLOTS, findItem, RARITY_NAMES, titleOf, wearItem, type DressSlot } from "@/modules/avatar/catalog";
 import { AvatarPreview } from "./AvatarPreview";
+import { TurnableAvatar } from "./TurnableAvatar";
 import styles from "./dressing.module.css";
 
 /** 의상실과 상점의 공통 배치: 한쪽에 내 캐릭터, 한쪽에 칸별 아이템. */
@@ -11,7 +12,7 @@ export function DressingRoom({ worn, panel, children }: { worn: readonly string[
   return (
     <div className={styles.room}>
       <section className={styles.stage} aria-label="내 모습">
-        <AvatarPreview items={worn} scale={8} animated scenery />
+        <TurnableAvatar items={worn} scale={8} scenery />
         <div className={styles.panel}>{title && <strong className={styles.title}>{title}</strong>}{panel}</div>
       </section>
       <div className={styles.shelf}>{children}</div>
@@ -22,9 +23,13 @@ export function DressingRoom({ worn, panel, children }: { worn: readonly string[
 export type SlotFilter = DressSlot | "all";
 export function SlotTabs({ value, onChange, withAll = false }: { value: SlotFilter; onChange(slot: SlotFilter): void; withAll?: boolean }) {
   const slots: readonly (readonly [SlotFilter, string])[] = withAll ? [["all", "전체"], ...DRAWN_SLOTS] : DRESS_SLOTS;
+  return <ChoiceTabs label="아이템 종류" options={slots} value={value} onChange={onChange} />;
+}
+
+export function ChoiceTabs<T extends string>({ label, options, value, onChange }: { label: string; options: readonly (readonly [T, string])[]; value: T; onChange(value: T): void }) {
   return (
-    <div className={styles.tabs} role="group" aria-label="아이템 종류">
-      {slots.map(([slot, title]) => <button key={slot} type="button" aria-pressed={value === slot} onClick={() => onChange(slot)}>{title}</button>)}
+    <div className={styles.tabs} role="group" aria-label={label}>
+      {options.map(([id, title]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>{title}</button>)}
     </div>
   );
 }

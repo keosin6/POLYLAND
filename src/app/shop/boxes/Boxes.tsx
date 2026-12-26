@@ -6,9 +6,11 @@ import { findBox } from "@/modules/avatar/boxes";
 import { findItem, RARITY_NAMES, wearItem } from "@/modules/avatar/catalog";
 import type { BoxStatus } from "@/modules/shop/box";
 import { AvatarPreview } from "@/ui/AvatarPreview";
+import { TurnableAvatar } from "@/ui/TurnableAvatar";
 import ui from "@/ui/controls.module.css";
 import Link from "@/ui/Link";
 import shop from "../shop.module.css";
+import { ShopTabs } from "../ShopTabs";
 import { openMyBox } from "./actions";
 import styles from "./boxes.module.css";
 
@@ -53,7 +55,8 @@ export function Boxes({ boxes, equipped, balance }: { boxes: readonly BoxStatus[
 
   return (
     <>
-      <p className={shop.wallet}><strong data-testid="balance">{points(balance)}</strong><Link href="/shop">상점으로</Link><Link href="/shop/history">포인트 내역</Link></p>
+      <ShopTabs current="/shop/boxes" />
+      <p className={shop.wallet}><strong data-testid="balance">{points(balance)}</strong><Link href="/shop/history">포인트 내역</Link></p>
       <p>게임으로 모은 포인트로만 열 수 있어요. 이미 가진 아이템은 나오지 않아요.</p>
       <div className={styles.boxes}>
         {boxes.map((box) => {
@@ -63,7 +66,7 @@ export function Boxes({ boxes, equipped, balance }: { boxes: readonly BoxStatus[
           return (
             <section key={box.id} className={styles.box} aria-label={name}>
               <div className={styles.stage}>
-                {prize ? <AvatarPreview key={prize.id} items={wearItem(prize.slot === "hair" ? base : equipped, prize.id)} scale={6} animated /> : <Chest open={pending} />}
+                {prize ? <TurnableAvatar key={prize.id} items={wearItem(prize.slot === "hair" ? base : equipped, prize.id)} scale={6} /> : <Chest open={pending} />}
               </div>
               <div className={styles.body}>
                 <h2>{name}</h2>

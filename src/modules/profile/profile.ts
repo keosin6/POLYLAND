@@ -2,7 +2,7 @@ import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
 import { avatarEquips, userItems, users } from "@/db/schema";
-import { HAIR_COLOR, STARTER_BASICS, STARTER_HAIR, STARTER_HAT, STARTER_OUTFITS } from "@/modules/avatar/catalog";
+import { colorEntries, HAIR_COLOR, STARTER_BASICS, STARTER_HAIR, STARTER_HAT, STARTER_OUTFITS } from "@/modules/avatar/catalog";
 import { cleanName, comesFrom, nicknameCandidates } from "./nickname";
 
 const input = z.object({
@@ -82,6 +82,6 @@ export async function completeWelcome(db: Db, userId: string, raw: unknown): Pro
 
 /** 입은 아이템 ID와 직접 정한 머리색. */
 export async function getEquippedItems(db: Db, userId: string): Promise<string[]> {
-  const rows = await db.select({ id: avatarEquips.itemId, color: users.hairColor }).from(avatarEquips).innerJoin(users, eq(users.id, avatarEquips.userId)).where(eq(avatarEquips.userId, userId));
-  return [...rows.map((r) => r.id), ...(rows[0]?.color ? [rows[0].color] : [])];
+  const rows = await db.select({ id: avatarEquips.itemId, hairColor: users.hairColor, outfitMain: users.outfitMain, outfitSub: users.outfitSub }).from(avatarEquips).innerJoin(users, eq(users.id, avatarEquips.userId)).where(eq(avatarEquips.userId, userId));
+  return [...rows.map((r) => r.id), ...(rows[0] ? colorEntries(rows[0]) : [])];
 }

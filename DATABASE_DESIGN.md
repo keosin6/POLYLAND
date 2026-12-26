@@ -17,7 +17,7 @@ users ─┬─ sessions, accounts            로그인
 
 | 테이블 | 역할 | 핵심 규칙 |
 | --- | --- | --- |
-| `users` | 회원. 역할(member, moderator, admin)과 상태(pending, active, suspended, deleted), 조직원 확인 시각 | `name`은 마지막으로 읽은 디스코드 이름, `nickname`은 그것을 다듬은 것. 닉네임 2~12자, 대소문자 무시하고 유일. active면 닉네임 필수 |
+| `users` | 회원. 역할(member, moderator, admin)과 상태(pending, active, suspended, deleted), 조직원 확인 시각 | `name`은 마지막으로 읽은 디스코드 이름, `nickname`은 그것을 다듬은 것. `hair_color`, `outfit_main`, `outfit_sub`는 직접 정한 색(`#rrggbb`)이고 비어 있으면 원래 색. 닉네임 2~12자, 대소문자 무시하고 유일. active면 닉네임 필수 |
 | `sessions`, `accounts`, `verifications` | Better Auth 기본 구조 | 회원 삭제 시 함께 삭제 |
 | `rate_limits` | 로그인 시도 횟수 | 하루 지난 것은 매일 지운다 |
 | `audit_logs` | 운영자 조치 기록. 회원 정지·해제·탈퇴·역할, 기록 취소, 게임 열고 닫기 | 추가만 가능 |
@@ -32,6 +32,8 @@ users ─┬─ sessions, accounts            로그인
 | `purchases` | 구매 내역과 당시 가격 | 원장 거래와 일대일 |
 | `avatar_equips` | 칸별 장착 | 보유한 아이템을 맞는 칸에만 |
 | `missions`, `mission_progress` | 일일 및 주간 미션과 지급 기록 | 기간마다 한 행 |
+| `plaza_presence` | 지금 세계를 걷는 사람의 닉네임, 모습, 최근에 걸은 길 | 사람마다 한 행. `active_until`이 지나면 나간 것. 잠깐 쓰는 값이라 비워도 된다 |
+| `plaza_usage` | 하루에 받은 위치 요청 수 | 한도를 넘으면 함께 걷기를 쉰다 |
 | `achievements`, `user_achievements` | 업적과 달성 기록 | 사용자마다 한 행 |
 
 칭호는 별도 테이블 없이 `slot = 'title'`인 아이템으로 다룬다. 배경과 프로필 테두리도 같다. 그래서 지급, 장착, 도감이 한 가지 방식으로 끝난다.

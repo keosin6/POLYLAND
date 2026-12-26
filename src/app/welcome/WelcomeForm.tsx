@@ -3,7 +3,8 @@
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { hairColorOf, STARTER_BASICS, STARTER_HAIR, STARTER_HAIR_GROUPS, STARTER_HAT, STARTER_OUTFITS, withHairColor, type CatalogItem } from "@/modules/avatar/catalog";
 import { AvatarPreview } from "@/ui/AvatarPreview";
-import { HairColorPicker } from "@/ui/HairColorPicker";
+import { ColorPicker } from "@/ui/ColorPicker";
+import { TurnableAvatar } from "@/ui/TurnableAvatar";
 import ui from "@/ui/controls.module.css";
 import { submitWelcome } from "./actions";
 import styles from "./welcome.module.css";
@@ -51,13 +52,13 @@ export function WelcomeForm({ nickname }: { nickname: string }) {
   return (
     <main className={styles.page}>
       <div className={styles.stage}>
-        <AvatarPreview items={wear(hair, outfit, hat)} scale={9} animated />
+        <TurnableAvatar items={wear(hair, outfit, hat)} scale={9} />
         <p className={styles.plate}>{nickname}</p>
       </div>
       <form className={styles.form} action={submit} onChange={syncPreview} onSubmit={onSubmit} noValidate>
         <h1>광장에서 쓸 모습을 정해요</h1>
         {options("머리", "hair", STARTER_HAIR_GROUPS, (id) => wear(id, outfit, false))}
-        <HairColorPicker name="hairColor" value={color ?? hairColorOf([hair])} onChange={setColor} />
+        <ColorPicker label="머리색" name="hairColor" value={color ?? hairColorOf([hair])} onChange={setColor} />
         {options("옷", "outfit", [{ items: STARTER_OUTFITS }], (id) => wear(hair, id, false))}
         <label className={styles.check}>
           <input type="checkbox" name="hat" defaultChecked />

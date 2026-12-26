@@ -10,7 +10,7 @@ function collectErrors(page: Page) {
   return errors;
 }
 
-const signX = async (page: Page) => (await page.getByLabel("광장 건물").getByRole("link", { name: "명예의 전당" }).boundingBox())!.x;
+const signX = async (page: Page) => (await page.getByLabel("둘러볼 곳").getByRole("link", { name: "명예의 전당" }).boundingBox())!.x;
 
 // 입장은 3D를 끈 창에서 마치고, 각 테스트는 같은 로그인으로 새 창에서 시작한다.
 test.beforeEach(async ({ context }) => {
@@ -34,7 +34,7 @@ test("광장이 그려지고 캐릭터가 걸으면 화면이 따라간다", asy
 test("간판을 누르면 건물로 들어간다", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('[data-status="ready"]')).toBeVisible({ timeout: 30_000 });
-  await page.getByLabel("광장 건물").getByRole("link", { name: "명예의 전당" }).click();
+  await page.getByLabel("둘러볼 곳").getByRole("link", { name: "명예의 전당" }).click();
   await expect(page).toHaveURL(/\/hall$/);
 });
 
@@ -42,13 +42,39 @@ test("바닥을 눌러 오락실 문 앞까지 걸어가 Enter로 들어간다",
   test.skip(isMobile, "좁은 화면에서는 오락실이 처음에 보이지 않는다");
   await page.goto("/");
   await expect(page.locator('[data-status="ready"]')).toBeVisible({ timeout: 30_000 });
-  const sign = page.getByLabel("광장 건물").getByRole("link", { name: "오락실" });
+  const sign = page.getByLabel("둘러볼 곳").getByRole("link", { name: "오락실" });
   const box = (await sign.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, page.viewportSize()!.height * 0.63);
   await expect(sign).toHaveAttribute("data-near", "true", { timeout: 40_000 });
   await page.keyboard.press("Enter");
   // 3D를 소프트웨어로 그리는 동안에는 화면이 바뀌는 데에도 시간이 걸린다.
   await expect(page).toHaveURL(/\/arcade$/, { timeout: 15_000 });
+});
+
+test("지도에서 고른 지역의 간판으로 게임에 들어가고, 돌아오면 그 자리에서 이어 걷는다", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('[data-status="ready"]')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "지도", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "놀이 정원" }).click();
+  await expect(page.getByText(/^놀이 정원,/)).toBeVisible();
+  await page.getByLabel("둘러볼 곳").getByRole("link", { name: "틱택토" }).click();
+  await expect(page).toHaveURL(/\/arcade\/tic-tac-toe$/, { timeout: 15_000 });
+  await page.getByLabel("주 메뉴").getByRole("link", { name: "광장" }).click();
+  await expect(page.getByText(/^놀이 정원,/)).toBeVisible({ timeout: 30_000 });
+});
+
+test("함께 접속한 조직원이 서로 보이고, 나가면 사라진다", async ({ page, browser, isMobile }) => {
+  test.skip(isMobile, "두 창을 3D로 그려야 해서 데스크톱에서만 확인한다");
+  const nickname = async (p: Page) => (await p.locator('strong a[href^="/u/"]').textContent())!;
+  const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "10.250.1.1" } });
+  const friend = await context.newPage();
+  await enterPlaza(friend);
+  await page.goto("/");
+  await expect(friend.getByText(await nickname(page), { exact: true })).toBeVisible({ timeout: 40_000 });
+  const label = page.getByText(await nickname(friend), { exact: true });
+  await expect(label).toBeVisible({ timeout: 40_000 });
+  await context.close();
+  await expect(label).toHaveCount(0, { timeout: 40_000 });
 });
 
 test("WebGL이 없어도 메뉴로 이동할 수 있다", async ({ page }) => {
