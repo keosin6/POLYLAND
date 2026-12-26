@@ -29,6 +29,15 @@ const CHECKS = sql`
     from user_achievements u join achievements a on a.id = u.achievement_id and a.reward_points > 0
     left join point_transactions t on t.idempotency_key = 'achievement:' || u.user_id || ':' || u.achievement_id where t.id is null
   union all
+  select '도박장 내역과 원장', coalesce(r.id, t.id), coalesce(r.bet, 0)::float8 - coalesce(r.payout, 0), coalesce(t.net, 0)::float8
+    from (select id::text, user_id, bet, payout from casino_rounds where bet > 0) r
+    full join (select split_part(idempotency_key, ':', 2) as id, min(user_id::text) as user_id, count(distinct user_id) as people, -sum(amount) as net from point_transactions where reason in ('bet', 'payout') group by 1) t on t.id = r.id
+    where r.bet - coalesce(r.payout, 0) is distinct from t.net or r.user_id::text <> t.user_id or t.people <> 1
+  union all
+  select '탁자의 칩', 'casino', coalesce(b.held, 0)::float8, coalesce(c.chips, 0)::float8
+    from (select sum(bet - coalesce(payout, 0)) as held from casino_rounds where bet > 0 and game in ('seotda', 'poker')) b, (select sum(chips) as chips from casino_tables) c
+    where coalesce(b.held, 0) <> coalesce(c.chips, 0)
+  union all
   select '구매 내역과 차감', coalesce(p.id::text, t.idempotency_key), coalesce(p.price, 0)::float8, coalesce(-t.amount, 0)::float8
     from purchases p full join (select * from point_transactions where reason = 'purchase') t on t.id = p.transaction_id
     where coalesce(p.price, 0) <> coalesce(-t.amount, 0) or p.user_id <> t.user_id

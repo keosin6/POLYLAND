@@ -3,3 +3,4 @@ export * from "./games";
 export * from "./economy";
 export * from "./progress";
 export * from "./plaza";
+export * from "./casino";

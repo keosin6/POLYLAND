@@ -17,6 +17,10 @@ export default async function ArcadePage() {
   const planned = GAME_CATALOG.filter((g) => g.status === "planned");
   return (
     <SectionPage href="/arcade">
+      <Link href="/casino" className={styles.casino}>
+        <PixelIcon name="casino" size={48} />
+        <span><strong>도박장</strong>크래시, 블랙잭, 섯다, 포커. 포인트 없이 연습도 할 수 있어요.</span>
+      </Link>
       <ul className={styles.live}>
         {live.map((game) => {
           // 난이도가 여럿이면 기록이 있는 가장 어려운 난이도를 보여 준다.

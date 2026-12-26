@@ -152,7 +152,28 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
     for (let i = 0; i < 4; i++) block(i === 1 ? "#6b4a3c" : "#f0dcb0", 0.12, 0.1, 0.62, m.x - 0.36 + i * 0.24, 0.14, m.z + (i % 2) * 0.12);
   }
 
+  // ---- 도박장: 풍등을 띄우는 대, 카드 탁자 둘, 화투 멍석 ----
+  const { lanternStand, blackjack, seotda, poker } = PROPS;
+  add(box(lanternStand.w, 0.4, lanternStand.d), wood, lanternStand.x, 0.2, lanternStand.z);
+  for (const s of [-1, 1]) add(box(0.14, 2.6, 0.14), darkWood, lanternStand.x + s * 1.1, 1.6, lanternStand.z);
+  add(box(2.5, 0.14, 0.2), darkWood, lanternStand.x, 2.9, lanternStand.z);
+  const paper = new THREE.MeshStandardMaterial({ color: "#f3b765", emissive: "#e8863c", emissiveIntensity: 0.9, roughness: 0.8 });
+  const lanterns = [[0, 0.9], [-0.7, 1.3], [0.75, 1.5]].map(([dx, y]) => { const m = add(new THREE.CylinderGeometry(0.3, 0.22, 0.6, 8), paper, lanternStand.x + dx!, y!, lanternStand.z); m.castShadow = false; return m; });
+  const felt = paintOf("#45603f"), wine = paintOf("#74384a");
+  table(blackjack.x, blackjack.z, 2.3, felt);
+  [["#f6ead6", -0.6], ["#f6ead6", -0.2], ["#4a5a94", 0.4]].forEach(([c, dx]) => block(c as string, 0.3, 0.03, 0.42, blackjack.x + (dx as number), 0.81, blackjack.z));
+  const top = add(new THREE.CylinderGeometry(1.25, 1.25, 0.12, 14), wood, poker.x, 0.72, poker.z), cloth2 = add(new THREE.CylinderGeometry(1.08, 1.08, 0.03, 14), wine, poker.x, 0.8, poker.z);
+  top.scale.z = cloth2.scale.z = 0.7;
+  add(new THREE.CylinderGeometry(0.3, 0.45, 0.7, 8), darkWood, poker.x, 0.35, poker.z);
+  for (let i = 0; i < 5; i++) block("#f6ead6", 0.22, 0.03, 0.3, poker.x - 0.56 + i * 0.28, 0.83, poker.z);
+  for (const [dx, dz, c, n] of [[-0.7, 0.4, "#c4594f", 3], [0.7, 0.36, "#e9b659", 4], [0.1, 0.5, "#43639a", 2]] as const) add(new THREE.CylinderGeometry(0.1, 0.1, n * 0.05, 8), paintOf(c), poker.x + dx, 0.83 + n * 0.025, poker.z + dz);
+  add(box(seotda.w, 0.08, seotda.d), straw, seotda.x, 0.05, seotda.z);
+  add(box(1.3, 0.1, 0.9), wine, seotda.x, 0.13, seotda.z);
+  for (const [dx, dz] of [[-1.05, -0.4], [1.05, -0.4], [-1.05, 0.45], [1.05, 0.45]] as const) block("#d8a24e", 0.5, 0.14, 0.44, seotda.x + dx, 0.15, seotda.z + dz);
+  for (let i = 0; i < 4; i++) block(i % 2 ? "#c4594f" : "#f0dcb0", 0.18, 0.04, 0.28, seotda.x - 0.4 + i * 0.27, 0.2, seotda.z + (i % 2) * 0.16 - 0.08);
+
   return (elapsed) => {
+    lanterns.slice(1).forEach((m, i) => { const t = (elapsed * 0.07 + i * 0.5) % 1; m.position.set(lanternStand.x + (i ? 0.7 : -0.7) + Math.sin(elapsed * 0.7 + i * 3) * 0.3 * t, 1.2 + t * 7, lanternStand.z - t); m.scale.setScalar(t > 0.94 ? (1 - t) / 0.06 : 1); });
     blades.rotation.z = elapsed * 0.35;
     boat.position.y = 0.1 + Math.sin(elapsed * 1.1) * 0.05;
     boat.rotation.z = Math.sin(elapsed * 0.8) * 0.03;

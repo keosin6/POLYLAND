@@ -169,6 +169,7 @@ export function createWorld({ canvas, look, reducedMotion, start, onFrame }: Wor
   house("sudoku", { roofH: 1.7, roof: ["#9a7a5c", "#7c5d48", "#573f38"], style: { kind: "brick", colors: ["#b98a6a", "#9d6f56", "#7f5548", "#604340"] }, door: "#4d3a5c", arch: true });
   house("typing", { roofH: 1.6, roof: ["#7f9fa8", "#587a86", "#3c5562"], style: plaster("#ece4d2", "#d8ccb2", "#bcae93"), door: "#35606b", awning: ["#ece4d2", "#587a86"] });
   house("number-guess", { roofH: 1.6, roof: ["#c98a68", "#a8634d", "#7c4341"], style: { kind: "stone", colors: ["#c9bdb0", "#aa9f98", "#8c8285", "#6c646e"] }, door: "#7a4a3a", arch: true });
+  house("casino", { roofH: 1.9, roof: ["#a65f6c", "#84434f", "#5a2f3e"], style: { kind: "brick", colors: ["#8d6a72", "#735360", "#5b414f", "#463340"] }, door: "#c4843f", awning: ["#f0cf8a", "#84434f"], arch: true });
   house("reaction", { roofH: 1.5, roof: ["#7d92bd", "#4c6690", "#33466d"], style: { kind: "stone", colors: ["#d5cabb", "#b9aea2", "#99908f", "#787079"] }, door: "#34508a", awning: ["#f1e2c0", "#34508a"] });
 
   // 명예의 전당 시계탑

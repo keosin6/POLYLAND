@@ -1,0 +1,18 @@
+.card, .hwatu { display: block; position: relative; flex: none; width: var(--card, 62px); aspect-ratio: 5 / 7; --step: 2px; clip-path: var(--pixel-corner); background: #efe3cc; box-shadow: inset 0 0 0 1px #a3937d, inset 0 2px 0 #fff8e8; color: #2b2330; }
+.card[data-red] { color: #b1361f; }
+.card[data-back] { background: #4a5a94 repeating-linear-gradient(90deg, #0000 0 6px, #3a477a 6px 8px); box-shadow: inset 0 0 0 3px #7382b8; }
+.card b { position: absolute; left: 6px; top: 5px; font: 700 24px/1 var(--font-pixel); }
+.card i { position: absolute; right: 6px; bottom: 5px; font: normal 24px/1 var(--font-pixel); }
+.hwatu { aspect-ratio: 5 / 8; background: #f3e6c8; box-shadow: inset 0 0 0 3px #a8322f; }
+.hwatu[data-back] { background: #a8322f repeating-linear-gradient(0deg, #0000 0 6px, #8d2629 6px 8px); box-shadow: inset 0 0 0 3px #7a2026; }
+.hwatu[data-main] { background: linear-gradient(#0000 82%, #a8322f 0) #f3e6c8; }
+.hwatu b { position: absolute; left: 7px; top: 7px; font: 15px/1 var(--font-pixel-15); }
+.hwatu svg { position: absolute; left: 14%; width: 72%; top: 28%; }
+.hwatu i { position: absolute; right: 5px; top: 5px; padding: 2px 3px; font: normal 15px/1 var(--font-pixel-15); color: #fff3da; background: #a8322f; }
+@media (max-width: 560px) {
+  .card, .hwatu { --card: 40px; }
+  .card b { left: 4px; top: 4px; font: 15px/1 var(--font-pixel-15); }
+  .card i { right: 4px; bottom: 4px; font: 15px/1 var(--font-pixel-15); }
+  .hwatu b { left: 5px; top: 5px; }
+  .hwatu i { right: 3px; top: auto; bottom: 3px; padding: 1px 2px; }
+}

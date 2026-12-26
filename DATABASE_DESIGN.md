@@ -34,6 +34,9 @@ users ─┬─ sessions, accounts            로그인
 | `attendance` | 출석한 날, 이어진 날 수, 받은 포인트 | 하루 한 행, 원장 거래와 일대일 |
 | `missions`, `mission_progress` | 일일 및 주간 미션과 지급 기록 | 기간마다 한 행 |
 | `plaza_presence` | 지금 세계를 걷는 사람의 닉네임, 모습, 최근에 걸은 길 | 사람마다 한 행. `active_until`이 지나면 나간 것. 잠깐 쓰는 값이라 비워도 된다 |
+| `casino_rounds` | 도박장에서 건 포인트와 돌려받은 포인트 | 진행 중인 판은 놀이마다 하나(부분 유일 색인). 연습은 둘 다 0 |
+| `casino_tables` | 섯다·포커 탁자의 상태와 칩 | 칩의 합은 앉은 사람이 낸 포인트의 합과 같다 |
+| `casino_transfers` | 탁자에서 판마다 옮겨 간 포인트 | 짜고 넘기는 짝을 찾는 데만 쓴다 |
 | `plaza_usage` | 하루에 받은 위치 요청 수 | 한도를 넘으면 함께 걷기를 쉰다 |
 | `achievements`, `user_achievements` | 업적과 달성 기록 | 사용자마다 한 행 |
 
@@ -67,6 +70,7 @@ users ─┬─ sessions, accounts            로그인
 | 구매 | `purchase:<구매 id>` |
 | 랜덤 상자 | `box:<요청 id>` |
 | 출석 보상 | `attendance:<사용자>:<날짜>` |
+| 도박장에서 걸기, 두 배 걸기, 받기 | `bet:<판>`, `bet:<판>:double`, `payout:<판>` |
 | 환불 | `refund:<구매 id>` |
 | 운영자 조정 | `admin:<감사 기록 id>` |
 
@@ -93,7 +97,7 @@ users ─┬─ sessions, accounts            로그인
 
 아이템의 이름, 등급, 가격은 `src/modules/avatar/catalog.ts`가 원본이고 `pnpm db:seed`가 DB에 맞춘다. 판매 기간과 한정 수량은 처음 넣을 때만 쓰고, 그 뒤로는 DB의 값을 지킨다.
 
-`pnpm points:check`는 원장 합계와 잔액, 거래별 잔액, 게임 보상, 구매, 판매 수량, 랜덤 상자, 출석을 서로 비교한다.
+`pnpm points:check`는 원장 합계와 잔액, 거래별 잔액, 게임 보상, 구매, 판매 수량, 랜덤 상자, 출석, 도박장과 탁자의 칩을 서로 비교한다.
 
 여러 행을 잠글 때는 항상 아이템, 포인트 계정 순서로 잠가 교착을 피한다.
 

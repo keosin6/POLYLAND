@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { CASINO_GAMES } from "@/modules/casino/config";
 import ui from "@/ui/controls.module.css";
 import { gamesIn, GROUND, LAKE, ROADS, ZONES, type ZoneId } from "./map";
 import styles from "./map.module.css";
 
 const TONE = { stone: "#a8968f", dirt: "#a57d5a", gravel: "#857b86", sand: "#c9ae80" } as const;
-const PLAZA = "오락실, 의상실, 전당, 도감, 상점, 랜덤 상자";
-export const placesIn = (zone: ZoneId) => (zone === "plaza" ? PLAZA : gamesIn(zone).join(", ") || "여럿이 하는 놀이를 준비하고 있어요");
+const PLAZA = "오락실, 의상실, 전당, 도감, 상점, 뽑기";
+export const placesIn = (zone: ZoneId) => (zone === "plaza" ? PLAZA : zone === "casino" ? CASINO_GAMES.map((g) => g.title).join(", ") : gamesIn(zone).join(", ") || "여럿이 하는 놀이를 준비하고 있어요");
 
 /** 지역을 골라 바로 가는 지도. me와 others는 열었을 때의 자리다. */
 export function PlazaMap({ me, others, onTravel, onClose }: { me: { x: number; z: number }; others: readonly { x: number; z: number }[]; onTravel(x: number, z: number): void; onClose(): void }) {

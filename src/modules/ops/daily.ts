@@ -1,6 +1,8 @@
 import { lt } from "drizzle-orm";
 import type { Db } from "@/db";
 import { auditLogs, rateLimits, sessions, verifications } from "@/db/schema";
+import { settleCrashes } from "@/modules/casino/solo";
+import { sweepTables } from "@/modules/casino/tables";
 import { auditPoints } from "@/modules/points/audit";
 
 const DAY = 86_400_000;
@@ -10,6 +12,9 @@ export async function runDaily(db: Db, now = new Date()) {
   await db.delete(sessions).where(lt(sessions.expiresAt, now));
   await db.delete(verifications).where(lt(verifications.expiresAt, now));
   await db.delete(rateLimits).where(lt(rateLimits.lastRequest, now.getTime() - DAY));
+  // 화면을 닫고 나간 판과 탁자를 정리해, 돌려줄 포인트가 묶여 있지 않게 한다.
+  await settleCrashes(db, now);
+  await sweepTables(db, now.getTime());
   const { problems } = await auditPoints(db);
   if (problems.length) {
     const checks = [...new Set(problems.map((p) => p.check))].join(", ");

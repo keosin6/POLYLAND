@@ -19,6 +19,7 @@ export const ZONES = [
   { id: "garden", title: "놀이 정원", x: 15, z: 28, rx: 11.5, rz: 7, ground: "stone", arrive: [15, 28.6] },
   { id: "training", title: "순찰 훈련장", x: 45, z: 28, rx: 11.5, rz: 7, ground: "sand", arrive: [45, 28.6] },
   { id: "commons", title: "놀이마당", x: 0, z: 47, rx: 13, rz: 7, ground: "dirt", arrive: [0, 47.5] },
+  { id: "casino", title: "도박장", x: 36, z: 47, rx: 12, rz: 7, ground: "stone", arrive: [36, 47.5] },
 ] as const satisfies readonly Zone[];
 export type ZoneId = (typeof ZONES)[number]["id"];
 
@@ -29,6 +30,7 @@ export const ROADS: readonly Road[] = [
   { from: [-32, 0], to: [-30, 28.5], half: 1.8, ground: "dirt" },
   { from: [32, 0], to: [30, 28.5], half: 1.8, ground: "dirt" },
   { from: [-45, 28.5], to: [45, 28.5], half: 2, ground: "dirt" },
+  { from: [0, 47.5], to: [36, 47.5], half: 1.8, ground: "dirt" },
 ];
 /** 호수로 뻗은 나무다리 */
 export const PIER = { x: 30, from: -4, to: -9, half: 0.8 } as const;
@@ -75,6 +77,7 @@ export const PLOTS = [
   { id: "sudoku", x: -32, z: -7.6, w: 5.4, h: 3.8, d: 3.4 },
   { id: "typing", x: -38.4, z: -6.2, w: 4, h: 3, d: 3 },
   { id: "number-guess", x: -25.6, z: -6.2, w: 4, h: 3, d: 3 },
+  { id: "casino", x: 36, z: 38.4, w: 6.4, h: 3.6, d: 3.6 },
   { id: "reaction", x: 45, z: 19.4, w: 5.4, h: 3.2, d: 3.4 },
 ] as const satisfies readonly Plot[];
 
@@ -86,6 +89,7 @@ export const LAMPS: readonly (readonly [number, number])[] = [
   [-48.6, 23], [-41.4, 23], [-51, 31.6], [-39, 31.6], [-18.6, 23], [-11.4, 23], [-21, 31.6], [-9, 31.6],
   [11.4, 23.4], [18.6, 23.4], [9, 31.6], [21, 31.6], [41.4, 23], [48.6, 23], [39, 31.6], [51, 31.6],
   [-2.6, 35.5], [2.6, 38], [-4.6, 44.4], [4.6, 44.4], [-8.5, 50.4], [8.5, 50.4],
+  [16.5, 45.2], [22.5, 49.8], [32.4, 42], [39.6, 42], [27, 49.8], [45, 49.8],
 ];
 
 /** 지역마다 있는 물건이 차지하는 자리. 그림은 landmarks.ts가 같은 자리에 그린다. */
@@ -105,6 +109,7 @@ export const PROPS = {
   solitaire: { x: 21, z: 25.6, w: 2, d: 1.5 },
   hurdles: { x: 51, z: 25, w: 4, d: 1.4 },
   pavilion: { x: 0, z: 43, w: 6, d: 2.6 }, matWest: { x: -7.6, z: 46.4, w: 3.4, d: 2 }, matEast: { x: 7.6, z: 46.4, w: 3.4, d: 2 },
+  lanternStand: { x: 29.4, z: 44, w: 2.6, d: 1.4 }, blackjack: { x: 42.6, z: 44, w: 2.4, d: 1.3 }, seotda: { x: 31.4, z: 50.2, w: 3, d: 1.8 }, poker: { x: 40.6, z: 50.2, w: 2.8, d: 1.8 },
   dummies: { x: 39, z: 25, w: 3.4, d: 0.9 },
 } as const satisfies Record<string, Obstacle>;
 
@@ -134,5 +139,10 @@ export const gamesIn = (zone: ZoneId) => Object.entries(GAMES).filter(([, at]) =
 export const SPOTS: readonly Spot[] = [
   ...DESTINATIONS.map(({ href, title, icon, door, signY }) => ({ href, title, icon, door, signY })),
   { href: "/gacha", title: "뽑기", icon: "box", door: [14.6, -1.5], signY: 3.4 },
+  { href: "/casino", title: "도박장", icon: "casino", door: [36, 41], signY: 4 },
+  { href: "/casino/crash", title: "크래시", icon: "crash", door: [29.4, 45.6], signY: 3.4 },
+  { href: "/casino/blackjack", title: "블랙잭", icon: "blackjack", door: [42.6, 45.4], signY: 2 },
+  { href: "/casino#seotda", title: "섯다", icon: "seotda", door: [31.4, 51.8], signY: 1.6 },
+  { href: "/casino#poker", title: "포커", icon: "poker", door: [40.6, 51.8], signY: 1.9 },
   ...Object.entries(GAMES).map(([id, [x, z, signY]]): Spot => ({ href: `/arcade/${id}`, title: findGame(id)!.title, icon: isIconName(id) ? id : "arcade", door: [x, z], signY })),
 ];

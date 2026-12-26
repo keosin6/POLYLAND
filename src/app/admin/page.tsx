@@ -5,6 +5,8 @@ import { findGame, formatScore, GAME_CATALOG, modesOf } from "@/games/catalog";
 import { formatKst } from "@/lib/time";
 import { canManage, findMembers, getAuditLogs, getMember, getUnusualRuns } from "@/modules/admin/admin";
 import { hasRole, requireRole } from "@/modules/auth/session";
+import { CASINO_ID } from "@/modules/casino/config";
+import { FLOW_LEAST, getFlows } from "@/modules/casino/tables";
 import { getBalance } from "@/modules/points/ledger";
 import { getClosedGames, getRecentRuns } from "@/modules/runs/runs";
 import { SectionPage } from "@/ui/SectionPage";
@@ -24,6 +26,7 @@ const REVOKE_NOTE = "순위를 다시 계산하고 이 판의 보상을 회수�
 
 const gameLabel = (gameId: string, mode?: string) => {
   const game = findGame(gameId);
+  if (gameId === CASINO_ID) return "도박장";
   if (!game) return gameId;
   return game.modes && mode ? `${game.title} ${modesOf(game).find((m) => m.id === mode)?.title ?? mode}` : game.title;
 };
@@ -65,7 +68,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const review = async () => {
     // 운영 화면은 요청마다 새로 그리므로 지금 시각을 읽어도 된다.
     // eslint-disable-next-line react-hooks/purity
-    const runs = await getUnusualRuns(db, new Date(Date.now() - 14 * DAY));
+    const since = new Date(Date.now() - 14 * DAY);
+    const [runs, flows] = await Promise.all([getUnusualRuns(db, since), getFlows(db, since)]);
     return (
       <>
         <p className={styles.note}>최근 2주 동안 자기 최고 기록을 두 배 넘게 뛰어넘었거나, 몇 판 하지 않고 1위에 오른 기록이에요. 실력이 갑자기 는 것일 수도 있으니 다른 판도 함께 보고 판단해 주세요.</p>
@@ -82,6 +86,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             ))}
           </ul>
         ) : <p className={styles.empty}>지금은 살펴볼 기록이 없어요.</p>}
+        <h2 className={styles.flows}>한쪽으로 많이 옮겨 간 포인트</h2>
+        <p className={styles.note}>최근 2주 동안 도박장 탁자에서 한 사람이 다른 한 사람에게 {FLOW_LEAST}포인트 넘게 잃은 짝이에요. 일부러 잃어 주었는지는 두 사람의 다른 기록과 함께 보고 판단해 주세요.</p>
+        {flows.length ? <ul className={styles.rows}>{flows.map((f) => <li key={f.fromId + f.toId}><div><strong><Link href={memberHref(f.fromId)}>{f.from}</Link></strong>에서 <strong><Link href={memberHref(f.toId)}>{f.to}</Link></strong> 쪽으로 <b>{f.amount.toLocaleString("ko-KR")}포인트</b><p>함께 한 {f.hands}판을 더한 결과</p></div></li>)}</ul> : <p className={styles.empty}>지금은 살펴볼 짝이 없어요.</p>}
       </>
     );
   };
@@ -132,7 +139,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <>
         <p className={styles.note}>닫으면 새 판을 시작할 수 없어요. 이미 시작한 판과 지난 기록은 그대로 남아요.{!admin && " 열고 닫는 일은 관리자만 할 수 있어요."}</p>
         <ul className={styles.rows}>
-          {GAME_CATALOG.filter((g) => g.status === "live").map((g) => (
+          {[...GAME_CATALOG.filter((g) => g.status === "live"), { id: CASINO_ID, title: "도박장" }].map((g) => (
             <li key={g.id}>
               <div><strong>{g.title}</strong><p>{closed.has(g.id) ? "닫힘" : "열림"}</p></div>
               {admin && <ReasonForm key={String(closed.has(g.id))} action={closed.has(g.id) ? "open" : "close"} target={g.id} name={g.title} label={closed.has(g.id) ? "열기" : "닫기"} />}

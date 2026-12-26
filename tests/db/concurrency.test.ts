@@ -11,7 +11,9 @@ import * as schema from "@/db/schema";
 import { ITEMS } from "@/modules/avatar/catalog";
 import { completeWelcome, syncNickname } from "@/modules/profile/profile";
 import { checkIn } from "@/modules/attendance/attendance";
-import { applyPoints } from "@/modules/points/ledger";
+import { startBlackjack, startCrash, takeCrash } from "@/modules/casino/solo";
+import { playTable } from "@/modules/casino/tables";
+import { applyPoints, getBalance } from "@/modules/points/ledger";
 import { finishRun, startRun } from "@/modules/runs/runs";
 import { purchaseItem } from "@/modules/shop/shop";
 import { core2048, slide } from "@/games/2048/core";
@@ -43,6 +45,38 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     const { id } = await createUser(db);
     const results = await Promise.all(Array.from({ length: 20 }, () => checkIn(db, id)));
     expect(results.filter((r) => r.granted)).toHaveLength(1);
+  });
+
+  it("도박장: 여러 창에서 한꺼번에 걸고 받아도 상한과 잔액이 어긋나지 않는다", async () => {
+    const { id } = await createUser(db);
+    await applyPoints(db, { userId: id, amount: 1000, reason: "admin_adjust", idempotencyKey: `admin:casino:${id}` });
+    // 진행 중인 판은 하나뿐이라, 동시에 시작해도 한 번만 차감된다.
+    const started = await Promise.allSettled(Array.from({ length: 10 }, () => startCrash(db, id, 100, null, new Date(), () => 999_000)));
+    const ids = new Set(started.flatMap((r) => (r.status === "fulfilled" ? [r.value.id] : [])));
+    expect(ids.size).toBe(1);
+    expect(await getBalance(db, id)).toBe(900);
+    const taken = await Promise.all(Array.from({ length: 10 }, () => takeCrash(db, id, [...ids][0]!)));
+    expect(new Set(taken.map((t) => (t.done ? t.payout : -1))).size).toBe(1);
+    expect(await getBalance(db, id)).toBe(900 + (taken[0] as { payout: number }).payout);
+    // 서로 다른 게임에 동시에 걸어도 하루 상한을 넘지 않는다.
+    for (let i = 0; i < 4; i++) { const at = new Date(), r = await startCrash(db, id, 100, null, at, () => 0); await takeCrash(db, id, r.id); }
+    const user = { id, nickname: "동시손님" };
+    await Promise.allSettled([startCrash(db, id, 100, null, new Date(), () => 0), startBlackjack(db, id, 100), playTable(db, user, "seotda-2", { kind: "sit" }), playTable(db, user, "poker-2", { kind: "sit" })]);
+    const rows = await db.select().from(schema.casinoRounds).where(eq(schema.casinoRounds.userId, id));
+    expect(rows.reduce((n, r) => n + r.bet - (r.payout ?? 0), 0)).toBeLessThanOrEqual(500);
+  });
+
+  it("탁자: 자리보다 많은 사람이 동시에 앉아도 여섯 명만 앉고, 못 앉은 사람은 차감되지 않는다", async () => {
+    await db.delete(schema.casinoTransfers);
+    await db.delete(schema.casinoTables);
+    const people = await Promise.all(Array.from({ length: 10 }, async (_, i) => { const { id } = await createUser(db); await applyPoints(db, { userId: id, amount: 100, reason: "admin_adjust", idempotencyKey: `admin:seat:${id}` }); return { id, nickname: `앉기${i}` }; }));
+    const seats = await Promise.allSettled(people.map((p) => playTable(db, p, "poker-1", { kind: "sit" })));
+    expect(seats.filter((r) => r.status === "fulfilled")).toHaveLength(6);
+    const balances = await Promise.all(people.map((p) => getBalance(db, p.id)));
+    expect(balances.filter((b) => b === 0)).toHaveLength(6);
+    // 모두가 한꺼번에 소식을 묻고 일어나도 칩은 모두 돌아온다.
+    await Promise.all(people.flatMap((p) => [playTable(db, p, "poker-1", { kind: "look" }), playTable(db, p, "poker-1", { kind: "leave" })]));
+    expect((await Promise.all(people.map((p) => getBalance(db, p.id)))).reduce((a, b) => a + b, 0)).toBe(1000);
   });
 
   it("같은 디스코드 이름으로 동시에 들어오거나 이름을 바꿔도 모두 다른 닉네임을 얻는다", async () => {
