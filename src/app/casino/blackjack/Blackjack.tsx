@@ -5,7 +5,7 @@ import type { BlackjackMove, BlackjackOutcome } from "@/modules/casino/blackjack
 import type { BlackjackView } from "@/modules/casino/solo";
 import ui from "@/ui/controls.module.css";
 import { ask, messageOf } from "../api";
-import { Bets, Purse } from "../Bets";
+import { Bets, Purse, usePurse } from "../Bets";
 import { Card } from "../Cards";
 import styles from "../casino.module.css";
 
@@ -13,7 +13,7 @@ const RESULT: Record<BlackjackOutcome, string> = { blackjack: "블랙잭! 이겼
 
 export function Blackjack({ start, ...purse }: { start: BlackjackView | null; balance: number; left: number }) {
   const [round, setRound] = useState(start);
-  const [money, setMoney] = useState(purse);
+  const [money, setMoney] = usePurse(purse);
   const [bet, setBet] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -21,9 +21,9 @@ export function Blackjack({ start, ...purse }: { start: BlackjackView | null; ba
     setBusy(true);
     setError("");
     try {
-      const { view, ...now } = await ask<BlackjackView>("blackjack", body);
+      const { view, balance, left } = await ask<BlackjackView>("blackjack", body);
       setRound(view);
-      setMoney(now);
+      setMoney({ balance, left });
     } catch (e) { setError(messageOf(e)); } finally { setBusy(false); }
   };
   const playing = !!round && !round.outcome;

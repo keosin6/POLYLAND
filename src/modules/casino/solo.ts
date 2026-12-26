@@ -3,13 +3,15 @@ import { and, desc, eq, isNotNull, isNull, lt } from "drizzle-orm";
 import type { Db } from "@/db";
 import { casinoRounds } from "@/db/schema";
 import { blackjackPayout, dealBlackjack, handValue, playBlackjack, type BlackjackMove, type BlackjackOutcome, type BlackjackState } from "./blackjack";
-import { CasinoError, closeRound, doubleBet, openRound, type Round } from "./bank";
+import { CasinoError, closeRound, doubleBet, openRound, refuseWhileClosed, refuseWhileRaided, type Round } from "./bank";
 import { crashEndsAt, rollCrash, settleCrash, type CrashState } from "./crash";
 import type { Roll } from "./cards";
+import { quickGame, quickPayout, type QuickId } from "./quick";
+import { nextMultiplier, startSteps, step, stepMultiplier, stepsTaken, type StepId, type StepMove, type StepState } from "./steps";
 
 const secure: Roll = (max) => randomInt(max);
 
-const activeRound = async (db: Db, userId: string, game: "crash" | "blackjack") =>
+const activeRound = async (db: Db, userId: string, game: "crash" | "blackjack" | StepId) =>
   (await db.select().from(casinoRounds).where(and(eq(casinoRounds.userId, userId), eq(casinoRounds.game, game), isNull(casinoRounds.payout))))[0];
 
 async function lockRound(tx: Db, userId: string, id: string, game: string): Promise<Round> {
@@ -117,4 +119,65 @@ export const moveBlackjack = (db: Db, userId: string, id: string, move: Blackjac
 export async function getBlackjack(db: Db, userId: string): Promise<BlackjackView | null> {
   const round = await activeRound(db, userId, "blackjack");
   return round ? viewBlackjack(round) : null;
+}
+
+// ---- 바로 결과가 나오는 놀이 ----
+export interface QuickView { /** 연습 판은 남기지 않아 번호가 없다. */ id: string | null; bet: number; pick: string; multiplier: number; payout: number; detail: number[] }
+
+export async function playQuick(db: Db, userId: string, game: QuickId, bet: number, pick: string, now = new Date(), roll = secure): Promise<QuickView> {
+  const rules = quickGame(game);
+  if (!rules.picks.some((p) => p.id === pick)) throw new CasinoError("걸 곳을 다시 골라 주세요.");
+  if (!bet) {
+    await refuseWhileClosed(db);
+    await refuseWhileRaided(db, userId);
+    return { id: null, bet, pick, payout: 0, ...rules.play(pick, roll) };
+  }
+  return db.transaction(async (tx) => {
+    const round = await openRound(tx, userId, game, bet, null, now), result = rules.play(pick, roll), payout = quickPayout(bet, result.multiplier);
+    await closeRound(tx, round, payout, { pick, ...result }, now);
+    return { id: round.id, bet, pick, payout, ...result };
+  });
+}
+
+// ---- 한 걸음씩 가는 놀이 ----
+export interface StepView {
+  id: string; bet: number; count: number; multiplier: number; over: StepState["over"]; payout: number;
+  /** 맞히면 될 배수. 언제나 맞는 쪽은 null */ next: { up: number | null; down: number | null; open: number | null };
+  cards: number[]; opened: number[]; /** 함정의 수 */ traps: number; /** 끝난 뒤에만 보여 주는 함정 자리 */ trapsAt: number[] | null;
+}
+
+function viewStep(round: Round): StepView {
+  const s = round.state as StepState, edge = s.kind === "hilo" && !s.over ? s.cards.at(-1)! % 13 : null;
+  return {
+    id: round.id, bet: round.bet, count: stepsTaken(s), multiplier: stepMultiplier(s), over: s.over, payout: round.payout ?? 0,
+    next: { up: edge === null || edge === 0 ? null : nextMultiplier(s, "up"), down: edge === null || edge === 12 ? null : nextMultiplier(s, "down"), open: s.kind === "chests" && !s.over ? nextMultiplier(s, "open") : null },
+    cards: s.kind === "hilo" ? s.cards : [], opened: s.kind === "chests" ? s.opened : [], traps: s.kind === "chests" ? s.traps.length : 0, trapsAt: s.kind === "chests" && s.over ? s.traps : null,
+  };
+}
+
+export const startStep = (db: Db, userId: string, game: StepId, bet: number, traps: number, now = new Date(), roll = secure): Promise<StepView> =>
+  db.transaction(async (tx) => {
+    const old = await activeRound(tx, userId, game);
+    return viewStep(old ?? (await openRound(tx, userId, game, bet, startSteps(game, traps, roll), now)));
+  });
+
+/** count는 화면에 보이는 걸음 수. 응답이 끊겨 다시 보낸 선택이 두 번 적용되지 않게 한다. */
+export const moveStep = (db: Db, userId: string, game: StepId, id: string, move: StepMove, count: number, now = new Date(), roll = secure): Promise<StepView> =>
+  db.transaction(async (tx) => {
+    const round = await lockRound(tx, userId, id, game), old = round.state as StepState;
+    if (old.over || stepsTaken(old) !== count) return viewStep(round);
+    const state = step(old, move, roll);
+    if (!state) throw new CasinoError("지금은 할 수 없는 선택이에요.");
+    if (!state.over) {
+      await tx.update(casinoRounds).set({ state }).where(eq(casinoRounds.id, round.id));
+      return viewStep({ ...round, state });
+    }
+    const payout = state.over === "taken" ? Math.floor(round.bet * stepMultiplier(state) + 1e-9) : 0;
+    await closeRound(tx, round, payout, state, now);
+    return viewStep({ ...round, state, payout: round.bet ? payout : 0, endedAt: now });
+  });
+
+export async function getStep(db: Db, userId: string, game: StepId): Promise<StepView | null> {
+  const round = await activeRound(db, userId, game);
+  return round ? viewStep(round) : null;
 }

@@ -14,4 +14,4 @@ export const POST = (request: Request) =>
     const { data } = input.safeParse(body);
     if (!data) throw badInput();
     return data.do === "start" ? startBlackjack(db, user.id, data.bet) : moveBlackjack(db, user.id, data.id, data.move, data.count);
-  });
+  }, true, (view) => (view.outcome && view.bet ? view.id : null));

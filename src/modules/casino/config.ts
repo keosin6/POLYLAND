@@ -10,6 +10,13 @@ export const CASINO_ID = "casino";
 export const CASINO_GAMES = [
   { id: "crash", title: "크래시", href: "/casino/crash", tagline: "풍등이 꺼지기 전에 내려받기", kind: "solo" },
   { id: "blackjack", title: "블랙잭", href: "/casino/blackjack", tagline: "딜러보다 21에 가깝게", kind: "solo" },
+  { id: "slots", title: "슬롯머신", href: "/casino/slots", tagline: "배지 셋이면 50배", kind: "quick" },
+  { id: "roulette", title: "룰렛", href: "/casino/roulette", tagline: "구슬이 멈출 숫자 맞히기", kind: "quick" },
+  { id: "dice", title: "홀짝 주사위", href: "/casino/dice", tagline: "주사위 둘의 홀짝과 합", kind: "quick" },
+  { id: "race", title: "동물 경주", href: "/casino/race", tagline: "다섯 동물 가운데 1등 고르기", kind: "quick" },
+  { id: "plinko", title: "구슬 떨구기", href: "/casino/plinko", tagline: "못 사이로 떨어져 20배까지", kind: "quick" },
+  { id: "hilo", title: "하이로우", href: "/casino/hilo", tagline: "다음 카드가 높을까 낮을까", kind: "step" },
+  { id: "chests", title: "보물 상자", href: "/casino/chests", tagline: "함정을 피해 욕심껏 열기", kind: "step" },
   { id: "seotda", title: "섯다", href: "/casino#seotda", tagline: "화투 두 장으로 겨루는 배짱", kind: "table" },
   { id: "poker", title: "포커", href: "/casino#poker", tagline: "텍사스 홀덤, 다섯 장의 승부", kind: "table" },
 ] as const;

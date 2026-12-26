@@ -110,6 +110,7 @@ export const PROPS = {
   hurdles: { x: 51, z: 25, w: 4, d: 1.4 },
   pavilion: { x: 0, z: 43, w: 6, d: 2.6 }, matWest: { x: -7.6, z: 46.4, w: 3.4, d: 2 }, matEast: { x: 7.6, z: 46.4, w: 3.4, d: 2 },
   lanternStand: { x: 29.4, z: 44, w: 2.6, d: 1.4 }, blackjack: { x: 42.6, z: 44, w: 2.4, d: 1.3 }, seotda: { x: 31.4, z: 50.2, w: 3, d: 1.8 }, poker: { x: 40.6, z: 50.2, w: 2.8, d: 1.8 },
+  slots: { x: 36, z: 50.8, w: 2.8, d: 0.9 }, wheel: { x: 26.8, z: 47.2, w: 1.8, d: 0.8 }, track: { x: 45.2, z: 47.6, w: 2.2, d: 0.9 },
   dummies: { x: 39, z: 25, w: 3.4, d: 0.9 },
 } as const satisfies Record<string, Obstacle>;
 
@@ -142,6 +143,9 @@ export const SPOTS: readonly Spot[] = [
   { href: "/casino", title: "도박장", icon: "casino", door: [36, 41], signY: 4 },
   { href: "/casino/crash", title: "크래시", icon: "crash", door: [29.4, 45.6], signY: 3.4 },
   { href: "/casino/blackjack", title: "블랙잭", icon: "blackjack", door: [42.6, 45.4], signY: 2 },
+  { href: "/casino/slots", title: "슬롯머신", icon: "slots", door: [36, 52.1], signY: 2.8 },
+  { href: "/casino/roulette", title: "룰렛", icon: "roulette", door: [26.8, 48.5], signY: 3 },
+  { href: "/casino/race", title: "동물 경주", icon: "race", door: [45.2, 48.9], signY: 2.3 },
   { href: "/casino#seotda", title: "섯다", icon: "seotda", door: [31.4, 51.8], signY: 1.6 },
   { href: "/casino#poker", title: "포커", icon: "poker", door: [40.6, 51.8], signY: 1.9 },
   ...Object.entries(GAMES).map(([id, [x, z, signY]]): Spot => ({ href: `/arcade/${id}`, title: findGame(id)!.title, icon: isIconName(id) ? id : "arcade", door: [x, z], signY })),

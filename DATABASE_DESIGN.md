@@ -36,6 +36,7 @@ users ─┬─ sessions, accounts            로그인
 | `plaza_presence` | 지금 세계를 걷는 사람의 닉네임, 모습, 최근에 걸은 길 | 사람마다 한 행. `active_until`이 지나면 나간 것. 잠깐 쓰는 값이라 비워도 된다 |
 | `casino_rounds` | 도박장에서 건 포인트와 돌려받은 포인트 | 진행 중인 판은 놀이마다 하나(부분 유일 색인). 연습은 둘 다 0 |
 | `casino_tables` | 섯다·포커 탁자의 상태와 칩 | 칩의 합은 앉은 사람이 낸 포인트의 합과 같다 |
+| `casino_raids` | 경찰 출동과 벌금 | 끝나지 않은 출동은 한 사람에 하나(부분 유일 색인), 판마다 한 번 |
 | `casino_transfers` | 탁자에서 판마다 옮겨 간 포인트 | 짜고 넘기는 짝을 찾는 데만 쓴다 |
 | `plaza_usage` | 하루에 받은 위치 요청 수 | 한도를 넘으면 함께 걷기를 쉰다 |
 | `achievements`, `user_achievements` | 업적과 달성 기록 | 사용자마다 한 행 |
@@ -71,6 +72,7 @@ users ─┬─ sessions, accounts            로그인
 | 랜덤 상자 | `box:<요청 id>` |
 | 출석 보상 | `attendance:<사용자>:<날짜>` |
 | 도박장에서 걸기, 두 배 걸기, 받기 | `bet:<판>`, `bet:<판>:double`, `payout:<판>` |
+| 경찰 출동 벌금 | `fine:<출동>` |
 | 환불 | `refund:<구매 id>` |
 | 운영자 조정 | `admin:<감사 기록 id>` |
 

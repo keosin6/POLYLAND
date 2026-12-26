@@ -34,6 +34,10 @@ const CHECKS = sql`
     full join (select split_part(idempotency_key, ':', 2) as id, min(user_id::text) as user_id, count(distinct user_id) as people, -sum(amount) as net from point_transactions where reason in ('bet', 'payout') group by 1) t on t.id = r.id
     where r.bet - coalesce(r.payout, 0) is distinct from t.net or r.user_id::text <> t.user_id or t.people <> 1
   union all
+  select '경찰 벌금과 원장', coalesce(r.id::text, t.idempotency_key), coalesce(r.fine, 0)::float8, coalesce(-t.amount, 0)::float8
+    from (select * from casino_raids where fine > 0) r full join (select * from point_transactions where reason = 'fine') t on t.idempotency_key = 'fine:' || r.id
+    where coalesce(r.fine, 0) <> coalesce(-t.amount, 0) or r.user_id <> t.user_id
+  union all
   select '탁자의 칩', 'casino', coalesce(b.held, 0)::float8, coalesce(c.chips, 0)::float8
     from (select sum(bet - coalesce(payout, 0)) as held from casino_rounds where bet > 0 and game in ('seotda', 'poker')) b, (select sum(chips) as chips from casino_tables) c
     where coalesce(b.held, 0) <> coalesce(c.chips, 0)

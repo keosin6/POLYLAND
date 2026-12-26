@@ -154,7 +154,7 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
   }
 
   // ---- 도박장: 풍등을 띄우는 대, 카드 탁자 둘, 화투 멍석 ----
-  const { lanternStand, blackjack, seotda, poker } = PROPS;
+  const { lanternStand, blackjack, seotda, poker, slots, wheel, track } = PROPS;
   add(box(lanternStand.w, 0.4, lanternStand.d), wood, lanternStand.x, 0.2, lanternStand.z);
   for (const s of [-1, 1]) add(box(0.14, 2.6, 0.14), darkWood, lanternStand.x + s * 1.1, 1.6, lanternStand.z);
   add(box(2.5, 0.14, 0.2), darkWood, lanternStand.x, 2.9, lanternStand.z);
@@ -173,10 +173,35 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
   for (const [dx, dz] of [[-1.05, -0.4], [1.05, -0.4], [-1.05, 0.45], [1.05, 0.45]] as const) block("#d8a24e", 0.5, 0.14, 0.44, seotda.x + dx, 0.15, seotda.z + dz);
   for (let i = 0; i < 4; i++) block(i % 2 ? "#c4594f" : "#f0dcb0", 0.18, 0.04, 0.28, seotda.x - 0.4 + i * 0.27, 0.2, seotda.z + (i % 2) * 0.16 - 0.08);
 
+  // 슬롯머신 세 대
+  [["#a24a45", "#ffe3a0"], ["#4f6794", "#f0b95f"], ["#5f7d48", "#f3dca0"]].forEach(([body, lamp], i) => {
+    const x = slots.x - 0.92 + i * 0.92;
+    block(body!, 0.8, 1.7, 0.7, x, 0.85, slots.z);
+    block(lamp!, 0.6, 0.24, 0.5, x, 1.82, slots.z);
+    block("#2c2638", 0.62, 0.4, 0.04, x, 1.25, slots.z + 0.36);
+    for (let k = 0; k < 3; k++) block(["#f6ead6", "#f0b95f", "#c4594f"][(k + i) % 3]!, 0.15, 0.26, 0.04, x - 0.19 + k * 0.19, 1.25, slots.z + 0.38);
+    block("#3a2f3a", 0.5, 0.1, 0.3, x, 0.72, slots.z + 0.42);
+    block("#d9b06a", 0.06, 0.4, 0.06, x + 0.44, 1.2, slots.z); block("#c4594f", 0.14, 0.14, 0.14, x + 0.44, 1.44, slots.z);
+  });
+  // 세워 둔 룰렛 바퀴
+  for (const s of [-1, 1]) add(box(0.14, 1.5, 0.14), darkWood, wheel.x + s * 0.5, 0.75, wheel.z - 0.1);
+  const dial = moves(new THREE.Group());
+  dial.position.set(wheel.x, 1.55, wheel.z + 0.1);
+  scene.add(dial);
+  const rim = add(new THREE.CylinderGeometry(1, 1, 0.12, 20), wood, 0, 0, 0, dial);
+  rim.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 12; i++) { const slice = add(new THREE.CircleGeometry(0.88, 2, (i * Math.PI) / 6, Math.PI / 6), paintOf(i === 0 ? "#5f8a4f" : i % 2 ? "#b3453c" : "#2c2638"), 0, 0, 0.07, dial); slice.castShadow = false; }
+  add(new THREE.CylinderGeometry(0.24, 0.24, 0.1, 10), paintOf("#d9b06a"), 0, 0, 0.1, dial).rotation.x = Math.PI / 2;
+  // 경주로의 결승 깃발과 시상대
+  for (const s of [-1, 1]) add(box(0.12, 2, 0.12), darkWood, track.x + s * 1, 1, track.z - 0.2);
+  for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) block((i + k) % 2 ? "#f6ead6" : "#3a2f3a", 0.24, 0.22, 0.06, track.x - 0.84 + i * 0.24, 1.75 + k * 0.22, track.z - 0.2);
+  [["#d9b06a", 0.5, 0], ["#b9bfd2", 0.34, -0.6], ["#b07a52", 0.24, 0.6]].forEach(([c, h, dx]) => block(c as string, 0.56, h as number, 0.5, track.x + (dx as number), (h as number) / 2, track.z + 0.1));
+
   for (const object of [boat, blades, ...bubbles, ...moles, ...snake, ...lanterns]) moves(object);
   return (elapsed) => {
     lanterns.slice(1).forEach((m, i) => { const t = (elapsed * 0.07 + i * 0.5) % 1; m.position.set(lanternStand.x + (i ? 0.7 : -0.7) + Math.sin(elapsed * 0.7 + i * 3) * 0.3 * t, 1.2 + t * 7, lanternStand.z - t); m.scale.setScalar(t > 0.94 ? (1 - t) / 0.06 : 1); });
     blades.rotation.z = elapsed * 0.35;
+    dial.rotation.z = Math.floor(elapsed * 6) * 0.05;
     boat.position.y = 0.1 + Math.sin(elapsed * 1.1) * 0.05;
     boat.rotation.z = Math.sin(elapsed * 0.8) * 0.03;
     bubbles.forEach((m, i) => { const t = (elapsed * 0.16 + i / bubbles.length) % 1; m.position.set(tub.x + 0.5 + Math.sin(t * 7 + i * 2) * 0.7 * t, 2 + t * 2.4, tub.z + Math.cos(t * 5 + i) * 0.4 * t); m.scale.setScalar(Math.min(1, t * 6) * (t > 0.92 ? 0.01 : 0.6 + (i % 3) * 0.25)); });

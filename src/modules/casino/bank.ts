@@ -1,6 +1,6 @@
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { casinoRounds, games } from "@/db/schema";
+import { casinoRaids, casinoRounds, games } from "@/db/schema";
 import { startOfKstDay } from "@/lib/time";
 import { applyPoints, InsufficientPointsError, lockAccount } from "@/modules/points/ledger";
 import { CASINO_ID, DAILY_LOSS_LIMIT, DAILY_TABLE_WIN_STOP, type CasinoGameId } from "./config";
@@ -26,6 +26,8 @@ export async function isCasinoOpen(db: Db): Promise<boolean> {
   return row?.enabled ?? true;
 }
 
+export async function refuseWhileClosed(db: Db) { if (!(await isCasinoOpen(db))) throw new CasinoError("도박장은 지금 쉬는 중이에요."); }
+
 /** 포인트를 걸 수 있는지 확인하고 차감한다. 계정을 먼저 잠가, 여러 창에서 동시에 걸어도 상한을 넘지 못한다. */
 async function charge(tx: Db, userId: string, amount: number, key: string, now: Date) {
   const day = await getCasinoDay(tx, userId, now);
@@ -38,10 +40,17 @@ async function charge(tx: Db, userId: string, amount: number, key: string, now: 
   }
 }
 
+/** 출동한 경찰을 따돌리기 전에는 어떤 놀이도 새로 시작하지 못한다. */
+export async function refuseWhileRaided(tx: Db, userId: string) {
+  const [raid] = await tx.select({ id: casinoRaids.id }).from(casinoRaids).where(and(eq(casinoRaids.userId, userId), isNull(casinoRaids.endedAt)));
+  if (raid) throw new CasinoError("경찰이 출동했어요! 먼저 도망쳐야 해요. 화면을 새로 고쳐 주세요.");
+}
+
 /** 새 판을 연다. 바깥 트랜잭션 안에서 부른다. */
 export async function openRound(tx: Db, userId: string, game: CasinoGameId, bet: number, state: unknown, now: Date): Promise<Round> {
-  if (!(await isCasinoOpen(tx))) throw new CasinoError("도박장은 지금 쉬는 중이에요.");
+  await refuseWhileClosed(tx);
   await lockAccount(tx, userId);
+  await refuseWhileRaided(tx, userId);
   const [active] = await tx.select({ id: casinoRounds.id }).from(casinoRounds).where(and(eq(casinoRounds.userId, userId), eq(casinoRounds.game, game), sql`${casinoRounds.payout} is null`));
   if (active) throw new CasinoError(game === "seotda" || game === "poker" ? "이미 다른 탁자에 앉아 있어요. 그 자리에서 일어난 뒤에 앉아 주세요." : "이미 진행 중인 판이 있어요. 화면을 새로 고쳐 주세요.");
   const id = crypto.randomUUID();

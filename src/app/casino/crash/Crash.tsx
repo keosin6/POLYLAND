@@ -5,7 +5,7 @@ import { MAX_MULTIPLIER, multiplierAt } from "@/modules/casino/crash";
 import type { CrashView } from "@/modules/casino/solo";
 import ui from "@/ui/controls.module.css";
 import { ask, messageOf } from "../api";
-import { Bets, Purse } from "../Bets";
+import { Bets, Purse, usePurse } from "../Bets";
 import styles from "../casino.module.css";
 import { drawSky, SKY_H, SKY_W, type SkyState } from "./sky";
 
@@ -14,7 +14,7 @@ const show = (n: number) => `${n.toFixed(2)}배`;
 export function Crash({ start, ...purse }: { start: { current: CrashView | null; recent: { point: number; taken: number }[] }; balance: number; left: number }) {
   const [round, setRound] = useState(start.current);
   const [recent, setRecent] = useState(start.recent);
-  const [money, setMoney] = useState(purse);
+  const [money, setMoney] = usePurse(purse);
   const [bet, setBet] = useState(0);
   const [auto, setAuto] = useState(false);
   const [autoAt, setAutoAt] = useState("2");
@@ -34,7 +34,7 @@ export function Crash({ start, ...purse }: { start: { current: CrashView | null;
     } else clock.current = { from: performance.now() - view.elapsed, end: 0, rise: 0 };
     setRound(view);
     setMoney({ balance, left });
-  }, []);
+  }, [setMoney]);
 
   const flying = !!round && !round.done, id = round?.id;
   // 띄우면 바로 결과를 기다리는 요청을 건다. 끊기면 다시 건다.

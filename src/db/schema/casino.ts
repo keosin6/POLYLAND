@@ -3,7 +3,7 @@ import { bigint, check, index, integer, jsonb, pgTable, text, uniqueIndex, uuid 
 import { at, users } from "./identity";
 
 /**
- * 도박장에서 건 한 번. 크래시와 블랙잭은 한 판이 한 행이고, 섯다와 포커는 자리에 앉아서 일어날 때까지가 한 행이다.
+ * 도박장에서 건 한 번. 혼자 하는 놀이는 한 판이 한 행이고, 섯다와 포커는 자리에 앉아서 일어날 때까지가 한 행이다.
  * bet은 낸 포인트, payout은 돌려받은 포인트다. 연습으로 하면 둘 다 0이다. payout이 비어 있으면 아직 진행 중이다.
  */
 export const casinoRounds = pgTable(
@@ -23,7 +23,7 @@ export const casinoRounds = pgTable(
     index("casino_rounds_history").on(t.userId, t.startedAt.desc()),
     check("casino_rounds_amounts", sql`${t.bet} >= 0 and (${t.payout} is null or ${t.payout} >= 0)`),
     check("casino_rounds_ended", sql`(${t.payout} is null) = (${t.endedAt} is null)`),
-    check("casino_rounds_game", sql`${t.game} in ('crash', 'blackjack', 'seotda', 'poker')`),
+    check("casino_rounds_game", sql`${t.game} in ('crash', 'blackjack', 'seotda', 'poker', 'slots', 'roulette', 'dice', 'race', 'plinko', 'hilo', 'chests')`),
   ],
 );
 
@@ -51,4 +51,29 @@ export const casinoTransfers = pgTable(
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("casino_transfers_recent").on(t.createdAt), check("casino_transfers_positive", sql`${t.amount} > 0 and ${t.fromUser} <> ${t.toUser}`)],
+);
+
+/**
+ * 경찰 출동. 포인트를 건 판이 끝날 때 가끔 생긴다. called는 아직 도망치기 전이고, running은 화살표를 누르는 중이다.
+ * 한 사람에게 끝나지 않은 출동은 하나뿐이고, 그동안 새 판을 시작할 수 없다.
+ */
+export const casinoRaids = pgTable(
+  "casino_raids",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    roundId: uuid("round_id").notNull().unique().references(() => casinoRounds.id, { onDelete: "restrict" }),
+    keys: text().array().notNull(),
+    status: text({ enum: ["called", "running", "escaped", "caught"] }).notNull().default("called"),
+    fine: integer().notNull().default(0),
+    createdAt: at("created_at").notNull().defaultNow(),
+    startedAt: at("started_at"),
+    endedAt: at("ended_at"),
+  },
+  (t) => [
+    uniqueIndex("casino_raids_one_active").on(t.userId).where(sql`${t.endedAt} is null`),
+    index("casino_raids_recent").on(t.userId, t.createdAt.desc()),
+    check("casino_raids_status", sql`${t.status} in ('called', 'running', 'escaped', 'caught') and (${t.status} in ('escaped', 'caught')) = (${t.endedAt} is not null)`),
+    check("casino_raids_fine", sql`${t.fine} >= 0 and (${t.fine} = 0 or ${t.status} = 'caught')`),
+  ],
 );

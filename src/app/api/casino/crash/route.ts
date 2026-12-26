@@ -19,4 +19,4 @@ export const POST = (request: Request) =>
     if (!data) throw badInput();
     if (data.do === "start") return startCrash(db, user.id, data.bet, data.auto);
     return data.do === "take" ? takeCrash(db, user.id, data.id) : watchCrash(db, user.id, data.id);
-  });
+  }, true, (view) => (view.done && view.bet ? view.id : null));

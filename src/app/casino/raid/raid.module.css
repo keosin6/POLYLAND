@@ -1,0 +1,28 @@
+.raid { width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); margin: auto; padding: 22px 24px 24px; border: 0; overflow: auto; color: var(--parchment); background: var(--ink-raised); clip-path: var(--pixel-corner); text-align: center; }
+.raid:focus { outline: none; }
+.raid[open] { display: grid; gap: 14px; animation: burst 260ms steps(4); }
+.raid::backdrop { background: rgb(18 12 34 / 0.78); }
+@keyframes burst { from { transform: scale(0.7); } }
+.raid h2 { font: 700 36px/1.2 var(--font-pixel); color: #ffb8a2; }
+.raid[data-status="running"] h2, .raid[data-status="escaped"] h2 { color: var(--lamp); }
+.raid b { font: 700 24px/1 var(--font-pixel); color: #ffb8a2; }
+.chase { width: 100%; image-rendering: pixelated; clip-path: var(--pixel-corner); }
+.fine { font: 15px/1.5 var(--font-pixel-15); }
+.cell { position: relative; display: grid; place-items: end center; height: 190px; background: linear-gradient(#3b3a52 82%, #2b2a3e 82%); clip-path: var(--pixel-corner); overflow: hidden; }
+.cell canvas { image-rendering: pixelated; }
+.cell span { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 38px, #8d93ad 38px 44px, #5a607a 44px 48px); box-shadow: inset 0 12px 0 #6d738e, inset 0 -8px 0 #6d738e; }
+.time { height: 14px; background: #111628; }
+.time i { display: block; height: 100%; background: var(--lamp); }
+.keys { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+.keys li { display: grid; place-items: center; aspect-ratio: 1; color: #8f97bd; background: #2f3a60; clip-path: var(--pixel-corner); }
+.keys svg { width: 62%; }
+.keys [data-state="now"] { color: #2a1b22; background: var(--lamp); }
+.keys [data-state="done"] { color: #c5d9a6; background: #47603f; }
+.slip { min-height: 24px; font-size: 15px; color: #ffb8a2; }
+.pad { justify-self: center; display: grid; grid-template: repeat(2, 64px) / repeat(3, 76px); gap: 6px; }
+.pad button { appearance: none; border: 0; display: grid; place-items: center; color: var(--parchment); background: #4a578a; clip-path: var(--pixel-corner); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.pad button:active { color: #2a1b22; background: var(--lamp); }
+.pad button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
+.pad svg { width: 30px; }
+@media (max-width: 560px) { .raid { padding: 18px 14px; } .raid h2 { font-size: 24px; } }
+@media (prefers-reduced-motion: reduce) { .raid[open] { animation: none; } }
