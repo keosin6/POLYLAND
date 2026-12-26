@@ -9,13 +9,13 @@ import { findRoom, messageOf } from "./api";
 import styles from "./duel.module.css";
 import { SetupPick } from "./SetupPick";
 
-export function Match({ game, title, waiting }: { game: DuelGameId; title: string; waiting: string | null }) {
+export function Match({ game, title, stake, waiting }: { game: DuelGameId; title: string; stake: number; waiting: string | null }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [setup, setSetup] = useState("inner");
   const find = async () => {
     setBusy(true);
     setError("");
-    try { router.push(`/duel/${await findRoom(game, setup)}`); } catch (e) { setError(messageOf(e)); setBusy(false); }
+    try { router.push(`/duel/${await findRoom(game, setup, stake)}`); } catch (e) { setError(messageOf(e)); setBusy(false); }
   };
   return (
     <div className={styles.match}>

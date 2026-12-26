@@ -42,6 +42,10 @@ const CHECKS = sql`
     from (select sum(bet - coalesce(payout, 0)) as held from casino_rounds where bet > 0 and game in ('seotda', 'poker')) b, (select sum(chips) as chips from casino_tables) c
     where coalesce(b.held, 0) <> coalesce(c.chips, 0)
   union all
+  select '대결에 건 포인트', 'duel', coalesce(b.held, 0)::float8, coalesce(d.held, 0)::float8
+    from (select sum(bet - coalesce(payout, 0)) as held from casino_rounds where game = 'duel') b, (select sum(stake * 2) as held from duels where phase = 'play') d
+    where coalesce(b.held, 0) <> coalesce(d.held, 0)
+  union all
   select '구매 내역과 차감', coalesce(p.id::text, t.idempotency_key), coalesce(p.price, 0)::float8, coalesce(-t.amount, 0)::float8
     from purchases p full join (select * from point_transactions where reason = 'purchase') t on t.id = p.transaction_id
     where coalesce(p.price, 0) <> coalesce(-t.amount, 0) or p.user_id <> t.user_id

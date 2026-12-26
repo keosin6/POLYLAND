@@ -39,7 +39,7 @@ export default async function PlazaPage() {
           <h1 className={styles.wordmark}>폴리랜드</h1>
           <ul className={styles.today}>
             <li data-call={!attendance.done || undefined}>출석 <Link href="/attendance">{attendance.done ? `${attendance.streak}일째 완료` : `오늘 ${attendance.reward}포인트 받기`}</Link></li>
-            {challenge && <li data-call>대결 <Link href={`/duel/${challenge.id}`}>{challenge.names[0]}님이 {challenge.title} 상대를 기다려요</Link></li>}
+            {challenge && <li data-call>대결 <Link href={`/duel/${challenge.id}`}>{challenge.names[0]}님이 {challenge.title} 상대를 기다려요{challenge.stake ? ` (${challenge.stake}포인트)` : ""}</Link></li>}
             {gathering && <li data-call>윷놀이 <Link href={`/yut/${gathering.id}`}>{gathering.people}명이 모였어요</Link></li>}
             {suggested && <li>추천 게임 <Link href={`/arcade/${suggested.id}`}>{suggested.title}</Link></li>}
             {recentGame && <li>최근 기록 <Link href={`/arcade/${recentGame.id}`}>{recentGame.title} {formatScore(recentGame, recent.score)}</Link></li>}

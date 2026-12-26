@@ -21,7 +21,7 @@ const titleOf = (entry: PointEntry) => {
   if (entry.missionTitle) return `미션: ${entry.missionTitle}`;
   if (entry.achievementTitle) return `업적: ${entry.achievementTitle}`;
   if (entry.reason === "box") return `랜덤 상자: ${entry.itemName}`;
-  if (entry.casinoGame) return `${casinoGame(entry.casinoGame)?.title ?? "도박장"} ${entry.reason === "bet" ? "걸기" : "받기"}`;
+  if (entry.casinoGame) return `${entry.casinoGame === "duel" ? "1대1 대결" : (casinoGame(entry.casinoGame)?.title ?? "도박장")} ${entry.reason === "bet" ? "걸기" : "받기"}`;
   const subject = entry.itemName ?? (entry.gameId && findGame(entry.gameId)?.title);
   return subject ? `${subject} ${entry.reason === "purchase" ? "구매" : "보상"}` : REASONS[entry.reason];
 };

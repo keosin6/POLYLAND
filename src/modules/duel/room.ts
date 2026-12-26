@@ -2,6 +2,9 @@ import { findDuel, RULES, type AnyState, type DuelGameId } from "./games";
 import type { Side } from "./types";
 
 /** 대결 방 하나의 진행. 화면, 네트워크, DB를 모르고 시각과 난수를 밖에서 받는다. */
+/** 한 사람이 걸 수 있는 포인트. 0은 걸지 않는 대결이다. */
+export const STAKES = [0, 10, 30, 50, 100] as const;
+export const stakeText = (stake: number) => (stake ? `${stake}포인트` : "포인트 없이");
 /** 이만큼 소식이 없으면 자리를 비운 것으로 본다. 대결 중에는 시간 제한이 대신한다. */
 export const ABSENT_MS = 60_000;
 const IDLE_MS = 30_000;
@@ -14,6 +17,7 @@ export interface DuelState {
   /** 먼저 두는 자리 */ first: Side; game: AnyState | null; /** 이번 판에서 둔 수. 늦게 온 요청을 가린다. */ moves: number; until: number;
   /** 비기자고 한 자리 */ offer: Side | null; /** 한 판 더 하자고 한 자리 */ again: Pair<boolean>;
   result: { winner: Side | null; reason: string } | null;
+  /** 이번 판에 건 포인트의 기록 번호. 두는 동안에만 있고, 비워지면 duels.ts가 셈을 치른다. */ rounds?: Pair<string> | null;
 }
 export interface Finished { firstId: string; secondId: string; winnerId: string | null; reason: string; moves: number }
 export interface Context { now: number; /** 0 또는 1 */ coin(): Side }
@@ -30,16 +34,16 @@ const flip = (n: Side): Side => (n ? 0 : 1);
 
 function begin(s: DuelState, game: DuelGameId, first: Side, now: number) {
   const setup = (side: Side) => s.seats[side === 0 ? first : flip(first)]!.setup;
-  Object.assign(s, { phase: "play", first, game: RULES[game].start([setup(0), setup(1)]), moves: 0, offer: null, again: [false, false], result: null, until: now + FIRST_MS } satisfies Partial<DuelState>);
+  Object.assign(s, { phase: "play", first, game: RULES[game].start([setup(0), setup(1)]), moves: 0, offer: null, again: [false, false], result: null, rounds: null, until: now + FIRST_MS } satisfies Partial<DuelState>);
 }
 function finish(s: DuelState, winner: Side | null, reason: string, now: number): Finished {
-  Object.assign(s, { phase: "over", offer: null, again: [false, false], result: { winner, reason }, until: now + IDLE_MS } satisfies Partial<DuelState>);
+  Object.assign(s, { phase: "over", offer: null, again: [false, false], result: { winner, reason }, rounds: null, until: now + IDLE_MS } satisfies Partial<DuelState>);
   return { firstId: s.seats[s.first]!.id, secondId: s.seats[flip(s.first)]!.id, winnerId: winner === null ? null : s.seats[winner]!.id, reason, moves: s.moves };
 }
 /** 한 사람이라도 나가면 남은 사람이 새 상대를 기다린다. */
-function vacate(s: DuelState, seat: Side, now: number) {
+export function vacate(s: DuelState, seat: Side, now: number) {
   s.seats[seat] = null;
-  Object.assign(s, { phase: "wait", game: null, again: [false, false], until: now + IDLE_MS } satisfies Partial<DuelState>);
+  Object.assign(s, { phase: "wait", game: null, again: [false, false], rounds: null, until: now + IDLE_MS } satisfies Partial<DuelState>);
 }
 
 export function act(s: DuelState, game: DuelGameId, me: string, action: DuelAction, c: Context): Finished | null {

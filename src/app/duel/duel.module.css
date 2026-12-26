@@ -25,10 +25,14 @@
 .list b[data-outcome="이김"] { color: var(--lamp); }
 
 .options { display: grid; gap: 12px; justify-items: start; }
-.options > div { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.options > div button { appearance: none; border: 0; padding: 14px 20px; font: 15px/1 var(--font-pixel-15); color: var(--parchment); background: #39446d; clip-path: var(--pixel-corner); cursor: pointer; }
-.options > div [aria-pressed="true"] { color: #2a1b22; background: var(--lamp); }
-.options > div button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
+.stakes { display: grid; gap: 10px; margin-bottom: 20px; }
+.stakes p span { display: block; color: var(--mist); font-size: 15px; }
+.stakes .note { margin: 0; color: #ffe0a0; }
+.options > div, .stakes > div { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.options > div button, .stakes > div button { appearance: none; border: 0; padding: 14px 20px; font: 15px/1 var(--font-pixel-15); color: var(--parchment); background: #39446d; clip-path: var(--pixel-corner); cursor: pointer; }
+.options > div [aria-pressed="true"], .stakes > div [aria-pressed="true"] { color: #2a1b22; background: var(--lamp); }
+.stakes > div button:disabled { opacity: 0.4; cursor: default; }
+.options > div button:focus-visible, .stakes > div button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
 
 .duel { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 26px; align-items: start; }
 .board { min-width: 0; }
@@ -59,3 +63,10 @@
   .face { width: 46px; height: 46px; }
   .face canvas { margin: -24px 0 0 -25px; }
 }
+.waiting { margin-bottom: 24px; }
+.waiting h2 { font: 15px/1.6 var(--font-pixel-15); margin-bottom: 8px; }
+.waiting ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.waiting a { display: block; padding: 13px 16px; font: 15px/1.3 var(--font-pixel-15); text-decoration: none; background: #39446d; clip-path: var(--pixel-corner); }
+.waiting a:hover { background: #4a578a; }
+.waiting a:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
+.pot { color: var(--mist); font-size: 15px; }

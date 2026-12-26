@@ -1,19 +1,5 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import * as schema from "../../src/db/schema";
-import { applyPoints } from "../../src/modules/points/ledger";
-import { DATABASE_URL } from "./support/env";
+import { grant } from "./support/grant";
 import { enterPlaza, expect, test, withoutWebGL } from "./support/login";
-
-async function grant(discordId: string, amount: number) {
-  const sql = postgres(DATABASE_URL, { max: 1 });
-  try {
-    const [account] = await sql`select user_id from accounts where account_id = ${discordId}`;
-    await applyPoints(drizzle(sql, { schema }), { userId: account!.user_id, amount, reason: "admin_adjust", idempotencyKey: `admin:e2e-${discordId}` });
-  } finally {
-    await sql.end();
-  }
-}
 
 test.beforeEach(({ page }) => withoutWebGL(page));
 

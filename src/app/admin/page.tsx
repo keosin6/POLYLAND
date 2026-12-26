@@ -91,7 +91,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </ul>
         ) : <p className={styles.empty}>지금은 살펴볼 기록이 없어요.</p>}
         <h2 className={styles.flows}>한쪽으로 많이 옮겨 간 포인트</h2>
-        <p className={styles.note}>최근 2주 동안 도박장 탁자에서 한 사람이 다른 한 사람에게 {FLOW_LEAST}포인트 넘게 잃은 짝이에요. 일부러 잃어 주었는지는 두 사람의 다른 기록과 함께 보고 판단해 주세요.</p>
+        <p className={styles.note}>최근 2주 동안 도박장 탁자와 1대1 대결에서 한 사람이 다른 한 사람에게 {FLOW_LEAST}포인트 넘게 잃은 짝이에요. 일부러 잃어 주었는지는 두 사람의 다른 기록과 함께 보고 판단해 주세요.</p>
         {flows.length ? <ul className={styles.rows}>{flows.map((f) => <li key={f.fromId + f.toId}><div><strong><Link href={memberHref(f.fromId)}>{f.from}</Link></strong>에서 <strong><Link href={memberHref(f.toId)}>{f.to}</Link></strong> 쪽으로 <b>{f.amount.toLocaleString("ko-KR")}포인트</b><p>함께 한 {f.hands}판을 더한 결과</p></div></li>)}</ul> : <p className={styles.empty}>지금은 살펴볼 짝이 없어요.</p>}
       </>
     );

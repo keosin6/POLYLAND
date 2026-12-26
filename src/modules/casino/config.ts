@@ -1,6 +1,6 @@
 /** 도박장의 숫자는 모두 여기서 정한다. 포인트는 현금이나 게임 내 재화와 바꾸지 않는다. */
 export const DAILY_LOSS_LIMIT = 500;
-/** 하루에 탁자에서 이만큼 따면 그날은 포인트를 걸고 새로 앉지 못한다. 여러 사람이 한 사람에게 몰아주는 일을 막는다. */
+/** 하루에 사람을 상대로(탁자와 1대1 대결) 이만큼 따면 그날은 포인트를 걸고 새로 겨루지 못한다. 여러 사람이 한 사람에게 몰아주는 일을 막는다. */
 export const DAILY_TABLE_WIN_STOP = 1000;
 /** 0은 연습이다. */
 export const BETS = [0, 10, 30, 50, 100] as const;
@@ -21,6 +21,8 @@ export const CASINO_GAMES = [
   { id: "poker", title: "포커", href: "/casino#poker", tagline: "텍사스 홀덤, 다섯 장의 승부", kind: "table" },
 ] as const;
 export type CasinoGameId = (typeof CASINO_GAMES)[number]["id"];
+/** 기록에 남는 이름. duel은 도박장이 아니라 대결장에서 건 포인트다. */
+export type RoundGameId = CasinoGameId | "duel";
 export type TableGameId = Extract<(typeof CASINO_GAMES)[number], { kind: "table" }>["id"];
 export const casinoGame = (id: string) => CASINO_GAMES.find((g) => g.id === id);
 

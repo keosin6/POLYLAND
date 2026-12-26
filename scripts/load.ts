@@ -70,7 +70,7 @@ class Player {
     if (!account) throw new Error("로그인하지 못했어요");
     this.id = account.userId;
     await completeWelcome(db, account.userId, { hair: STARTER_HAIR[0]!.id, outfit: STARTER_OUTFITS[0]!.id, hat: true, hairColor: null });
-    if (inCasino) await applyPoints(db, { userId: account.userId, amount: 1000, reason: "admin_adjust", idempotencyKey: `admin:load-${discordId}` });
+    if (inCasino || inDuel) await applyPoints(db, { userId: account.userId, amount: 1000, reason: "admin_adjust", idempotencyKey: `admin:load-${discordId}` });
   }
 
   /** 도박장에서 화면과 같은 간격으로 소식을 묻고, 차례가 오면 고른다. */
@@ -112,7 +112,7 @@ class Player {
     const game = DUEL_GAMES[Math.floor(this.index / 2) % DUEL_GAMES.length]!.id as DuelGameId;
     await this.call("화면", "/duel");
     while (Date.now() < until) {
-      const { data } = await this.call("상대 찾기", "/api/duel", { game, setup: "inner" }), id = (data as { id?: string } | null)?.id;
+      const { data } = await this.call("상대 찾기", "/api/duel", { game, setup: "inner", stake: 10 }), id = (data as { id?: string } | null)?.id;
       if (!id) { add(errors, `상대 찾기 ${JSON.stringify(data).slice(0, 80)}`); return; }
       await this.call("방 화면", `/duel/${id}`);
       let step = -1, view: DuelView | undefined;

@@ -4,6 +4,7 @@ import { at, users } from "./identity";
 
 /**
  * 도박장에서 건 한 번. 혼자 하는 놀이는 한 판이 한 행이고, 섯다와 포커는 자리에 앉아서 일어날 때까지가 한 행이다.
+ * 1대1 대결에 건 포인트도 여기에 함께 남겨, 하루 손실 상한을 도박장과 합쳐서 센다.
  * bet은 낸 포인트, payout은 돌려받은 포인트다. 연습으로 하면 둘 다 0이다. payout이 비어 있으면 아직 진행 중이다.
  */
 export const casinoRounds = pgTable(
@@ -23,7 +24,7 @@ export const casinoRounds = pgTable(
     index("casino_rounds_history").on(t.userId, t.startedAt.desc()),
     check("casino_rounds_amounts", sql`${t.bet} >= 0 and (${t.payout} is null or ${t.payout} >= 0)`),
     check("casino_rounds_ended", sql`(${t.payout} is null) = (${t.endedAt} is null)`),
-    check("casino_rounds_game", sql`${t.game} in ('crash', 'blackjack', 'seotda', 'poker', 'slots', 'roulette', 'dice', 'race', 'plinko', 'hilo', 'chests')`),
+    check("casino_rounds_game", sql`${t.game} in ('crash', 'blackjack', 'seotda', 'poker', 'slots', 'roulette', 'dice', 'race', 'plinko', 'hilo', 'chests', 'duel')`),
   ],
 );
 

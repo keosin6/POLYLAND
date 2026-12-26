@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { casinoTables, casinoTransfers, users } from "@/db/schema";
+import { casinoTables, casinoTransfers, duelResults, users } from "@/db/schema";
 import { queryRows } from "@/db/rows";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { CasinoError, closeRound, getRounds, openRound } from "./bank";
@@ -88,13 +88,17 @@ export async function getTables(db: Db, userId: string, now = Date.now()): Promi
 }
 
 export const FLOW_LEAST = 300;
-/** 두 사람 사이에 한쪽으로 많이 옮겨 간 포인트. 부정행위라는 뜻은 아니다. */
+/** 탁자와 1대1 대결에서 두 사람 사이에 한쪽으로 많이 옮겨 간 포인트. 부정행위라는 뜻은 아니다. */
 export interface Flow { fromId: string; toId: string; from: string; to: string; amount: number; hands: number }
 export const getFlows = (db: Db, since: Date, least = FLOW_LEAST): Promise<Flow[]> =>
   queryRows<Flow>(db, sql`
     with pairs as (
       select least(from_user, to_user) as a, greatest(from_user, to_user) as b, sum(case when from_user < to_user then amount else -amount end) as net, count(*) as hands
-      from ${casinoTransfers} where created_at >= ${since.toISOString()}::timestamptz group by 1, 2
+      from (
+        select from_user, to_user, amount from ${casinoTransfers} where created_at >= ${since.toISOString()}::timestamptz
+        union all
+        select case when winner_id = first_id then second_id else first_id end, winner_id, stake from ${duelResults} where stake > 0 and winner_id is not null and ended_at >= ${since.toISOString()}::timestamptz
+      ) moved group by 1, 2
     )
     select f.id as "fromId", t.id as "toId", f.nickname as "from", t.nickname as "to", abs(p.net)::int as amount, p.hands::int as hands
     from pairs p join ${users} f on f.id = case when p.net > 0 then p.a else p.b end join ${users} t on t.id = case when p.net > 0 then p.b else p.a end

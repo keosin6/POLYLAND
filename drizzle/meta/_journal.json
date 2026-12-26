@@ -99,6 +99,13 @@
       "when": 1798272991975,
       "tag": "0013_duel",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798281924424,
+      "tag": "0014_duel_bets",
+      "breakpoints": true
     }
   ]
 }

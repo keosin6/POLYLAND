@@ -8,13 +8,15 @@ export const duels = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     gameId: text("game_id").notNull(),
+    /** 한 사람이 거는 포인트. 0이면 걸지 않는 방이고, 방이 있는 동안 바뀌지 않는다. */
+    stake: integer().notNull().default(0),
     phase: text().notNull().default("wait"),
     state: jsonb().notNull(),
     step: integer().notNull().default(0),
     until: bigint({ mode: "number" }).notNull(),
     createdAt: at("created_at").notNull().defaultNow(),
   },
-  (t) => [index("duels_open").on(t.gameId, t.phase), check("duels_phase", sql`${t.phase} in ('wait', 'play', 'over')`)],
+  (t) => [index("duels_open").on(t.gameId, t.phase), check("duels_phase", sql`${t.phase} in ('wait', 'play', 'over')`), check("duels_stake", sql`${t.stake} >= 0`)],
 );
 
 /** 앉은 사람. 한 사람은 한 방에만, 한 자리에는 한 사람만 앉는다. */
@@ -41,10 +43,12 @@ export const duelResults = pgTable(
     winnerId: uuid("winner_id").references(() => users.id),
     reason: text().notNull(),
     moves: integer().notNull(),
+    stake: integer().notNull().default(0),
     endedAt: at("ended_at").notNull().defaultNow(),
   },
   (t) => [
     index("duel_results_first").on(t.firstId), index("duel_results_second").on(t.secondId),
+    check("duel_results_stake", sql`${t.stake} >= 0`),
     check("duel_results_two", sql`${t.firstId} <> ${t.secondId}`),
     check("duel_results_winner", sql`${t.winnerId} is null or ${t.winnerId} in (${t.firstId}, ${t.secondId})`),
   ],

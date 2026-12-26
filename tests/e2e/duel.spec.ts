@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { grant } from "./support/grant";
 import { enterPlaza, expect, test, withoutWebGL } from "./support/login";
 
 test.beforeEach(({ page }) => withoutWebGL(page));
@@ -94,4 +95,36 @@ test("두 사람이 짝지어 체스를 두고 한 판 더 하며, 다른 사람
   await black.getByRole("button", { name: "나가기" }).click();
   await expect(black.getByText("내 전적 1승 0무 1패")).toBeVisible();
   for (const c of contexts) await c.close();
+});
+
+test("포인트를 걸고 오목을 두고, 이긴 사람이 모두 받는다", async ({ page: mine, browser }, info) => {
+  test.setTimeout(90_000);
+  // 데스크톱과 모바일이 같은 DB를 함께 써서, 서로 짝이 되지 않게 다른 포인트를 건다.
+  const stake = info.project.name === "desktop" ? 30 : 50;
+  const context = await browser.newContext(), yours = await context.newPage();
+  await withoutWebGL(yours);
+  await grant(await enterPlaza(mine), 100);
+  await grant(await enterPlaza(yours), 100);
+  await mine.goto("/duel");
+  await expect(mine.getByText("보유 100포인트")).toBeVisible();
+  await mine.getByRole("button", { name: String(stake), exact: true }).click();
+  await expect(mine.getByText(`이긴 사람이 ${stake * 2}포인트를 받아요`, { exact: false })).toBeVisible();
+  await mine.screenshot({ path: info.outputPath("stakes.png"), fullPage: true });
+  await mine.getByRole("button", { name: "오목 상대 찾기" }).click();
+  await expect(status(mine)).toHaveText("상대가 오면 바로 시작해요");
+  await yours.goto("/duel");
+  await yours.getByRole("link", { name: new RegExp(`오목, ${stake}포인트`) }).click();
+  await yours.getByRole("button", { name: `${stake}포인트 걸고 상대하기` }).click();
+  await expect(status(yours)).toContainText("차례예요");
+  await expect(status(mine)).toContainText("차례예요", { timeout: 10_000 });
+  await mine.screenshot({ path: info.outputPath("staked.png"), fullPage: true });
+  mine.once("dialog", (d) => { expect(d.message()).toContain(`건 ${stake}포인트도 잃어요`); void d.accept(); });
+  await mine.getByRole("button", { name: "기권" }).click();
+  await expect(status(mine)).toHaveText(`졌어요. 기권, -${stake}포인트`);
+  await expect(status(yours)).toHaveText(`이겼어요! 기권, +${stake}포인트`, { timeout: 10_000 });
+  for (const [page, balance] of [[mine, 100 - stake], [yours, 100 + stake]] as const) {
+    await page.getByRole("button", { name: "나가기" }).click();
+    await expect(page.getByText(`보유 ${balance}포인트`)).toBeVisible();
+  }
+  await context.close();
 });

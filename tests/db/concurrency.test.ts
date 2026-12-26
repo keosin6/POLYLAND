@@ -13,9 +13,10 @@ import { completeWelcome, syncNickname } from "@/modules/profile/profile";
 import { checkIn } from "@/modules/attendance/attendance";
 import { startBlackjack, startCrash, takeCrash } from "@/modules/casino/solo";
 import { playTable } from "@/modules/casino/tables";
-import { findMatch, playDuel } from "@/modules/duel/duels";
+import { findMatch, playDuel, sweepDuels } from "@/modules/duel/duels";
 import type { DuelState } from "@/modules/duel/room";
 import { playRoom } from "@/modules/yut/rooms";
+import { auditPoints } from "@/modules/points/audit";
 import { applyPoints, getBalance } from "@/modules/points/ledger";
 import { finishRun, startRun } from "@/modules/runs/runs";
 import { purchaseItem } from "@/modules/shop/shop";
@@ -94,7 +95,7 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     await db.delete(schema.duelSeats);
     await db.delete(schema.duels);
     const ids = await Promise.all(Array.from({ length: 20 }, async () => (await createUser(db)).id));
-    await Promise.allSettled(ids.flatMap((id) => [findMatch(db, id, "othello", ""), findMatch(db, id, "othello", "")]));
+    await Promise.allSettled(ids.flatMap((id) => [findMatch(db, id, "othello", "", 0), findMatch(db, id, "othello", "", 0)]));
     const seats = await db.select().from(schema.duelSeats);
     expect(new Set(seats.map((s) => `${s.duelId}${s.seat}`)).size).toBe(seats.length);
     for (const row of await db.select().from(schema.duels)) {
@@ -104,6 +105,18 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     const playing = (await db.select().from(schema.duels)).find((d) => d.phase === "play")!, state = playing.state as DuelState, first = state.seats[state.first]!.id;
     const moves = await Promise.allSettled(Array.from({ length: 10 }, () => playDuel(db, first, playing.id, { kind: "move", moves: 0, move: { cell: 19 }, step: 0 })));
     expect(moves.flatMap((m) => (m.status === "rejected" ? [String(m.reason)] : []))).toHaveLength(9);
+  }, 30_000);
+
+  it("대결에 건 포인트: 같은 순간에 기권, 비기기, 나가기가 겹쳐도 한 번만 셈하고 포인트의 합은 그대로다", async () => {
+    const ids = await Promise.all(Array.from({ length: 16 }, async () => { const { id } = await createUser(db); await applyPoints(db, { userId: id, amount: 300, reason: "admin_adjust", idempotencyKey: `admin:stake:${id}` }); return id; }));
+    const spots = new Map((await Promise.all(ids.map(async (id) => [id, await findMatch(db, id, "omok", "", 100).catch(() => null)] as const))));
+    await Promise.allSettled([...spots].flatMap(([id, duel]) => (duel ? (["resign", "draw", "leave", "again", "leave", "look"] as const).map((kind) => playDuel(db, id, duel, { kind, setup: "", step: -1 } as Parameters<typeof playDuel>[3])) : [])));
+    await sweepDuels(db, Date.now() + 200_000);
+    const balances = await Promise.all(ids.map((id) => getBalance(db, id)));
+    expect(balances.reduce((a, b) => a + b)).toBe(16 * 300);
+    expect((await auditPoints(db)).problems.filter((p) => p.check === "대결에 건 포인트")).toEqual([]);
+    const open = await db.select().from(schema.casinoRounds).where(eq(schema.casinoRounds.game, "duel"));
+    expect(open.filter((r) => ids.includes(r.userId) && r.payout === null)).toEqual([]);
   }, 30_000);
 
   it("탁자: 자리보다 많은 사람이 동시에 앉아도 여섯 명만 앉고, 못 앉은 사람은 차감되지 않는다", async () => {

@@ -57,9 +57,9 @@ export default async function CasinoPage() {
       <details className={styles.rules} open>
         <summary>도박장 약속</summary>
         <ul>
-          <li>하루에 <b>{DAILY_LOSS_LIMIT}포인트</b>까지만 걸어서 잃을 수 있어요. 밤 12시에 다시 시작해요. 연습은 끝없이 할 수 있어요.</li>
+          <li>하루에 <b>{DAILY_LOSS_LIMIT}포인트</b>까지만 걸어서 잃을 수 있어요. 1대1 대결에서 잃은 것도 함께 세요. 밤 12시에 다시 시작해요. 연습은 끝없이 할 수 있어요.</li>
           <li>경찰에게 낸 벌금은 이 한도와 따로 세요. 대신 하루에 한 번 잡히면 그날은 더 오지 않아요.</li>
-          <li>포인트를 거는 탁자에서 하루에 {DAILY_TABLE_WIN_STOP.toLocaleString("ko-KR")}포인트를 따면 그날은 새로 앉을 수 없어요.</li>
+          <li>포인트를 거는 탁자와 1대1 대결에서 하루에 {DAILY_TABLE_WIN_STOP.toLocaleString("ko-KR")}포인트를 따면 그날은 새로 앉을 수 없어요.</li>
           <li>모든 패와 결과는 서버가 정해요. 일부러 잃어 주는 판은 운영실에 표시돼요.</li>
           <li>포인트는 폴리랜드 안에서만 쓰고, 현금이나 다른 재화로 바꾸거나 사고팔 수 없어요.</li>
           <li>여기서 딴 포인트와 승패는 순위, 미션, 업적에 들어가지 않아요.</li>
