@@ -26,6 +26,14 @@ describe("아바타 레이어", () => {
     expect(composePixels(lookFromItems([...suit, "hat.antler-santa"]))).not.toEqual(composePixels(lookFromItems(suit)));
   });
 
+  it("루돌프 탈은 모자를 쓰면 귀와 뿔이 접혀 얼굴이 모자보다 넓지 않고, 정수리를 덮지 않는 모자로는 접히지 않는다", () => {
+    const head = findItem("glasses.reindeer-head")!.part!;
+    const across = (hat: string, only: "head" | "hat") => { const parts = [head, findItem(hat)!.part!], z = (n: number) => (only === "hat" ? n === 70 : n < 70), xs = drawOps(parts, DEFAULT_COLORS, "front").filter((o) => z(o.z)).flatMap((o) => o.pixels.map(([x]) => x)); return Math.max(...xs) - Math.min(...xs) + 1; };
+    expect(across("hat.patrol", "head")).toBeLessThanOrEqual(across("hat.patrol", "hat"));
+    expect(across("hat.halo", "head")).toBeGreaterThan(26);
+    for (const { part } of ITEMS) if (part?.slot === "hat") for (const facing of FACINGS) for (const { pixels } of drawOps([head, part], DEFAULT_COLORS, facing)) for (const [x, y] of pixels) if (x < -PAD_X || x >= FRAME_W - PAD_X || y + DROP < -PAD_TOP || y + DROP >= FRAME_H - PAD_TOP) throw new Error(`${part.id} ${facing} (${x}, ${y})`);
+  });
+
   it("한 칸에 두 파츠를 겹칠 수 없다", () => {
     expect(() => composePixels(lookFromItems(["hair.bob-ink", "hair.bob-wheat"]))).toThrow("hair");
   });

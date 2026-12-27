@@ -46,29 +46,47 @@ const animal = (id: string, a: Animal) => suitHead(id, (b) => {
 });
 
 // ---- 루돌프 ----
-const FUR = "#a8703c", HORN = "#e0b878";
-const antlers = (b: Brush) => pair(b, HORN, [[17.6, 8], [15, 1], [8.6, -1], [4.6, -7], [6.6, -7.8], [10, -3.4], [12.6, -2.8], [10.6, -11], [12.8, -11.6], [15.4, -4], [17.4, -9.4], [19.2, -9], [17.8, -0.6], [21, 7.4]], { z: M - 0.6 });
+// 모자를 쓰면 귀와 뿔이 모자 속으로 접히고, 뿔 끝 몇 가닥만 천을 뚫고 나온다(folds).
+const FUR = "#b8804a", HORN = "#c09a68", SNOW = "#fffaf2";
+const TINES: readonly Point[][] = [[[31, 8], [33, 3], [32.4, -2], [34.4, -2], [35.4, 2], [38, -1.4], [39.6, -0.4], [36.6, 4.6], [40, 4], [40.4, 5.8], [35, 8.6]], [[16.6, 9], [13.6, 5], [12.6, 0.6], [14.4, 0.4], [16, 4], [17.6, 2], [19, 3], [18.4, 8]]];
+const antlers = (b: Brush) => (b.folded ? TINES.forEach((p) => b.shape("head", HORN, isBack(b) ? mirror(p) : p, { z: Z.hat + 3, raw: true })) : pair(b, HORN, [[17.6, 8], [15, 1.6], [8.6, -0.4], [3.6, -5.6], [3.4, -9], [6, -9], [7.6, -5.4], [11.6, -3.4], [10.4, -13], [12.4, -15], [14.6, -13], [15, -5], [16.4, -11], [19, -11.4], [19.2, -4], [21, 7.4]], { z: M - 0.6, soft: true }));
 const reindeer = (b: Brush) => {
-  antlers(b); ears(b, FUR, "#f0c8a4", [[12, 11], [4, 7.6], [0.6, 11], [4, 15.6], [11, 16]], [[10, 12], [5, 10], [3.4, 12], [6, 14]]); skull(b, FUR);
+  antlers(b); if (!b.folded) ears(b, FUR, SNOW, [[13, 12], [5, 5], [1, 5.6], [1.6, 11], [5, 16], [11, 17]], [[10.6, 12.6], [5, 7.4], [3.4, 8], [4, 11], [7, 14]]); skull(b, FUR);
   if (isBack(b)) return;
-  const s = isSide(b); b.shape("head", CREAM, s ? [[30, 17], [37, 18.4], [39.4, 23], [37, 28.6], [28, 30], [24, 26], [25, 20]] : [[24, 17], [31, 18.4], [36.4, 22], [35, 28], [29, 30.6], [19, 30.6], [13, 28], [11.6, 22], [17, 18.4]], { z: M + 1, soft: true });
-  if (!s) b.shape("head", CREAM, [[22, 6], [26, 6], [25.6, 18], [22.4, 18]], { z: M + 0.9, cast: false });
+  const s = isSide(b);
+  b.shape("head", SNOW, s ? [[27, 21], [36, 20], [39.4, 24], [36, 29.6], [27, 30.6], [21, 27], [22, 22]] : [[9.6, 19], [19, 23], [24, 21.6], [29, 23], [38.4, 19], [37, 25.4], [31, 30.8], [17, 30.8], [11, 25.4]], { z: M + 1, soft: true });
+  for (const x of s ? [31] : [15.6, 32.4]) b.shape("head", SNOW, ellipse(x, 18.4, 5.4, 7), { z: M + 1.1, cast: false });
 };
-const redNose = (b: Brush) => { muzzle(b, CREAM, "#f03c40", { w: 5, h: 3.4, big: 1.3 }); if (!isBack(b)) b.spark("head", "#ffb0a8", isSide(b) ? 25 : 15, 14, 0); };
-export const reindeerHead = suitHead("glasses.reindeer-head", (b) => { reindeer(b); buttons(b); cheeks(b, BLUSH, 17); redNose(b); });
-export const coolReindeer = suitHead("glasses.cool-reindeer-head", (b) => {
+const redNose = (b: Brush) => {
+  if (isBack(b)) return; const s = isSide(b), z = M + 3;
+  b.shape("head", "#f03838", ellipse(s ? 39.6 : 24, 24, 3.2, 2.9), { z, lift: 0.12 }); b.spark("head", "#ffc8c0", s ? 26 : 15, 15, 0);
+  if (s) { b.dot("head", INK, 21, 18, 4, 1, z); b.dot("head", INK, 20, 17, 1, 1, z); } else { b.dot("head", INK, 11, 18, 1, 1, z); b.dot("head", INK, 12, 19, 8, 1, z); b.dot("head", INK, 20, 18, 1, 1, z); }
+};
+/** 크고 둥근 갈색 눈 */
+const doeEyes = (b: Brush) => { if (!isBack(b)) for (const x of isSide(b) ? [19] : [8, 19]) for (const [j, row] of [" kkk ", "kbbwk", "kbkkk", "kbkkk", " kbk "].entries()) [...row].forEach((c, i) => { if (c !== " ") b.dot("head", { k: "#38221c", b: "#a86c38", w: "#ffffff" }[c]!, x + i, 10 + j, 1, 1, M + 3); }); };
+const foldingHead = (id: string, draw: DrawnPart["draw"]): DrawnPart => ({ ...suitHead(id, draw), folds: true });
+export const reindeerHead = foldingHead("glasses.reindeer-head", (b) => { reindeer(b); doeEyes(b); redNose(b); });
+export const coolReindeer = foldingHead("glasses.cool-reindeer-head", (b) => {
   reindeer(b); redNose(b); if (isBack(b)) return; const s = isSide(b), z = M + 4;
   b.dot("head", INK, s ? 14 : 7, 11, s ? 10 : 18, 1, z); for (const x of s ? [18] : [8, 17]) { const w = s ? 6 : 7; b.dot("head", INK, x, 12, w, 3, z); b.dot("head", INK, x + 1, 15, w - 2, 1, z); b.dot("head", "#5c6c9c", x + 1, 12, 2, 1, z + 0.1); b.dot("head", "#a8b8e0", x + 1, 12, 1, 1, z + 0.2); b.dot("head", "#5c6c9c", x + w - 3, 13, 1, 2, z + 0.1); }
 });
 
 // ---- 마법소녀 ----
 type Iris = readonly [deep: string, mid: string, light: string];
-const animeEyes = (b: Brush, [d, m, l]: Iris) => {
+const animeEyes = (b: Brush, [d, m, l]: Iris, smile = false) => {
   if (isBack(b)) return;
+  if (smile) { grin(b, [d, m, l]); return; }
   const rows = ["kkkk", "wdhd", "wdmd", "wmmm", "kllk"], c = { k: INK, w: "#ffffff", h: "#ffffff", d, m, l }, s = isSide(b);
   if (s) { stamp(b, "head", ["kkk", "wdh", "wdm", "wmm", "kll"], c, 19, 12, M + 3, { line: null }); b.dot("head", INK, 18, 12, 1, 2, M + 3); }
   else { stamp(b, "head", rows, c, 10, 12, M + 3, { line: null }); stamp(b, "head", rows.map((r) => [...r].reverse().join("")), c, 18, 12, M + 3, { line: null }); b.dot("head", INK, 9, 13, 1, 1, M + 3); b.dot("head", INK, 22, 13, 1, 1, M + 3); }
   const x = s ? 22 : 15; b.dot("head", "#a82c48", x, 18, s ? 1 : 2, 1, M + 3); b.dot("head", "#f06c80", x, 19, s ? 1 : 2, 1, M + 3); cheeks(b, "#f8a0a4", 17);
+};
+/** 눈꼬리를 휘고 입을 활짝 벌려 웃는 얼굴 */
+const grin = (b: Brush, [d, m, l]: Iris) => {
+  const c = { k: INK, w: "#ffffff", d, m, l, r: "#b02c4c", p: "#f87c90" }, s = isSide(b), z = M + 3, rows = [" kkk ", "kdwdk", "kmdmk", " lkl "];
+  for (const x of s ? [18] : [9, 18]) stamp(b, "head", rows, c, x, 12, z, { line: null });
+  stamp(b, "head", s ? ["kwww", " rpp", "  rr"] : ["kwwwwk", "krpprk", " krrk "], c, s ? 20 : 13, 17, z, { line: null });
+  for (const x of s ? [18] : [8, 21]) b.dot("head", "#ff98a4", x, 16, s ? 2 : 3, 2, z - 0.1);
 };
 /** 펠트로 만든 큰 머리카락. 앞머리가 뾰족뾰족 내려오고 옆머리 끝이 삐친다. */
 const feltHair = (b: Brush, color: string, long = 31) => {
@@ -81,8 +99,8 @@ const feltHair = (b: Brush, color: string, long = 31) => {
   b.shape("head", color, [[24, 2.4], [15, 4], [9.6, 10], [9.6, 18], [13, 20.4], [15.4, 16.6], [18, 20], [21, 16.4], [24, 21.4], [27, 16.4], [30, 20], [32.6, 16.6], [35, 20.4], [38.4, 18], [38.4, 10], [33, 4]], { z: M + 2, ring: 5.4, ...hair });
 };
 const SKIN = "#ffe2c4";
-const magical = (id: string, hair: string, iris: Iris, back: ((b: Brush) => void) | null, top: (b: Brush) => void, long?: number) => suitHead(id, (b) => { back?.(b); skull(b, SKIN, { w: 13.4 }); feltHair(b, hair, long); animeEyes(b, iris); top(b); });
-export const pinkMagical = magical("glasses.pink-magical-head", "#f078ac", ["#186c48", "#34b878", "#a8f0b8"], (b) => { for (const y of [12, 20]) pair(b, "#8c38b8", [[12, y], [1, y - 3], [6, y + 5], [12, y + 6]], { z: M - 0.6 }); }, (b) => { const x = isSide(b) ? 20 : 24; bow(b, "head", "#9c3cc8", x, 2, isSide(b) ? 9 : 14, M + 4, 0); b.shape("head", "#b45cdc", [[x - 2.6, -1.4], [x + 2.6, -1.4], [x + 3, 5], [x - 3, 5]], { z: M + 4.3 }); });
+const magical = (id: string, hair: string, iris: Iris, back: ((b: Brush) => void) | null, top: (b: Brush) => void, smile = false) => suitHead(id, (b) => { back?.(b); skull(b, SKIN, { w: 13.4 }); feltHair(b, hair); animeEyes(b, iris, smile); top(b); });
+export const pinkMagical = magical("glasses.pink-magical-head", "#f078ac", ["#186c48", "#34b878", "#a8f0b8"], (b) => { for (const y of [12, 20]) pair(b, "#8c38b8", [[12, y], [1, y - 3], [6, y + 5], [12, y + 6]], { z: M - 0.6 }); }, (b) => { const x = isSide(b) ? 20 : 24; bow(b, "head", "#9c3cc8", x, 2, isSide(b) ? 9 : 14, M + 4, 0); b.shape("head", "#b45cdc", [[x - 2.6, -1.4], [x + 2.6, -1.4], [x + 3, 5], [x - 3, 5]], { z: M + 4.3 }); }, true);
 export const moonMagical = magical("glasses.moon-magical-head", "#5c8ce0", ["#8c5414", "#e8a838", "#fff0a0"], (b) => {
   const s = isSide(b); for (const flip of s ? [false] : [false, true]) { const p: Point[] = [[11, 7], [3, 5], [-4, 12], [-7, 26], [-5, 40], [-1, 47], [1, 38], [5, 44], [6, 30], [8, 18], [13, 14]], q = s ? p.map(([x, y]) => [x + 4, y] as const) : p; b.shape("head", "#5c8ce0", flip ? mirror(q) : q, { z: isBack(b) ? M + 0.5 : M - 1, soft: true, grain: "hair", fade: { to: "#b8a0f0", from: 20, until: 46 } }); }
 }, (b) => { pair(b, GOLD, ellipse(9.6, 9, 3.4, 3.4), { z: M + 4 }, 4); if (!isBack(b)) b.shape("head", "#ffe08c", crescent(isSide(b) ? 31 : 24, 5.4, 4.6), { z: M + 4, lift: 0.2 }); });

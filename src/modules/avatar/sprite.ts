@@ -59,11 +59,15 @@ export interface Paint extends Omit<Shade, "fade"> {
   soft?: boolean;
   /** 둘레에 어두운 선을, 아래에 그림자를 드리운다. */
   cast?: boolean;
+  /** 탈이 접혀도 이 모양은 그대로 둔다. */
+  raw?: boolean;
 }
 export interface Brush {
   facing: Facing;
   /** 동작의 몇 번째 장면인지. moves인 파츠만 장면마다 다시 그린다. */
   frame: number;
+  /** folds인 탈이 모자에 눌려 있는지 */
+  folded: boolean;
   colors: Readonly<Record<"hair" | "eyes" | "skin", Ramp>>;
   /** 다각형. 좌표는 48x60 밑그림 기준이며 명암은 저절로 들어간다. */
   shape(anchor: Anchor, color: string | Ramp, points: readonly Point[], paint?: Paint): void;
@@ -82,6 +86,8 @@ interface PartBase {
   open?: boolean;
   /** 머리를 통째로 감싸는 탈. 머리카락과 얼굴을 그리지 않는다. 모자는 탈 위에 쓴다. */
   encloses?: boolean;
+  /** 위에 모자를 쓰면 뿔과 귀와 정수리가 모자 속으로 눌려 접히는 탈. draw는 folded를 보고 모자를 뚫고 나온 뿔 끝을 그린다. */
+  folds?: boolean;
 }
 /** 코드로 그리는 파츠. 방향마다 한 번만 그리면 모든 동작에 맞는다. */
 export interface DrawnPart extends PartBase {
@@ -112,6 +118,10 @@ const REACH = 0.84;
 const tucked = (anchor: Anchor, facing: Facing, x: number) => (facing !== "side" && anchor.startsWith("arm") ? 24 + (x - 24) * REACH : x);
 const stubby = (anchor: Anchor, y: number) => (anchor.startsWith("leg") && y > KNEE ? KNEE + (y - KNEE) * LEG : y);
 
+/** 모자에 눌린 탈. 정수리는 모자 속에서 한 점으로 모이고, 얼굴은 모자보다 넓지 않게 좁아진다. */
+const FACE_HALF = 11;
+const pinch = (x: number, y: number) => 24 + ((x - 24) * Math.min(FACE_HALF, Math.max(2, 1.2 + (y + 6) * 0.54))) / 14.6;
+
 /** 겹친 파츠의 경계선. 아래쪽이 가장 짙다. */
 const EDGE = [[0, 1, 0.42], [1, 0, 0.45], [-1, 0, 0.5]] as const;
 
@@ -121,7 +131,7 @@ interface Op { z: number; anchor: Anchor; /** 빛나는 점이면 켜지는 박�
 export function drawOps(parts: readonly AvatarPart[], colors: AvatarColors, facing: Facing, frame = 0): Op[] {
   const slots = parts.map((p) => p.slot);
   if (new Set(slots).size !== slots.length) throw new Error(`한 칸에 파츠가 둘 이상입니다: ${slots.join()}`);
-  const covered = parts.some((p) => p.slot === "hat" && !p.open), enclosed = parts.some((p) => p.encloses);
+  const covered = parts.some((p) => p.slot === "hat" && !p.open), enclosed = parts.some((p) => p.encloses), folded = covered && parts.some((p) => p.folds);
   const ramps = { hair: ramp(colors.hair), eyes: ramp(colors.eyes), skin: skinRamp(colors.skin) };
   const ops: Op[] = [];
   for (const part of parts) {
@@ -129,22 +139,26 @@ export function drawOps(parts: readonly AvatarPart[], colors: AvatarColors, faci
     const keep = part.slot === "hair" && covered ? ([, y]: Pixel) => y >= HAT_LINE : () => true;
     const block = (anchor: Anchor, rgb: Rgb, x: number, y: number, w: number, h: number, z: number) =>
       ops.push({ z, anchor, shadow: [], pixels: Array.from({ length: w * h }, (_, i) => [x + (i % w), y + Math.floor(i / w), ...rgb] as const).filter(keep) });
+    const fold = folded && !!part.folds;
+    /** 눈과 코는 모양이 깨지지 않게 통째로 한 칸 안으로 모은다. */
+    const inward = (x: number, w: number) => { const off = x + w / 2 - 16; return fold && facing === "front" && Math.abs(off) > 2 ? x - Math.sign(off) : x; };
     const tint = part.dye && (colors.main || colors.sub) ? dyer(part.dye, colors) : (color: string) => color;
     const toRamp = (color: string | Ramp) => (typeof color === "string" ? ramp(muted(tint(color))) : color);
     part.draw({
       facing,
       frame,
+      folded: fold,
       colors: ramps,
-      shape(anchor, color, points, { z = SLOT_Z[part.slot], soft, cast = true, fade, ...shade } = {}) {
-        const pixels = fill((soft ? smooth(points) : points).map(([x, y]) => [tucked(anchor, facing, x) * SCALE, stubby(anchor, y) * SCALE] as const), toRamp(color), { ...shade, fade: fade && { to: toRamp(fade.to), from: fade.from * SCALE, until: fade.until * SCALE } }).filter(keep);
+      shape(anchor, color, points, { z = SLOT_Z[part.slot], soft, cast = true, fade, raw, ...shade } = {}) {
+        const pixels = fill((soft ? smooth(points) : points).map(([x, y]) => [(fold && !raw ? pinch(x, y) : tucked(anchor, facing, x)) * SCALE, stubby(anchor, y) * SCALE] as const), toRamp(color), { ...shade, fade: fade && { to: toRamp(fade.to), from: fade.from * SCALE, until: fade.until * SCALE } }).filter(keep);
         const own = new Set(pixels.map(([x, y]) => y * 1000 + x));
         ops.push({ z, anchor, pixels, shadow: cast ? pixels.flatMap(([x, y]) => EDGE.filter(([dx, dy]) => !own.has((y + dy) * 1000 + x + dx)).map(([dx, dy, k]) => [x + dx, y + dy, k] as const)) : [] });
       },
       rect(anchor, color, x, y, w, h, z = SLOT_Z[part.slot]) {
         block(anchor, parseHex(muted(tint(color))), Math.round(tucked(anchor, facing, x) * SCALE), Math.round(stubby(anchor, y) * SCALE), Math.max(1, Math.round(w * SCALE)), Math.max(1, Math.round(h * SCALE)), z);
       },
-      dot: (anchor, color, x, y, w = 1, h = 1, z = SLOT_Z[part.slot]) => { block(anchor, typeof color === "string" ? parseHex(tint(color)) : color, x, y, w, h, z); },
-      spark: (anchor, color, x, y, beat) => { ops.push({ z: Infinity, anchor, glow: beat ?? "always", shadow: [], pixels: [[x, y, ...parseHex(color)]] }); },
+      dot: (anchor, color, x, y, w = 1, h = 1, z = SLOT_Z[part.slot]) => { block(anchor, typeof color === "string" ? parseHex(tint(color)) : color, inward(x, w), y, w, h, z); },
+      spark: (anchor, color, x, y, beat) => { ops.push({ z: Infinity, anchor, glow: beat ?? "always", shadow: [], pixels: [[inward(x, 1), y, ...parseHex(color)]] }); },
     });
   }
   return ops.sort((a, b) => (a.z === b.z ? 0 : a.z - b.z));
