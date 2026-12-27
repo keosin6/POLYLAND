@@ -80,6 +80,8 @@ interface PartBase {
   slot: Extract<AvatarSlot, "face" | "outfit" | "shoes" | "hair" | "glasses" | "hat" | "accessory" | "back" | "hand" | "pet"> | "base";
   /** 정수리를 덮지 않는 모자. 머리 모양을 그대로 둔다. */
   open?: boolean;
+  /** 머리를 통째로 감싸는 탈. 머리카락과 얼굴을 그리지 않는다. 모자는 탈 위에 쓴다. */
+  encloses?: boolean;
 }
 /** 코드로 그리는 파츠. 방향마다 한 번만 그리면 모든 동작에 맞는다. */
 export interface DrawnPart extends PartBase {
@@ -119,11 +121,11 @@ interface Op { z: number; anchor: Anchor; /** 빛나는 점이면 켜지는 박�
 export function drawOps(parts: readonly AvatarPart[], colors: AvatarColors, facing: Facing, frame = 0): Op[] {
   const slots = parts.map((p) => p.slot);
   if (new Set(slots).size !== slots.length) throw new Error(`한 칸에 파츠가 둘 이상입니다: ${slots.join()}`);
-  const covered = parts.some((p) => p.slot === "hat" && !p.open);
+  const covered = parts.some((p) => p.slot === "hat" && !p.open), enclosed = parts.some((p) => p.encloses);
   const ramps = { hair: ramp(colors.hair), eyes: ramp(colors.eyes), skin: skinRamp(colors.skin) };
   const ops: Op[] = [];
   for (const part of parts) {
-    if (!("draw" in part)) continue;
+    if (!("draw" in part) || (enclosed && (part.slot === "hair" || part.slot === "face"))) continue;
     const keep = part.slot === "hair" && covered ? ([, y]: Pixel) => y >= HAT_LINE : () => true;
     const block = (anchor: Anchor, rgb: Rgb, x: number, y: number, w: number, h: number, z: number) =>
       ops.push({ z, anchor, shadow: [], pixels: Array.from({ length: w * h }, (_, i) => [x + (i % w), y + Math.floor(i / w), ...rgb] as const).filter(keep) });

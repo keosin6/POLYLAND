@@ -4,8 +4,10 @@ import { CRITTER } from "./critter";
 import { DESSERT } from "./dessert";
 import { FABLE } from "./fable";
 import { FOLKLORE } from "./folklore";
+import { HANGOUT_SETS, HANGOUTS } from "./hangout";
 import type { ThemeSet } from "./kit";
 import { MACHINE } from "./machine";
+import { MASCOT_SETS, MASCOTS } from "./mascot";
 import { MYTH } from "./myth";
 import { NATURE } from "./nature";
 import { NIGHT } from "./night";
@@ -36,12 +38,14 @@ export const MIXED_BOXES = {
   outfit: { id: "outfit", name: "의상 상자", summary: "골목 연주자와 비 오는 날, 빵집의 아침 세트에 상자에서만 나오는 옷과 모자를 더했어요", sets: STREET },
   gala: { id: "gala", name: "예복 상자", summary: "백조 무도회와 공작 대례 세트, 드레스와 갑옷과 왕관이 들어 있어요", sets: BALL },
   police: { id: "police", name: "출동 상자", summary: "기마 순찰대와 항공 구조대, 비밀 수사관 세트에 특공대 장비와 순찰견을 더했어요", sets: PATROL },
+  mascot: { id: "mascot", name: "인형탈 상자", summary: "루돌프와 마법소녀, 곰과 말과 비둘기까지 머리에 통째로 쓰는 탈이에요. 탈 위에 모자도 쓸 수 있어요", sets: MASCOT_SETS },
+  hangout: { id: "hangout", name: "번화가 상자", summary: "하키 저지와 후드티, 홀치기 셔츠, 금화 목걸이처럼 거리에서 입는 차림이에요", sets: HANGOUT_SETS },
 } as const satisfies Record<string, SetBox>;
 /** 세트가 들어 있는 모든 상자 */
 export const BOXES_WITH_SETS: readonly SetBox[] = [...Object.values(MIXED_BOXES), ...SET_BOXES];
 export const THEME_SETS: readonly ThemeSet[] = BOXES_WITH_SETS.flatMap((b) => b.sets);
-/** 세트에 속하지 않는 보물 상자의 아이템 */
-export { RELICS };
+/** 상자에는 있지만 세트에 속하지 않는 아이템 */
+export { HANGOUTS, MASCOTS, RELICS };
 export const setPieces = (set: ThemeSet) => set.pieces.map(([part]) => part.id);
 /** 한 벌을 다 갖춰 입은 모습. 한 칸에 두 개면 앞의 것을 입는다. */
 export const setLook = (set: ThemeSet) => set.pieces.filter(([part], i) => set.pieces.findIndex(([p]) => p.slot === part.slot) === i).map(([part]) => part.id);

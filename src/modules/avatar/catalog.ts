@@ -14,7 +14,7 @@ import type { AvatarColors, AvatarLook, AvatarPart } from "./sprite";
 import * as s from "./splendor";
 import * as t from "./tresses";
 import * as m from "./moods";
-import { RELICS, THEME_SETS } from "./sets";
+import { HANGOUTS, MASCOTS, RELICS, THEME_SETS } from "./sets";
 import * as w from "./wings";
 
 export type Rarity = "common" | "uncommon" | "rare" | "epic" | "limited";
@@ -442,7 +442,7 @@ export const ITEMS: readonly CatalogItem[] = [
   backdrop("background.sunset-rooftop", "노을 지는 옥상", "uncommon", null),
   backdrop("background.cozy-room", "벽난로가 있는 방", "uncommon", null),
   backdrop("background.autumn-gate", "단풍 든 홍살문", "uncommon", null),
-  ...[...THEME_SETS.flatMap((set) => set.pieces), ...RELICS].map(([part, name, rarity]) => item(part, name, rarity, null)),
+  ...[...THEME_SETS.flatMap((set) => set.pieces), ...RELICS, ...MASCOTS, ...HANGOUTS].map(([part, name, rarity, color]) => (color ? hair(part, name, color, rarity, null) : item(part, name, rarity, null))),
 ];
 
 const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
@@ -482,8 +482,13 @@ const toneIn = (look: readonly string[], kind: "skin" | "eyes") => look.find((e)
 
 /** 모습을 그릴 수 있는 파츠와 색으로 바꾼다. 그림이 없는 ID는 건너뛴다. */
 export function lookFromItems(look: readonly string[]): AvatarLook {
-  return { parts: [b.base, ...look.flatMap((id) => findItem(id)?.part ?? [])], colors: { hair: hairColorOf(look), skin: toneIn(look, "skin"), eyes: toneIn(look, "eyes"), main: dyeIn(look, "main"), sub: dyeIn(look, "sub") }, effects: effectsOf(look) };
+  return { parts: [b.base, ...look.flatMap((id) => findItem(id)?.part ?? [])], colors: { hair: hairColorOf(look), skin: toneIn(look, "skin"), eyes: toneIn(look, "eyes"), main: dyeIn(look, "main"), sub: dyeIn(look, "sub") }, effects: effectsOf(isMasked(look) ? look.filter((id) => !["hair", "face"].includes(findItem(id)?.slot ?? "")) : look) };
 }
+
+const encloses = (id: string) => !!findItem(id)?.part?.encloses;
+/** 머리를 통째로 감싸는 탈을 썼는지. 머리카락과 얼굴이 보이지 않는다. */
+export const isMasked = (look: readonly string[]) => look.some(encloses);
+export const withoutMask = (look: readonly string[]) => look.filter((id) => !encloses(id));
 
 export const titleOf = (itemIds: readonly string[]) => itemIds.map(findItem).find((i) => i?.slot === "title")?.name;
 export const backdropOf = (itemIds: readonly string[]) => itemIds.find((id) => findItem(id)?.slot === "background");

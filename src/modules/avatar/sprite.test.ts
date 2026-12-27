@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BACKDROPS } from "./backdrops";
 import { boxOdds, boxOf, BOXES, pick } from "./boxes";
 import { setLook, setPieces, THEME_SETS } from "./sets";
-import { DEFAULT_COLORS, findItem, hairColorOf, ITEMS, lookFromItems, STARTER_HAIR, withHairColor } from "./catalog";
+import { DEFAULT_COLORS, findItem, hairColorOf, isMasked, ITEMS, lookFromItems, STARTER_HAIR, withHairColor, withoutMask } from "./catalog";
 import { EFFECTS, ITEM_EFFECTS, playEffects } from "./effects";
 import { GLYPHS } from "./glyphs";
 import { parseHex, ramp, skinRamp } from "./shading";
@@ -15,6 +15,15 @@ const drawn = ITEMS.flatMap((i) => (i.part && "draw" in i.part ? [[i.id, i.part]
 describe("아바타 레이어", () => {
   it("넘긴 순서와 상관없이 같은 그림이 된다", () => {
     expect(composePixels(lookFromItems([...LOOK].reverse()))).toEqual(composePixels(lookFromItems(LOOK)));
+  });
+
+  it("머리를 감싸는 탈을 쓰면 머리카락과 얼굴과 그 효과가 보이지 않고, 모자는 그대로 보인다", () => {
+    const suit = ["glasses.reindeer-head", "outfit.patrol", "shoes.boots"], hidden = ["hair.comet-tail", "face.heart-eyes"], masked = lookFromItems([...hidden, ...suit]);
+    expect(composePixels({ ...masked, colors: DEFAULT_COLORS })).toEqual(composePixels({ ...lookFromItems(suit), colors: DEFAULT_COLORS }));
+    expect(masked.effects).toEqual(["glasses.reindeer-head"]);
+    expect(isMasked(suit)).toBe(true);
+    expect(isMasked(withoutMask(suit))).toBe(false);
+    expect(composePixels(lookFromItems([...suit, "hat.antler-santa"]))).not.toEqual(composePixels(lookFromItems(suit)));
   });
 
   it("한 칸에 두 파츠를 겹칠 수 없다", () => {

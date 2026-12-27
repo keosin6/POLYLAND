@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { BACKDROP_H, BACKDROP_W, drawBackdrop, FLOOR } from "@/modules/avatar/backdrops";
-import { backdropOf, findItem, isWide, lookFromItems, slimLook, wearItem } from "@/modules/avatar/catalog";
+import { backdropOf, findItem, isWide, lookFromItems, slimLook, wearItem, withoutMask } from "@/modules/avatar/catalog";
 import { BODY_H, BODY_W, composeAvatar, FACINGS, FRAME_H, FRAME_W, GROUND_Y, loadSheets, PAD_TOP, PAD_X } from "@/modules/avatar/sprite";
 import { drawEffects } from "./effectCanvas";
 
@@ -102,7 +102,7 @@ export function AvatarPreview({ items, scale, view = "body", animated = false, s
 
 /** 목록에 놓는 아이템 그림. 크게 펼쳐지는 것은 넓게, 나머지는 몸에 맞춰 보여 준다. id가 없으면 그 칸을 비운 모습이다. */
 export function ItemPicture({ worn, slot, id }: { worn: readonly string[]; slot: string; id?: string }) {
-  const bare = slimLook(slot === "hair" ? worn.filter((e) => findItem(e)?.slot !== "hat") : worn), items = id ? wearItem(bare, id) : bare.filter((e) => findItem(e)?.slot !== slot);
+  const open = slot === "hair" || slot === "face" ? withoutMask(worn) : worn, bare = slimLook(slot === "hair" ? open.filter((e) => findItem(e)?.slot !== "hat") : open), items = id ? wearItem(bare, id) : bare.filter((e) => findItem(e)?.slot !== slot);
   if (slot === "background") return <AvatarPreview items={items} scale={2} scenery />;
   return isWide(slot) ? <AvatarPreview items={items} scale={2} view="wide" animated={slot === "effect"} /> : <AvatarPreview items={items} scale={3} view="tile" />;
 }

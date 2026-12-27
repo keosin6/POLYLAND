@@ -1,5 +1,5 @@
 import { findItem, type Rarity } from "./catalog";
-import { MIXED_BOXES, RELICS, SET_BOXES, setPieces, type ThemeSet } from "./sets";
+import { HANGOUTS, MASCOTS, MIXED_BOXES, RELICS, SET_BOXES, setPieces, type ThemeSet } from "./sets";
 
 /**
  * 랜덤 상자. 게임으로 모은 포인트로만 연다.
@@ -91,6 +91,8 @@ export const BOXES: readonly Box[] = [
       "background.cozy-room", "background.autumn-gate",
     ],
   },
+  { ...MIXED_BOXES.mascot, price: 300, items: [...piecesOf(MIXED_BOXES.mascot.sets), ...MASCOTS.map(([part]) => part.id)] },
+  { ...MIXED_BOXES.hangout, price: 300, items: [...piecesOf(MIXED_BOXES.hangout.sets), ...HANGOUTS.map(([part]) => part.id)] },
   ...SET_BOXES.map(({ id, name, summary, sets }) => ({ id, name, summary, price: 300, items: piecesOf(sets) })),
 ];
 

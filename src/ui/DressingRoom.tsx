@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { DRAWN_SLOTS, DRESS_SLOTS, findItem, RARITY_NAMES, titleOf, type DressSlot } from "@/modules/avatar/catalog";
+import { DRAWN_SLOTS, DRESS_SLOTS, findItem, isMasked, RARITY_NAMES, titleOf, type DressSlot } from "@/modules/avatar/catalog";
 import { ItemPicture } from "./AvatarPreview";
 import { TurnableAvatar } from "./TurnableAvatar";
 import styles from "./dressing.module.css";
@@ -13,7 +13,7 @@ export function DressingRoom({ worn, panel, children }: { worn: readonly string[
     <div className={styles.room}>
       <section className={styles.stage} aria-label="내 모습">
         <TurnableAvatar items={worn} scale={6} scenery />
-        <div className={styles.panel}>{title && <strong className={styles.title}>{title}</strong>}{panel}</div>
+        <div className={styles.panel}>{title && <strong className={styles.title}>{title}</strong>}{panel}{isMasked(worn) && <p>탈이 머리와 얼굴을 가리고 있어요. 안경 칸에서 벗을 수 있어요.</p>}</div>
       </section>
       <div className={styles.shelf}>{children}</div>
     </div>
