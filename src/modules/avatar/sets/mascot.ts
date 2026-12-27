@@ -73,20 +73,12 @@ export const coolReindeer = foldingHead("glasses.cool-reindeer-head", (b) => {
 
 // ---- 마법소녀 ----
 type Iris = readonly [deep: string, mid: string, light: string];
-const animeEyes = (b: Brush, [d, m, l]: Iris, smile = false) => {
+const animeEyes = (b: Brush, [d, m, l]: Iris) => {
   if (isBack(b)) return;
-  if (smile) { grin(b, [d, m, l]); return; }
   const rows = ["kkkk", "wdhd", "wdmd", "wmmm", "kllk"], c = { k: INK, w: "#ffffff", h: "#ffffff", d, m, l }, s = isSide(b);
   if (s) { stamp(b, "head", ["kkk", "wdh", "wdm", "wmm", "kll"], c, 19, 12, M + 3, { line: null }); b.dot("head", INK, 18, 12, 1, 2, M + 3); }
   else { stamp(b, "head", rows, c, 10, 12, M + 3, { line: null }); stamp(b, "head", rows.map((r) => [...r].reverse().join("")), c, 18, 12, M + 3, { line: null }); b.dot("head", INK, 9, 13, 1, 1, M + 3); b.dot("head", INK, 22, 13, 1, 1, M + 3); }
   const x = s ? 22 : 15; b.dot("head", "#a82c48", x, 18, s ? 1 : 2, 1, M + 3); b.dot("head", "#f06c80", x, 19, s ? 1 : 2, 1, M + 3); cheeks(b, "#f8a0a4", 17);
-};
-/** 눈꼬리를 휘고 입을 활짝 벌려 웃는 얼굴 */
-const grin = (b: Brush, [d, m, l]: Iris) => {
-  const c = { k: INK, w: "#ffffff", d, m, l, r: "#b02c4c", p: "#f87c90" }, s = isSide(b), z = M + 3, rows = [" kkk ", "kdwdk", "kmdmk", " lkl "];
-  for (const x of s ? [18] : [9, 18]) stamp(b, "head", rows, c, x, 12, z, { line: null });
-  stamp(b, "head", s ? ["kwww", " rpp", "  rr"] : ["kwwwwk", "krpprk", " krrk "], c, s ? 20 : 13, 17, z, { line: null });
-  for (const x of s ? [18] : [8, 21]) b.dot("head", "#ff98a4", x, 16, s ? 2 : 3, 2, z - 0.1);
 };
 /** 펠트로 만든 큰 머리카락. 앞머리가 뾰족뾰족 내려오고 옆머리 끝이 삐친다. */
 const feltHair = (b: Brush, color: string, long = 31) => {
@@ -99,8 +91,37 @@ const feltHair = (b: Brush, color: string, long = 31) => {
   b.shape("head", color, [[24, 2.4], [15, 4], [9.6, 10], [9.6, 18], [13, 20.4], [15.4, 16.6], [18, 20], [21, 16.4], [24, 21.4], [27, 16.4], [30, 20], [32.6, 16.6], [35, 20.4], [38.4, 18], [38.4, 10], [33, 4]], { z: M + 2, ring: 5.4, ...hair });
 };
 const SKIN = "#ffe2c4";
-const magical = (id: string, hair: string, iris: Iris, back: ((b: Brush) => void) | null, top: (b: Brush) => void, smile = false) => suitHead(id, (b) => { back?.(b); skull(b, SKIN, { w: 13.4 }); feltHair(b, hair); animeEyes(b, iris, smile); top(b); });
-export const pinkMagical = magical("glasses.pink-magical-head", "#f078ac", ["#186c48", "#34b878", "#a8f0b8"], (b) => { for (const y of [12, 20]) pair(b, "#8c38b8", [[12, y], [1, y - 3], [6, y + 5], [12, y + 6]], { z: M - 0.6 }); }, (b) => { const x = isSide(b) ? 20 : 24; bow(b, "head", "#9c3cc8", x, 2, isSide(b) ? 9 : 14, M + 4, 0); b.shape("head", "#b45cdc", [[x - 2.6, -1.4], [x + 2.6, -1.4], [x + 3, 5], [x - 3, 5]], { z: M + 4.3 }); }, true);
+const magical = (id: string, hair: string, iris: Iris, back: ((b: Brush) => void) | null, top: (b: Brush) => void) => suitHead(id, (b) => { back?.(b); skull(b, SKIN, { w: 13.4 }); feltHair(b, hair); animeEyes(b, iris); top(b); });
+const PINK = "#f47cb0", STRAND = "#cc4c8c", VIOLET = "#9c34cc";
+/** 크고 또렷한 초록 눈에, 이를 드러내지 않고 작게 벌린 입 */
+const gentleFace = (b: Brush) => {
+  const s = isSide(b), z = M + 3, c = { k: INK, w: "#ffffff", d: "#147048", m: "#2cb478", l: "#8cf0b4", r: "#d83c5c", p: "#f88c9c" };
+// 얼굴은 그늘 없이 고르게 칠하고 턱 끝만 살짝 어둡게 한다.
+  for (const [x, y, w, h, tone] of s ? [[15, 10, 10, 9, "#fbd8b4"], [16, 19, 8, 1, "#eebc94"]] as const : [[9, 10, 14, 9, "#fbd8b4"], [10, 19, 12, 1, "#fbd8b4"], [11, 20, 10, 1, "#eebc94"]] as const) b.dot("head", tone, x, y, w, h, M + 0.5);
+  const eye = ["kkkkk", "wdwwk", "wdwkk", "wmkmk", "wmlmk", " kk  "];
+  if (s) { stamp(b, "head", ["kkkk", "kwwd", "kwkd", "kmkm", "kmlm", "  kk"], c, 19, 10, z, { line: null }); stamp(b, "head", ["krr", " kp", "  k"], c, 22, 17, z, { line: null }); }
+  else { stamp(b, "head", eye, c, 9, 10, z, { line: null }); stamp(b, "head", eye.map((r) => [...r].reverse().join("")), c, 18, 10, z, { line: null }); stamp(b, "head", ["krrk", "kppk", " kk "], c, 14, 17, z, { line: null }); }
+  for (const [x, y] of s ? [[19, 8], [20, 7], [21, 7], [22, 7]] : [[9, 8], [10, 7], [11, 7], [12, 7], [19, 7], [20, 7], [21, 7], [22, 8]]) b.dot("head", INK, x!, y!, 1, 1, z);
+  for (const x of s ? [19] : [10, 20]) b.dot("head", "#ffb0a8", x, 18, 2, 1, z - 0.1);
+};
+/** 결이 곧고 매끈한 머리. 앞머리 끝이 뾰족하게 갈라지고 가운데 가닥이 가장 길다. */
+const sleekHair = (b: Brush) => {
+  const s = isSide(b), z = M + 2, lock = { z, cast: false };
+  if (isBack(b)) { b.shape("head", PINK, [[24, 2.6], [15, 4.4], [9, 11], [8, 20], [4.6, 25], [9.6, 24.6], [6, 31], [12, 29.6], [14, 34], [19, 30.6], [24, 35], [29, 30.6], [34, 34], [36, 29.6], [42, 31], [38.4, 24.6], [43.4, 25], [40, 20], [39, 11], [33, 4.4]], { z: M + 1 }); for (const x of [10, 13, 18, 21]) b.dot("head", STRAND, x, 8, 1, 11, M + 1.1); return; }
+  if (s) { b.shape("head", PINK, [[26, 2.6], [16, 4], [9.6, 10], [8.4, 19], [4.6, 25], [9.6, 24.4], [7, 31], [13, 29.4], [16, 34], [20, 28], [22, 16], [25, 18], [28, 14.6], [31.6, 18.4], [34, 14.4], [38, 15.6], [37, 8], [32, 4]], { z }); for (const [x, y, h] of [[8, 8, 9], [11, 5, 14]] as const) b.dot("head", STRAND, x, y, 1, h, z + 0.1); return; }
+  pair(b, PINK, [[13, 7], [9, 16], [4.6, 21], [8.8, 21], [4, 28], [9, 27], [8.6, 32], [11, 30], [14.4, 34.6], [13.6, 26], [13.4, 14]], { z: M + 1.6 });
+  b.shape("head", PINK, [[24, 2.4], [15, 4], [9.6, 10], [9, 17], [13.4, 19], [15, 14.6], [18, 17.4], [20, 14.6], [24, 20], [28, 14.6], [30, 17.4], [33, 14.6], [34.6, 19], [39, 17], [38.4, 10], [33, 4]], { ...lock, cast: true });
+  for (const [x, y, h] of [[13, 6, 3], [18, 6, 3], [9, 7, 4], [22, 7, 4]] as const) b.dot("head", STRAND, x, y, 1, h, z + 0.1);
+  for (const [x, w] of [[11, 2], [15, 2], [19, 1]] as const) b.dot("head", "#ffc0dc", x, 5, w, 1, z + 0.1);
+};
+export const pinkMagical = suitHead("glasses.pink-magical-head", (b) => {
+  const s = isSide(b), x = s ? 20 : 24, w = s ? 0.62 : 1, z = M + 4;
+  for (const y of [10, 17.6]) pair(b, VIOLET, [[12, y], [2, y - 1], [6, y + 4], [12, y + 6]], { z: M - 0.6 });
+  skull(b, SKIN, { w: 13.4 }); sleekHair(b); if (!isBack(b)) gentleFace(b);
+  for (const f of [-1, 1]) b.shape("head", VIOLET, ([[1, 0.6], [6, -3], [13, -5.6], [17.6, -3], [18, 3], [14.6, 7], [7, 4.6], [1, 3.6]] as const).map(([dx, y]) => [x + dx * f * w, y] as const), { z, soft: true });
+  b.shape("head", "#b050dc", [[x - 3, -2.6], [x + 3, -2.6], [x + 3.4, 4.6], [x - 3.4, 4.6]], { z: z + 0.3, soft: true });
+  if (!s) for (const [dx, y, len] of [[-7, 0, 3], [-6, 1, 2], [4, 0, 3], [4, 1, 2]] as const) b.dot("head", "#6c2098", 16 + dx, y, len, 1, z + 0.1);
+});
 export const moonMagical = magical("glasses.moon-magical-head", "#5c8ce0", ["#8c5414", "#e8a838", "#fff0a0"], (b) => {
   const s = isSide(b); for (const flip of s ? [false] : [false, true]) { const p: Point[] = [[11, 7], [3, 5], [-4, 12], [-7, 26], [-5, 40], [-1, 47], [1, 38], [5, 44], [6, 30], [8, 18], [13, 14]], q = s ? p.map(([x, y]) => [x + 4, y] as const) : p; b.shape("head", "#5c8ce0", flip ? mirror(q) : q, { z: isBack(b) ? M + 0.5 : M - 1, soft: true, grain: "hair", fade: { to: "#b8a0f0", from: 20, until: 46 } }); }
 }, (b) => { pair(b, GOLD, ellipse(9.6, 9, 3.4, 3.4), { z: M + 4 }, 4); if (!isBack(b)) b.shape("head", "#ffe08c", crescent(isSide(b) ? 31 : 24, 5.4, 4.6), { z: M + 4, lift: 0.2 }); });
