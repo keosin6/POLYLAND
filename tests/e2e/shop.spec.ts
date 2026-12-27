@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "../../src/db/schema";
@@ -80,7 +81,7 @@ test("PNG로 그린 파츠도 내려받아 캐릭터에 그린다", async ({ pag
   expect((await sheet).status()).toBe(200);
   const canvas = page.getByRole("button", { name: "마을 고양이" }).locator("canvas");
   // 고양이는 캐릭터의 오른발 옆에 앉는다. 그 자리에 고양이 털색이 있어야 한다.
-  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(41 * 2, 46 * 2, 1, 1).data])).toEqual([217, 142, 74, 255]);
+  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(41 * 2, 48 * 2, 1, 1).data])).toEqual([217, 142, 74, 255]);
 });
 
 test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다", async ({ page }) => {
@@ -181,4 +182,27 @@ test("캐릭터를 돌려 뒷모습을 보고, 옷 색을 바꿔 저장한다", 
   await expect(page.getByRole("button", { name: "주 색상 풀색" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "옷의 원래 색으로" }).click();
   await expect(page.getByRole("button", { name: "주 색상 풀색" })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("상점과 뽑기의 작은 그림도 움직이고, 움직임을 줄인 기기에서는 멈춰 있다", async ({ page }) => {
+  await enterPlaza(page);
+  const shots = (canvas: Locator) => canvas.evaluate(async (c: HTMLCanvasElement) => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) { seen.add(c.toDataURL()); await new Promise((r) => setTimeout(r, 130)); }
+    return seen.size;
+  });
+  const open = async (path: string, name: string) => {
+    await page.goto(path);
+    if (path.startsWith("/gacha")) await page.locator("#effect summary").click();
+    const canvas = page.locator("li", { hasText: name }).locator("canvas").first();
+    await canvas.scrollIntoViewIfNeeded();
+    await expect(canvas).toHaveAttribute("data-ready", "true");
+    return canvas;
+  };
+  // 효과가 없는 아이템은 숨만 쉬고, 효과가 있는 아이템은 계속 달라진다.
+  expect(await shots(await open("/shop?slot=hat", "요리사 모자"))).toBe(2);
+  expect(await shots(await open("/shop?slot=effect", "비눗방울"))).toBeGreaterThan(5);
+  expect(await shots(await open("/gacha", "불꽃놀이"))).toBeGreaterThan(5);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await shots(await open("/shop?slot=effect", "비눗방울"))).toBe(1);
 });

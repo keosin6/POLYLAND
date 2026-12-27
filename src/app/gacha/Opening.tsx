@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { findItem, RARITY_NAMES } from "@/modules/avatar/catalog";
+import { pictureView } from "@/ui/pictureView";
 import { TurnableAvatar } from "@/ui/TurnableAvatar";
 import ui from "@/ui/controls.module.css";
 import { ChestScene } from "./ChestScene";
@@ -9,6 +10,9 @@ import styles from "./gacha.module.css";
 import { toneOf, type Phase } from "./scene";
 
 const BURST = 620;
+
+/** 크게 보여 줄 때는 늘 온몸을 담고, 멀리 퍼지는 효과면 더 넓게 담는다. */
+const PrizeFigure = ({ look, slot, id }: { look: readonly string[]; slot: string; id: string }) => <TurnableAvatar items={look} scale={5} view={pictureView(slot, id) === "aura" ? "aura" : "wide"} />;
 
 interface Props {
   boxId: string;
@@ -43,7 +47,7 @@ export function Opening({ boxId, prizeId, look, note, actions, onClose }: Props)
       <ChestScene boxId={boxId} phase={phase} rarity={rarity} className={styles.backdrop} />
       {shown ? (
         <div className={styles.reveal} data-rarity={prize.rarity}>
-          <div className={styles.figure}><TurnableAvatar items={look} scale={5} view="wide" /></div>
+          <div className={styles.figure}><PrizeFigure look={look} slot={prize.slot} id={prize.id} /></div>
           <div className={styles.card}>
             <div role="status">
               <p className={styles.rarity}>{RARITY_NAMES[prize.rarity]}</p>
