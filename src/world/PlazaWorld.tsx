@@ -29,8 +29,8 @@ const ENTER_DISTANCE = 1.6;
 const SIGN_DISTANCE = 17;
 /** 이름표가 뜨는 높이 */
 const NAME_Y = 2.45, FOLK_NAME_Y = 2.2;
-/** 주민의 이름이 보이는 거리, 혼잣말이 들리는 거리, 몸을 눌러 말을 걸 수 있는 거리 */
-const FOLK_NAME = 11, MURMUR = 7, REACH = 5;
+/** 주민의 이름이 보이는 거리, 심부름으로 찾는 주민의 이름이 보이는 거리, 혼잣말이 들리는 거리, 몸을 눌러 말을 걸 수 있는 거리 */
+const FOLK_NAME = 11, FOLK_SOUGHT = 18, MURMUR = 7, REACH = 5;
 /** 대화하다가 이만큼 걸어가면 대화가 끝난다. */
 const WALK_AWAY = 2.5;
 const folkKey = (id: string) => `folk:${id}`;
@@ -138,7 +138,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
               const tag = folkRefs.current[i], { id, murmurs } = RESIDENTS[i]!;
               if (!tag) return;
               const d = Math.hypot(player.x - x, player.z - z), p = project(x, FOLK_NAME_Y, z);
-              move(tag, p.visible && d < FOLK_NAME, p.x, p.y, "translate(-50%, -100%)");
+              move(tag, p.visible && d < (tag.dataset.mark ? FOLK_SOUGHT : FOLK_NAME), p.x, p.y, "translate(-50%, -100%)");
               if (d < best) { best = d; closest = folkKey(id); }
               if (p.visible && d < REACH) bodies.push({ id, x: p.x, top: p.y, bottom: project(x, 0, z).y });
               // 혼잣말은 저마다 다른 때에 잠깐씩 떠오른다.

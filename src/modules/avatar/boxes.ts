@@ -79,6 +79,18 @@ export const BOXES: readonly Box[] = [
       "outfit.phoenix-robe", "hat.flame-crown", "hat.frost-crown", "hat.star-crown", "pet.frost-wolf", "pet.crystal-fox", "pet.moon-jelly", "pet.shoulder-dragon",
     ],
   },
+  {
+    id: "mood", name: "표정과 풍경 상자", summary: "하트 눈과 타오르는 눈, 풍선껌과 풍선 다발, 프로필 뒤에 펼치는 풍경이 들어 있어요", price: 300,
+    items: [
+      "face.heart-eyes", "face.teary", "face.furious", "face.dizzy", "face.star-eyes", "face.smug",
+      "face.blank-stare", "face.tongue-out", "face.freckles", "face.serene-lashes", "face.rainbow-eyes", "face.glowing-eyes",
+      "face.abyss-eyes", "face.ember-eyes", "glasses.pixel-shades", "glasses.red-blue", "glasses.dream-goggles", "glasses.bubblegum",
+      "glasses.lip-rose", "glasses.nose-bandage", "accessory.balloon-bunch", "accessory.flower-lei", "accessory.retro-camera", "accessory.neck-headphones",
+      "accessory.rainbow-scarf", "accessory.giant-ribbon", "background.sea-palace", "background.star-deck", "background.firework-river", "background.grand-library",
+      "background.haunted-manor", "background.mist-falls", "background.snow-village", "background.candy-hills", "background.bamboo-dawn", "background.sunset-rooftop",
+      "background.cozy-room", "background.autumn-gate",
+    ],
+  },
   ...SET_BOXES.map(({ id, name, summary, sets }) => ({ id, name, summary, price: 300, items: piecesOf(sets) })),
 ];
 

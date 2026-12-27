@@ -9,6 +9,7 @@ import { getBoards, getLooks, overallRanking, type RankingPeriod } from "@/modul
 import { AvatarPreview } from "@/ui/AvatarPreview";
 import { profileHref } from "@/ui/navigation";
 import { SectionPage } from "@/ui/SectionPage";
+import { Filters, type TabGroup } from "./Filters";
 import styles from "./hall.module.css";
 
 export const metadata: Metadata = { title: "명예의 전당" };
@@ -41,15 +42,11 @@ export default async function HallPage({ searchParams }: { searchParams: Promise
   const outside = mine && mine.rank > LIMIT ? mine : null;
   const looks = await getLooks(db, [...top, ...rest, ...(outside ? [outside] : [])].map((r) => r.userId));
 
-  const href = (next: { game?: string; mode?: string; period?: string }) => {
-    const params = new URLSearchParams(Object.entries({ game: game?.id, mode: game?.modes ? mode?.id : undefined, period, ...next }).filter((e): e is [string, string] => !!e[1] && e[1] !== "all"));
-    return params.size ? `/hall?${params}` : "/hall";
-  };
-  const tabs = (label: string, items: readonly { id: string; title: string; to: string; on: boolean }[]) => (
-    <nav className={styles.tabs} aria-label={label}>
-      {items.map((t) => <Link key={t.id} href={t.to} aria-current={t.on ? "true" : undefined} scroll={false}>{t.title}</Link>)}
-    </nav>
-  );
+  const groups: TabGroup[] = [
+    { label: "랭킹 종류", by: "game", tabs: [{ id: "overall", title: "종합", to: { game: "", mode: "" } }, ...live.map((g) => ({ id: g.id, title: g.title, to: { game: g.id, mode: g.modes ? modesOf(g)[0]!.id : "" } })), { id: "achievements", title: "업적", to: { game: "achievements", mode: "" } }] },
+    ...(game?.modes ? [{ label: "난이도", by: "mode" as const, tabs: modes.map((m) => ({ id: m.id, title: m.title, to: { mode: m.id } })) }] : []),
+    ...(byAchievement ? [] : [{ label: "기간", by: "period" as const, tabs: PERIODS.map(([id, title]) => ({ id, title, to: { period: id } })) }]),
+  ];
   const title = (r: Row) => { const name = titleOf(looks[r.userId] ?? []); return name && <i>{name}</i>; };
   const row = (r: Row) => (
     <li key={r.userId} data-me={r.userId === user.id || undefined}>
@@ -63,11 +60,7 @@ export default async function HallPage({ searchParams }: { searchParams: Promise
 
   return (
     <SectionPage href="/hall">
-      <div className={styles.filters}>
-        {tabs("랭킹 종류", [{ id: "overall", title: "종합", to: href({ game: undefined, mode: undefined }), on: !game && !byAchievement }, ...live.map((g) => ({ id: g.id, title: g.title, to: href({ game: g.id, mode: undefined }), on: g === game })), { id: "achievements", title: "업적", to: "/hall?game=achievements", on: byAchievement }])}
-        {game?.modes && tabs("난이도", modes.map((m) => ({ id: m.id, title: m.title, to: href({ mode: m.id }), on: m === mode })))}
-        {!byAchievement && tabs("기간", PERIODS.map(([id, title]) => ({ id, title, to: href({ period: id }), on: id === period })))}
-      </div>
+      <Filters choice={{ game: byAchievement ? "achievements" : game?.id, mode: game?.modes ? mode?.id : undefined, period }} groups={groups} />
       {rows.length ? (
         <div className={styles.board}>
           <ol className={styles.podium} aria-label="1위부터 3위">

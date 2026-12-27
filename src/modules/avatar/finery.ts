@@ -72,35 +72,11 @@ export const gat = hat("hat.gat", (b) => {
   const beads: readonly (readonly [number, number])[] = b.facing === "side" ? [[17, 12], [17, 14], [17, 16], [17, 18], [17, 20], [17, 22]] : [[9, 12], [9, 14], [9, 16], [10, 18], [12, 19], [14, 20], [22, 12], [22, 14], [22, 16], [21, 18], [19, 19], [17, 20]];
   beads.forEach(([x, y], i) => b.dot("head", i % 3 === 2 ? "#c8434c" : "#e6b85c", x, y, 1, 1, Z.hat));
 });
-export const jokduri = hat("hat.jokduri", (b) => {
-  b.shape("head", "#2f2a3e", [[17.4, 11], [18.4, 4], [24, 2], [29.6, 4], [30.6, 11], [24, 12]], { grain: "cloth" });
-  b.shape("head", "#b8384a", [[18.6, 5], [24, 1.6], [29.4, 5], [24, 7.4]], { cast: false });
-  for (const [x, c] of [[13, "#5fa8c0"], [15, "#f2c868"], [18, "#e07a8a"]] as const) b.dot("head", c, x, 6, 1, 1);
-  b.shape("head", "#f2c868", ellipse(24, 1, 2, 2)); b.dot("head", "#e07a8a", 16, 0);
-  if (b.facing !== "back") for (const x of b.facing === "side" ? [20] : [11, 20]) { b.dot("head", "#f2c868", x, 8, 1, 2); b.dot("head", "#b8384a", x, 10, 1, 2); }
-}, true);
-export const plumeHelm = hat("hat.plume-helm", (b) => {
-  const side = b.facing === "side";
-  b.shape("head", "#b8343e", side ? [[28, 4], [22, -1.6], [13, 0], [7.6, 7], [6, 16], [10, 21], [13, 12], [19, 6]] : [[20.6, 6], [21, -1.6], [24, -2.6], [27, -1.6], [27.4, 6]], { grain: "hair", soft: true });
-  b.shape("head", "#aeb4c4", [[13.4, 17], [13.6, 9], [18, 4.4], [24, 3], [30, 4.4], [34.4, 9], [34.6, 17]], { soft: true, lift: 0.08 });
-  b.shape("head", GOLD, [[13.4, 12.6], [34.6, 12.6], [34.6, 15.4], [13.4, 15.4]]);
-  if (b.facing === "back") return;
-  pair(b, "#8d94a8", [[13, 15], [16.4, 15], [16.8, 23], [14, 21.6]]);
-  b.shape("head", "#d9a441", side ? [[29, 6], [32, 6], [33, 14], [30, 14]] : [[22.6, 5], [25.4, 5], [25, 16], [23, 16]]);
-});
 export const roseBand = hat("hat.rose-band", (b) => {
   b.shape("head", "#2f2636", [[14, 14], [17, 9.4], [24, 7.4], [31, 9.4], [34, 14], [31.6, 13.6], [24, 10], [16.4, 13.6]], { grain: "cloth" });
   const flip = b.facing === "back", at = (x: number) => (flip ? 48 - x : x), roses: readonly (readonly [number, number, number, string])[] = b.facing === "side" ? [[21, 9.6, 3.6, "#b8344a"], [26, 11.4, 2.4, "#e58a98"]] : [[31, 9.4, 3.9, "#b8344a"], [26.4, 8.2, 2.5, "#e58a98"], [34.6, 13.4, 2.3, "#f3d5d0"]];
   for (const [x, y] of [[36, 9.4], [28.6, 5.4]] as const) if (b.facing !== "side") b.shape("head", "#5f8a55", ellipse(at(x), y, 2.2, 1.6));
   for (const [x, y, r, c] of roses) { b.shape("head", c, ellipse(at(x), y, r, r * 0.92)); if (r > 3) { b.dot("head", "#7a1f38", Math.floor(at(x) / 1.5), Math.floor(y / 1.5), 2, 1); b.dot("head", "#e8788a", Math.floor(at(x) / 1.5), Math.floor(y / 1.5) - 1); } }
-}, true);
-export const moonPins = hat("hat.moon-pins", (b) => {
-  const k = b.facing === "back" ? -1 : 1, x0 = b.facing === "side" ? 21 : 31, at = (x: number, y: number): Point => [24 + (x0 + x - 24) * k, 11 + y];
-  const p = (pts: Point[]): Point[] => { const q = pts.map(([x, y]) => at(x, y)); return k < 0 ? q.reverse() : q; };
-  b.shape("head", "#f3d27a", p([[1, -6], [-3.4, -4], [-4.6, 0], [-2.4, 3.8], [1.8, 4.6], [-0.6, 1.4], [-1, -2.4]]), { lift: 0.15 });
-  const [sx, sy] = at(3, 0); b.shape("head", "#a9c4f0", ellipse(sx, sy, 1.7, 1.7));
-  const X = Math.round(sx / 1.5) - (k < 0 ? 1 : 0); for (const [i, c] of ["#f3d27a", "#a9c4f0", "#f3d27a", "#e3b0d0"].entries()) b.dot("head", c, X, 10 + i, 1, 1, Z.hat);
-  b.spark("head", "#fffbe0", X + 2 * k, 4, 0); b.spark("head", "#e0ecff", X - 5 * k, 5, 1);
 }, true);
 export const orchidCrown = hat("hat.wisteria", (b) => {
   wreath(b, (x, y, i) => { b.shape("head", i % 2 ? "#8f78c4" : "#b79ce0", ellipse(x, y, 2.4, 2.2)); b.shape("head", "#7fa86a", ellipse(x + 1.8, y - 2, 1.4, 1), { cast: false }); });
@@ -128,12 +104,6 @@ export const foxMask = mask("glasses.fox-mask", (b) => {
   ["w   w ", "ww ww ", "wwwwwr", "wkwkw ", "rwwwr ", " www  ", "  k   "].forEach((row, dy) => [...row].forEach((k, dx) => { if (k !== " ") b.dot("head", { w: "#fbf4ea", r: "#c8434c", k: "#2a1c28" }[k]!, x + dx, y + dy, 1, 1, Z.hat + 5); }));
   b.dot("head", "#c8434c", x + 1, y + 7, 1, 3, Z.hat + 5);
 });
-export const eyePatch = mask("glasses.eye-patch", (b) => {
-  const side = b.facing === "side", x = side ? 17 : 17;
-  b.dot("head", "#241c2a", x, 13, 3, 3); b.dot("head", "#241c2a", x + (side ? 0 : 0), 16, 2, 1); b.dot("head", "#4a3f56", x, 13);
-  for (const [dx, dy] of side ? [[16, 12], [15, 11], [14, 11]] : [[16, 12], [15, 12], [14, 11], [13, 11], [12, 10], [20, 13]]) b.dot("head", "#33283c", dx!, dy!);
-  b.dot("head", GOLD, x + 1, 14);
-});
 export const starShades = mask("glasses.star-shades", (b) => {
   for (const x of b.facing === "side" ? [17] : [11, 17]) {
     b.dot("head", "#e9a83e", x + 1, 12, 2); b.dot("head", "#e9a83e", x, 13, 4); b.dot("head", "#e9a83e", x, 14, 4, 2); b.dot("head", "#e9a83e", x, 16); b.dot("head", "#e9a83e", x + 3, 16);
@@ -141,12 +111,6 @@ export const starShades = mask("glasses.star-shades", (b) => {
   }
   if (b.facing === "front") b.dot("head", "#e9a83e", 15, 14, 2);
 });
-export const chainGlasses = mask("glasses.gold-chain", (b) => {
-  for (const x of b.facing === "side" ? [17] : [12, 17]) { b.dot("head", "#c99a3c", x, 16, 3); b.dot("head", "#c99a3c", b.facing === "side" || x > 12 ? x + 2 : x, 14, 1, 2); b.dot("head", "#e6f2f6", x + 1, 15); }
-  if (b.facing === "front") b.dot("head", "#c99a3c", 15, 15, 2);
-  for (const [x, y] of b.facing === "side" ? [[15, 16], [14, 18], [14, 20]] : [[10, 16], [10, 18], [11, 20], [21, 16], [21, 18], [20, 20]]) b.dot("head", "#f0cf78", x!, y!);
-});
-
 // ---- 얼굴 ----
 /** 눈동자 색을 정해 둔 눈 */
 const gem = (bright: string, mid: string, deep: string) => (b: Brush, out: number, iris: number, glint = true) => {
@@ -167,13 +131,4 @@ export const catGrin = face("face.cat-grin", (b, o, i) => amber(b, o, i, false),
 // ---- 신발 ----
 const dressed = (base: DrawnPart, extra: (b: Brush) => void): DrawnPart => ({ ...base, draw(b) { base.draw(b); extra(b); } });
 const shins = (b: Brush, color: string, from: number, to: number, w: number, z: number, paint = {}) => { for (const leg of LEGS) b.shape(leg, color, legTube(leg, b.facing === "side", from, to, w, w), { z: b.facing === "side" && leg === "legR" ? Z.legs - 3 : z, ...paint }); };
-export const goldGreaves = dressed(shoes("shoes.gold-greaves", "#c9963e", "#5f3d2b", 46.6, "#f3d684"), (b) => shins(b, "#e9c05e", 47.6, 51, 1.1, Z.shoes + 1, { lift: 0.2 }));
-export const glassHeels = dressed(shoes("shoes.glass-heels", "#a9cfe6", "#6f94bc", 54, "#eef8ff"), (b) => { b.spark("legL", "#ffffff", b.facing === "side" ? 17 : 12, 36, 0); if (b.facing !== "side") b.spark("legR", "#ffffff", 20, 36, 1); });
-export const flowerShoes = dressed(shoes("shoes.kkotsin", "#c8485a", "#f6ead6", 55), (b) => { for (const [leg, x] of b.facing === "side" ? ([["legL", 17]] as const) : ([["legL", 12], ["legR", 19]] as const)) b.dot(leg, "#f2c868", x, 35, 1, 1, Z.shoes + 1); });
-export const wingedBoots = dressed(shoes("shoes.winged-boots", "#8a5a3c", "#33242b", 49, "#e9b659"), (b) => {
-  for (const [leg, flip] of b.facing === "side" ? ([["legL", false]] as const) : ([["legL", false], ["legR", true]] as const)) {
-    const x = b.facing === "side" ? 20 : 17, w: Point[] = [[x, 54], [x - 6, 45.6], [x - 5, 50], [x - 6.4, 51.4], [x - 1.6, 56]];
-    b.shape(leg, "#f8f1e2", flip ? mirror(w) : w, { z: Z.shoes + 1, lift: 0.1 });
-  }
-});
 export const laceBoots = dressed(shoes("shoes.lace-boots", "#352c42", "#171320", 43.6, "#8a4a5c"), (b) => { if (b.facing !== "back") for (const y of [47, 50, 53]) shins(b, "#c9b0c4", y, y + 1, 1, Z.shoes + 1, { cast: false }); });

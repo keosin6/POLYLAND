@@ -1,21 +1,12 @@
 import { createRandom } from "@/games/sdk/rng";
+import { BACKDROP_W, sky, type Rect } from "./paint";
+import { VISTAS } from "./vistas";
+
+export { BACKDROP_W };
 
 /** 프로필 배경. 캐릭터와 같은 크기의 점으로 그린다. 캐릭터는 가운데, 발은 FLOOR 높이에 선다. */
-export const BACKDROP_W = 64;
 export const BACKDROP_H = 56;
 export const FLOOR = 50;
-
-type Rect = (color: string, x: number, y: number, w: number, h: number) => void;
-
-/** 하늘을 몇 단계의 색 띠로 나누고 경계를 체크무늬로 섞는다. */
-function sky(rect: Rect, colors: readonly string[], height: number) {
-  const band = height / colors.length;
-  colors.forEach((color, i) => {
-    const y = Math.round(i * band);
-    rect(color, 0, y, BACKDROP_W, Math.ceil(band));
-    if (i) for (let x = 0; x < BACKDROP_W; x += 2) { rect(color, x, y - 1, 1, 1); rect(colors[i - 1]!, x, y, 1, 1); }
-  });
-}
 
 /** 배경을 고르지 않았을 때의 저녁 하늘. */
 function evening(rect: Rect) {
@@ -236,6 +227,7 @@ export const BACKDROPS: Readonly<Record<string, (rect: Rect) => void>> = {
   "background.moon-temple": moonTemple,
   "background.volcano": volcano,
   "background.police-street": policeStreet,
+  ...VISTAS,
 };
 
 export function drawBackdrop(ctx: CanvasRenderingContext2D, id: string | undefined) {

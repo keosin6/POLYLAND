@@ -54,6 +54,22 @@ test("기록을 남기면 미션, 랭킹, 프로필에 나타나고 다른 조�
   }
 });
 
+test("전당의 탭을 화면이 바뀌기 전에 잇따라 눌러도 고른 것이 모두 남는다", async ({ page }) => {
+  await enterPlaza(page);
+  await page.goto("/hall");
+  // 한 번에 눌러 첫 이동이 끝나기 전에 두 번째 탭을 누른다.
+  await page.getByLabel("기간").getByRole("link", { name: "이번 주" }).evaluate((week: HTMLElement) => {
+    week.click();
+    setTimeout(() => [...document.querySelectorAll<HTMLElement>("nav a")].find((a) => a.textContent === "반응속도 테스트")!.click(), 20);
+  });
+  await expect(page).toHaveURL(/game=reaction&period=week/);
+  await expect(page.getByRole("link", { name: "이번 주" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("link", { name: "반응속도 테스트" })).toHaveAttribute("aria-current", "true");
+  await page.getByRole("link", { name: "종합" }).click();
+  await expect(page).toHaveURL(/\/hall\?period=week$/);
+  await expect(page.getByRole("link", { name: "종합" })).toHaveAttribute("aria-current", "true");
+});
+
 test("없는 회원의 프로필은 404다", async ({ page }) => {
   await enterPlaza(page);
   expect((await page.goto("/u/없는사람"))!.status()).toBe(404);

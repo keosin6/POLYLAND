@@ -5,7 +5,7 @@ import * as c from "./coiffure";
 import { effectsOf } from "./effects";
 import * as f from "./finery";
 import * as o2 from "./gala";
-import * as g from "./gear";
+import * as g from "./classics";
 import * as h from "./hair";
 import * as n from "./held";
 import * as o from "./outfits";
@@ -13,6 +13,7 @@ import * as p from "./pets";
 import type { AvatarColors, AvatarLook, AvatarPart } from "./sprite";
 import * as s from "./splendor";
 import * as t from "./tresses";
+import * as m from "./moods";
 import { RELICS, THEME_SETS } from "./sets";
 import * as w from "./wings";
 
@@ -140,12 +141,12 @@ export const ITEMS: readonly CatalogItem[] = [
   item(w.angelWings, "천사 날개", "epic", 2500),
   item(w.grandRibbon, "커다란 등 리본", "uncommon", 450),
   item(n.roseBouquet, "장미 꽃다발", "uncommon", 400),
-  item(p.honeyPup, "꿀색 강아지", "rare", 900),
-  item(p.snowBunny, "눈토끼", "rare", 900),
-  item(p.chubbyPenguin, "목도리 펭귄", "rare", 900),
+  item(g.honeyPup, "꿀색 강아지", "rare", 900),
+  item(g.snowBunny, "눈토끼", "rare", 900),
+  item(g.chubbyPenguin, "목도리 펭귄", "rare", 900),
   item(f.catEars, "고양이 귀", "rare", 600),
-  item(f.eyePatch, "검은 안대", "uncommon", 280),
-  item(f.chainGlasses, "금사슬 안경", "uncommon", 320),
+  item(g.eyePatch, "검은 안대", "uncommon", 280),
+  item(g.chainGlasses, "금사슬 안경", "uncommon", 320),
   item(f.laceBoots, "끈 묶은 긴 장화", "uncommon", 300),
   item(f.oddEyes, "짝짝이 눈동자", "rare", 500),
   item(f.rubyEyes, "붉은 눈과 송곳니", "rare", 500),
@@ -159,7 +160,7 @@ export const ITEMS: readonly CatalogItem[] = [
   backdrop("background.sky-isles", "구름 위의 섬", "epic", 1200),
   // 설빔. 2월 말까지 판다.
   ...([
-    [o2.hanbokDress, "꽃자수 한복", 900], [o2.scholarHanbok, "하늘빛 도포", 900], [f.jokduri, "족두리", 400], [f.gat, "구슬 갓", 400], [f.flowerShoes, "꽃신", 250], [n.silkLantern, "청사초롱", 350],
+    [o2.hanbokDress, "꽃자수 한복", 900], [o2.scholarHanbok, "하늘빛 도포", 900], [g.jokduri, "족두리", 400], [f.gat, "구슬 갓", 400], [g.flowerShoes, "꽃신", 250], [n.silkLantern, "청사초롱", 350],
   ] as const).map(([part, name, price]): CatalogItem => ({ ...item(part, name, "limited", price), saleEndsAt: new Date("2027-03-01T00:00:00+09:00") })),
   // 머리 상자
   hair(c.warriorTail, "무사의 높은 묶음", "#33303f", "uncommon", null),
@@ -178,7 +179,7 @@ export const ITEMS: readonly CatalogItem[] = [
   item(f.witchHat, "별 달린 고깔모자", "uncommon", null),
   item(f.captainHat, "선장 모자", "uncommon", null),
   item(f.roseBand, "장미 머리띠", "uncommon", null),
-  item(f.moonPins, "달과 별 머리핀", "uncommon", null),
+  item(g.moonPins, "달과 별 머리핀", "uncommon", null),
   item(f.orchidCrown, "등꽃 화관", "uncommon", null),
   item(f.masquerade, "무도회 가면", "uncommon", null),
   item(o2.roseGown, "장미 겹드레스", "rare", null),
@@ -187,10 +188,10 @@ export const ITEMS: readonly CatalogItem[] = [
   item(o2.archmageRobe, "대마법사의 옷", "rare", null),
   item(o2.shadowCloak, "그림자 망토", "rare", null),
   item(f.crystalTiara, "수정 티아라", "rare", null),
-  item(f.plumeHelm, "붉은 깃 투구", "rare", null),
-  item(f.goldGreaves, "황금 각반", "rare", null),
-  item(f.glassHeels, "유리 구두", "rare", null),
-  item(f.wingedBoots, "날개 장화", "rare", null),
+  item(g.plumeHelm, "붉은 깃 투구", "rare", null),
+  item(g.goldGreaves, "황금 각반", "rare", null),
+  item(g.glassHeels, "유리 구두", "rare", null),
+  item(g.wingedBoots, "날개 장화", "rare", null),
   item(o2.starGown, "별밤 무도회 드레스", "epic", null),
   item(o2.dragonRobe, "곤룡포", "epic", null),
   item(o2.marshalUniform, "총감 정복", "epic", null),
@@ -204,9 +205,9 @@ export const ITEMS: readonly CatalogItem[] = [
   item(n.paintedFan, "매화 부채", "uncommon", null),
   item(n.laceParasol, "레이스 양산", "uncommon", null),
   item(n.lionShield, "별 문장 방패", "uncommon", null),
-  item(p.wispFlame, "푸른 도깨비불", "uncommon", null),
-  item(p.littleGhost, "꼬마 유령", "uncommon", null),
-  item(p.butterflies, "나비 떼", "uncommon", null),
+  item(g.wispFlame, "푸른 도깨비불", "uncommon", null),
+  item(g.littleGhost, "꼬마 유령", "uncommon", null),
+  item(g.butterflies, "나비 떼", "uncommon", null),
   item(f.foxEars, "여우 귀", "uncommon", null),
   item(f.bunnyEars, "토끼 귀 머리띠", "uncommon", null),
   item(f.starShades, "별 안경", "uncommon", null),
@@ -219,7 +220,7 @@ export const ITEMS: readonly CatalogItem[] = [
   item(n.moonStaff, "달의 지팡이", "rare", null),
   item(n.grimoire, "떠 있는 마법서", "rare", null),
   item(n.crystalBow, "수정 활", "rare", null),
-  item(p.scholarOwl, "학자 부엉이", "rare", null),
+  item(g.scholarOwl, "학자 부엉이", "rare", null),
   item(f.demonHorns, "붉은 뿔", "rare", null),
   item(f.foxMask, "여우 가면", "rare", null),
   item(w.dragonWings, "용의 날개", "epic", null),
@@ -227,8 +228,8 @@ export const ITEMS: readonly CatalogItem[] = [
   item(w.foxTails, "여섯 갈래 여우 꼬리", "epic", null),
   item(w.crescentMoon, "등 뒤의 초승달", "epic", null),
   item(n.emberSword, "타오르는 검", "epic", null),
-  item(p.babyDragon, "아기 용", "epic", null),
-  item(p.starPhoenix, "아기 불새", "epic", null),
+  item(g.babyDragon, "아기 용", "epic", null),
+  item(g.starPhoenix, "아기 불새", "epic", null),
   item(p.starRing, "별의 고리", "epic", null),
   item(f.halo, "후광", "epic", null),
   // ---- 움직이는 효과와 더 공들인 차림 ----
@@ -249,7 +250,7 @@ export const ITEMS: readonly CatalogItem[] = [
   item(s.heartShades, "하트 안경", "uncommon", 300),
   item(s.goggles, "황동 고글", "uncommon", 300),
   item(s.bearSlippers, "곰 슬리퍼", "uncommon", 240),
-  item(s.ballet, "발레 신발", "uncommon", 240),
+  item(g.ballet, "발레 신발", "uncommon", 240),
   item(s.rollerSkates, "롤러스케이트", "rare", 500),
   item(n.teaLute, "나그네의 비파", "rare", 700),
   backdrop("background.police-street", "경찰서 앞 네거리", "rare", 800),
@@ -402,6 +403,45 @@ export const ITEMS: readonly CatalogItem[] = [
   hair(t.butterflyClips, "나비 집게 머리", "#e0b060", "uncommon", null),
   hair(t.twoTone, "반반 머리", "#2c2838", "uncommon", null),
   // 세트 상자의 아이템. 이름과 등급은 sets 폴더에 그림과 함께 있다.
+  // 표정과 풍경 상자
+  item(m.heartEyes, "사랑에 빠진 눈", "rare", null),
+  item(m.tearyEyes, "울먹이는 눈", "uncommon", null),
+  item(m.furiousFace, "화가 난 얼굴", "uncommon", null),
+  item(m.dizzyFace, "빙글빙글 어지러운 얼굴", "uncommon", null),
+  item(m.starEyes, "별을 담은 눈", "rare", null),
+  item(m.smugFace, "의기양양한 얼굴", "uncommon", null),
+  item(m.blankStare, "넋이 나간 얼굴", "uncommon", null),
+  item(m.tongueOut, "혀를 쏙 내민 얼굴", "uncommon", null),
+  item(m.freckles, "주근깨 미소", "uncommon", null),
+  item(m.sereneLashes, "긴 속눈썹 감은 눈", "uncommon", null),
+  item(m.rainbowEyes, "무지갯빛 눈", "rare", null),
+  item(m.lightningEyes, "푸르게 빛나는 눈", "epic", null),
+  item(m.abyssEyes, "심연의 눈", "epic", null),
+  item(m.emberEyes, "타오르는 눈", "epic", null),
+  item(m.pixelShades, "네모난 선글라스", "rare", null),
+  item(m.paperGlasses, "빨강 파랑 입체 안경", "uncommon", null),
+  item(m.dreamGoggles, "꿈을 보는 고글", "rare", null),
+  item(m.bubblegum, "풍선껌", "rare", null),
+  item(m.lipRose, "입에 문 장미", "uncommon", null),
+  item(m.noseBandage, "개구쟁이 반창고", "uncommon", null),
+  item(m.balloonBunch, "두둥실 풍선 다발", "epic", null),
+  item(m.flowerLei, "꽃목걸이", "uncommon", null),
+  item(m.retroCamera, "목에 건 사진기", "uncommon", null),
+  item(m.neckHeadphones, "목에 건 헤드폰", "rare", null),
+  item(m.rainbowScarf, "무지개 뜨개 목도리", "uncommon", null),
+  item(m.wishRibbon, "몸보다 큰 리본", "rare", null),
+  backdrop("background.sea-palace", "바닷속 궁전", "epic", null),
+  backdrop("background.star-deck", "별 사이의 관측실", "epic", null),
+  backdrop("background.firework-river", "불꽃놀이 강변", "epic", null),
+  backdrop("background.grand-library", "끝없는 서재", "rare", null),
+  backdrop("background.haunted-manor", "유령 저택", "rare", null),
+  backdrop("background.mist-falls", "무지개 폭포", "rare", null),
+  backdrop("background.snow-village", "눈 내린 마을", "rare", null),
+  backdrop("background.candy-hills", "사탕 언덕", "rare", null),
+  backdrop("background.bamboo-dawn", "대숲의 아침", "uncommon", null),
+  backdrop("background.sunset-rooftop", "노을 지는 옥상", "uncommon", null),
+  backdrop("background.cozy-room", "벽난로가 있는 방", "uncommon", null),
+  backdrop("background.autumn-gate", "단풍 든 홍살문", "uncommon", null),
   ...[...THEME_SETS.flatMap((set) => set.pieces), ...RELICS].map(([part, name, rarity]) => item(part, name, rarity, null)),
 ];
 

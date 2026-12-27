@@ -1,6 +1,7 @@
 import { ADVENTURE } from "./adventure";
 import { BALL } from "./ball";
 import { CRITTER } from "./critter";
+import { DESSERT } from "./dessert";
 import { FABLE } from "./fable";
 import { FOLKLORE } from "./folklore";
 import type { ThemeSet } from "./kit";
@@ -12,6 +13,7 @@ import { PATROL } from "./patrol";
 import { RELICS } from "./relics";
 import { SEASON } from "./season";
 import { STREET } from "./street";
+import { WUXIA } from "./wuxia";
 
 export type { ThemeSet } from "./kit";
 interface SetBox { id: string; name: string; summary: string; sets: readonly ThemeSet[] }
@@ -26,6 +28,8 @@ export const SET_BOXES: readonly SetBox[] = [
   { id: "fable", name: "동화 상자", summary: "티파티와 태엽 인형, 과자 나라처럼 동화책을 펼친 차림이에요", sets: FABLE },
   { id: "nature", name: "숲속 상자", summary: "꽃의 정령과 꿀벌, 사막과 눈의 나라에서 온 차림이에요", sets: NATURE },
   { id: "adventure", name: "모험가 상자", summary: "해적과 마술사, 보안관, 용을 쫓는 기사의 차림이에요", sets: ADVENTURE },
+  { id: "wuxia", name: "강호 상자", summary: "하늘을 도는 일곱 검과 거대 수리검, 팔괘진을 펼치는 무림 고수의 차림이에요", sets: WUXIA },
+  { id: "dessert", name: "디저트 상자", summary: "딸기 케이크와 멜론 소다, 붕어빵과 삼단 아이스크림을 입고 쓰는 차림이에요", sets: DESSERT },
 ];
 /** 낱개 아이템에 세트를 더한 상자. 나머지 아이템은 boxes.ts에 있다. */
 export const MIXED_BOXES = {

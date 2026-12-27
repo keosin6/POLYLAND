@@ -8,7 +8,7 @@ import { band, bell, belt, bow, capelet, crescent, cuffs, dome, ellipse, front, 
 
 // 설화 상자: 저승사자, 도깨비, 용궁, 떠돌이 검객, 달토끼
 /** 엇갈려 여미는 깃 */
-const crossCollar = (b: Parameters<typeof belt>[0], color: string, z: number = Z.neck + 1) => { if (isBack(b)) { b.shape("torso", color, [[20, 27.6], [28, 27.6], [27.4, 30.4], [20.6, 30.4]], { z }); return; } if (isSide(b)) { b.shape("torso", color, [[23, 28], [28, 28], [27.6, 34], [26, 34]], { z }); return; } b.shape("torso", color, [[28, 28], [30, 29.4], [22.4, 37], [20.6, 35.6]], { z: z - 0.1 }); b.shape("torso", color, [[20, 28], [18, 29.4], [26, 37], [27.8, 35.6]], { z }); };
+export const crossCollar = (b: Parameters<typeof belt>[0], color: string, z: number = Z.neck + 1) => { if (isBack(b)) { b.shape("torso", color, [[20, 27.6], [28, 27.6], [27.4, 30.4], [20.6, 30.4]], { z }); return; } if (isSide(b)) { b.shape("torso", color, [[23, 28], [28, 28], [27.6, 34], [26, 34]], { z }); return; } b.shape("torso", color, [[28, 28], [30, 29.4], [22.4, 37], [20.6, 35.6]], { z: z - 0.1 }); b.shape("torso", color, [[20, 28], [18, 29.4], [26, 37], [27.8, 35.6]], { z }); };
 /** 갓. 넓은 챙이 비쳐 보인다. */
 const gat = (b: Parameters<typeof belt>[0], color: string, half: number, tall: number) => { const x = isSide(b) ? 23 : 24; b.shape("head", color, ellipse(x, 10.6, half, 3), { z: Z.hat }); b.shape("head", color, [[x - 7, 9.6], [x - 6, 9.6 - tall], [x, 8.6 - tall], [x + 6, 9.6 - tall], [x + 7, 9.6], [x, 11.4]], { z: Z.hat + 0.2, lift: 0.1 }); };
 
