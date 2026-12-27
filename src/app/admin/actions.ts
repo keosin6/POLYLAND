@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
-import { AdminError, changeSuspension, revokeRecord, setGameEnabled } from "@/modules/admin/admin";
+import { AdminError, changeSuspension, revokeRecord, setEventPaused, setGameEnabled, setOpeningDay } from "@/modules/admin/admin";
 import { requireRole, type Member } from "@/modules/auth/session";
 
 export type AdminResult = { ok: boolean; message: string } | null;
@@ -28,6 +28,14 @@ export async function manage(_: AdminResult, form: FormData): Promise<AdminResul
     if (action === "open" || action === "close") {
       await setGameEnabled(db, actor, target, action === "open", reason);
       return action === "open" ? "게임을 열었어요." : "게임을 닫았어요.";
+    }
+    if (action === "pause" || action === "resume") {
+      await setEventPaused(db, actor, target, action === "pause", reason);
+      return action === "pause" ? "이벤트를 멈췄어요." : "이벤트를 다시 열었어요.";
+    }
+    if (action === "opening") {
+      await setOpeningDay(db, actor, form.get("day"), reason);
+      return "개장일을 바꿨어요. 이벤트 일정도 함께 옮겼어요.";
     }
     if (!UUID.test(target)) throw new AdminError("대상을 찾을 수 없어요.");
     if (action === "suspend" || action === "restore") {

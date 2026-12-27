@@ -1,0 +1,45 @@
+.event { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 32px; align-items: start; margin-bottom: 48px; }
+.event h2 { font: 700 32px/1.3 var(--font-pixel); }
+.event > div:last-of-type { display: grid; justify-items: start; gap: 10px; }
+.scene { overflow: hidden; clip-path: var(--pixel-corner); }
+.scene canvas { display: block; max-width: 100%; height: auto; }
+.when { color: var(--mist); }
+.when b { display: inline-block; margin-left: 6px; font: 15px/1.4 var(--font-pixel-15); color: var(--lamp); }
+.claim { display: grid; justify-items: start; gap: 10px; }
+.missions { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+.missions li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-content: start; align-items: center; padding: 14px 0; border-top: 1px solid #343d60; }
+.missions strong { font-weight: 600; }
+.missions b { text-align: right; font: 15px/1.4 var(--font-pixel-15); color: var(--lamp); }
+.missions b span { display: block; color: var(--parchment); }
+.missions small { min-width: 88px; text-align: right; font-size: 14px; color: var(--mist); }
+.missions li[data-ready] small { color: var(--lamp); }
+.missions li[data-done] :is(strong, b, b span) { color: var(--mist); }
+.missions progress { appearance: none; width: 100%; height: 12px; border: 0; background: #0f1323; }
+.missions progress::-webkit-progress-bar { background: #0f1323; }
+.missions progress::-webkit-progress-value { background: var(--lamp); }
+.missions progress::-moz-progress-bar { background: var(--lamp); }
+.missions li[data-done] progress::-webkit-progress-value { background: var(--moss); }
+.missions li[data-done] progress::-moz-progress-bar { background: var(--moss); }
+.none { font-size: 17px; }
+.note { max-width: 64ch; margin: 12px 0 0; font-size: 14px; color: var(--mist); }
+.title { margin: 48px 0 18px; font: 700 24px/1.35 var(--font-pixel); }
+.coming { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 40px; }
+.coming li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
+.coming h3 { font: 700 18px/1.4 var(--font-pixel); }
+.coming li > div:last-child { display: grid; gap: 4px; font-size: 15px; }
+.later { margin-top: 28px; }
+.later summary { width: fit-content; margin-bottom: 20px; padding: 11px 14px; cursor: pointer; font: 15px/1.2 var(--font-pixel-15); background: var(--ink-raised); clip-path: var(--pixel-corner); }
+.later summary:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
+.prizes { font-size: 14px; color: var(--mist); }
+.past { list-style: none; margin: 0; padding: 0; max-width: 760px; }
+.past li { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 12px 0; border-top: 1px solid #343d60; }
+.past span { flex: 1; font-size: 14px; color: var(--mist); }
+.past b { font: 15px/1.4 var(--font-pixel-15); color: var(--lamp); }
+.links { display: flex; gap: 20px; margin-top: 32px; }
+@media (max-width: 960px) { .coming { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .event, .missions { grid-template-columns: minmax(0, 1fr); }
+  .scene { justify-self: start; }
+  .coming li { grid-template-columns: 120px minmax(0, 1fr); }
+  .past span { flex-basis: 100%; order: 3; }
+}

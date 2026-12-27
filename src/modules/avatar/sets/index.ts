@@ -5,6 +5,7 @@ import { DESSERT } from "./dessert";
 import { FABLE } from "./fable";
 import { FOLKLORE } from "./folklore";
 import { HANGOUT_SETS, HANGOUTS } from "./hangout";
+import { KEEPSAKES } from "./keepsakes";
 import type { ThemeSet } from "./kit";
 import { MACHINE } from "./machine";
 import { MASCOT_SETS, MASCOTS } from "./mascot";
@@ -46,6 +47,8 @@ export const BOXES_WITH_SETS: readonly SetBox[] = [...Object.values(MIXED_BOXES)
 export const THEME_SETS: readonly ThemeSet[] = BOXES_WITH_SETS.flatMap((b) => b.sets);
 /** 상자에는 있지만 세트에 속하지 않는 아이템 */
 export { HANGOUTS, MASCOTS, RELICS };
+/** 상자에 없고 이벤트에서만 받는 아이템 */
+export { KEEPSAKES };
 export const setPieces = (set: ThemeSet) => set.pieces.map(([part]) => part.id);
 /** 한 벌을 다 갖춰 입은 모습. 한 칸에 두 개면 앞의 것을 입는다. */
 export const setLook = (set: ThemeSet) => set.pieces.filter(([part], i) => set.pieces.findIndex(([p]) => p.slot === part.slot) === i).map(([part]) => part.id);

@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, or } from "drizzle-orm";
+import { and, asc, eq, gte, lt, or } from "drizzle-orm";
 import type { Db } from "@/db";
 import { gameRuns, missionProgress, missions } from "@/db/schema";
 import { findGame, rewardFor } from "@/games/catalog";
@@ -26,6 +26,16 @@ const counts = (run: CountedRun) => {
   return !!game && rewardFor(game, run.mode, run.score) > 0;
 };
 
+/** 기간 안에 끝난, 미션에 세는 판 */
+export async function getCountedRuns(db: Db, userId: string, from: Date, to?: Date): Promise<CountedRun[]> {
+  const runs = await db
+    .select({ gameId: gameRuns.gameId, mode: gameRuns.mode, score: gameRuns.score, reward: gameRuns.reward, endedAt: gameRuns.endedAt })
+    .from(gameRuns)
+    // 판은 6시간 안에 끝나므로 시작 시각으로 먼저 좁혀 색인을 쓴다.
+    .where(and(eq(gameRuns.userId, userId), eq(gameRuns.status, "verified"), gte(gameRuns.startedAt, new Date(from.getTime() - 6 * 3_600_000)), gte(gameRuns.endedAt, from), to && lt(gameRuns.endedAt, to)));
+  return (runs as CountedRun[]).filter(counts);
+}
+
 export interface MissionStatus { id: string; period: MissionPeriod; title: string; target: number; rewardPoints: number; progress: number; done: boolean }
 
 /**
@@ -34,19 +44,14 @@ export interface MissionStatus { id: string; period: MissionPeriod; title: strin
  */
 export async function getMissions(db: Db, userId: string, now = new Date()): Promise<MissionStatus[]> {
   const weekStart = startOfKstWeek(now);
-  const [defined, runs, claimed] = [
+  const [defined, counted, claimed] = [
     await db.select().from(missions).where(eq(missions.active, true)).orderBy(asc(missions.period), asc(missions.rewardPoints), asc(missions.id)),
-    await db
-      .select({ gameId: gameRuns.gameId, mode: gameRuns.mode, score: gameRuns.score, reward: gameRuns.reward, endedAt: gameRuns.endedAt })
-      .from(gameRuns)
-      // 판은 6시간 안에 끝나므로 시작 시각으로 먼저 좁혀 색인을 쓴다.
-      .where(and(eq(gameRuns.userId, userId), eq(gameRuns.status, "verified"), gte(gameRuns.startedAt, new Date(weekStart.getTime() - 6 * 3_600_000)), gte(gameRuns.endedAt, weekStart))),
+    await getCountedRuns(db, userId, weekStart),
     await db
       .select({ id: missionProgress.missionId, periodKey: missionProgress.periodKey })
       .from(missionProgress)
       .where(and(eq(missionProgress.userId, userId), or(...Object.values(PERIODS).map((p) => eq(missionProgress.periodKey, p.key(now)))))),
   ];
-  const counted = (runs as CountedRun[]).filter(counts);
   return defined.flatMap((m) => {
     const metric = METRICS[m.metric];
     if (!metric) return [];

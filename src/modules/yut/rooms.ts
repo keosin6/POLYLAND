@@ -1,8 +1,9 @@
 import { randomInt } from "node:crypto";
 import { and, count, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { games, yutMembers, yutRooms } from "@/db/schema";
+import { games, yutMembers, yutRooms, yutThrows } from "@/db/schema";
 import type { User } from "@/modules/auth/session";
+import { kstDate } from "@/lib/time";
 import { hasRole } from "@/modules/auth/roles";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { findRoom, ROOMS, YUT_ID } from "./config";
@@ -89,6 +90,7 @@ export async function playRoom(db: Db, user: Pick<User, "id" | "nickname" | "rol
     // 누가 드나드는 것은 상관없으므로 step이 아니라 event로 가린다.
     if ((action.kind === "throw" || action.kind === "move") && action.event !== room.state.event) throw new YutError("그사이 차례가 지났어요.");
     act(room, { now, roll }, { id: user.id, name: user.nickname!, leads: hasRole(user, "moderator") }, action);
+    if (action.kind === "throw") await tx.insert(yutThrows).values({ userId: user.id, day: kstDate(new Date(now)), throws: 1 }).onConflictDoUpdate({ target: [yutThrows.userId, yutThrows.day], set: { throws: sql`${yutThrows.throws} + 1` } });
   });
   return news(db, roomId, { step, roster }, now);
 }

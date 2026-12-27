@@ -127,6 +127,13 @@
       "when": 1798292935491,
       "tag": "0017_townsfolk",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798376394980,
+      "tag": "0018_events",
+      "breakpoints": true
     }
   ]
 }

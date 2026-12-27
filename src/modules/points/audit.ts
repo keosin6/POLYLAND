@@ -65,6 +65,10 @@ const CHECKS = sql`
     from attendance d full join (select * from point_transactions where reason = 'attendance') t on t.id = d.transaction_id
     where coalesce(d.reward, 0) <> coalesce(t.amount, 0) or d.user_id <> t.user_id
   union all
+  select '이벤트 보상과 원장', coalesce(e.user_id || ':' || e.event_id || ':' || e.mission_id, t.idempotency_key), coalesce(e.points, 0)::float8, coalesce(t.amount, 0)::float8
+    from event_rewards e full join (select * from point_transactions where reason = 'event') t on t.id = e.transaction_id
+    where coalesce(e.points, 0) <> coalesce(t.amount, 0) or e.user_id <> t.user_id
+  union all
   select '심부름 기록과 보상', coalesce(e.user_id || ':' || e.day || ':' || e.slot, t.idempotency_key), coalesce(e.reward, 0)::float8, coalesce(t.amount, 0)::float8
     from (select * from folk_errands where transaction_id is not null) e full join (select * from point_transactions where reason = 'errand') t on t.id = e.transaction_id
     where coalesce(e.reward, 0) <> coalesce(t.amount, 0) or e.user_id <> t.user_id

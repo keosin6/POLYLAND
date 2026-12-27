@@ -13,6 +13,7 @@ export interface PointEntry {
   missionTitle: string | null;
   achievementTitle: string | null;
   casinoGame: string | null;
+  eventId: string | null;
 }
 
 /** 최근 거래부터. before에 마지막 id를 넘기면 그 앞의 거래를 돌려준다. */
@@ -21,6 +22,7 @@ export function getPointHistory(db: Db, userId: string, limit: number, before?: 
     .select({
       id: pointTransactions.id, amount: pointTransactions.amount, balanceAfter: pointTransactions.balanceAfter,
       reason: pointTransactions.reason, createdAt: pointTransactions.createdAt, gameId: gameRuns.gameId, itemName: items.name, missionTitle: missions.title, achievementTitle: achievements.title, casinoGame: casinoRounds.game,
+      eventId: sql<string | null>`case when ${pointTransactions.reason} = 'event' then split_part(${pointTransactions.idempotencyKey}, ':', 3) end`,
     })
     .from(pointTransactions)
     .leftJoin(purchases, eq(purchases.transactionId, pointTransactions.id))

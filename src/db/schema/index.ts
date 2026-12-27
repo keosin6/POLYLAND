@@ -7,3 +7,4 @@ export * from "./casino";
 export * from "./yut";
 export * from "./duel";
 export * from "./folk";
+export * from "./events";

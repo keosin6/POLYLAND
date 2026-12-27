@@ -15,6 +15,7 @@ import { applyPoints, getBalance } from "@/modules/points/ledger";
 import { revokeRun } from "@/modules/runs/revoke";
 import { finishRun, startRun } from "@/modules/runs/runs";
 import { purchaseItem } from "@/modules/shop/shop";
+import { eventOf } from "@/modules/events/catalog";
 import { createTestDb, createUser } from "./helpers";
 
 const T0 = new Date("2027-01-11T03:00:00Z").getTime();
@@ -118,8 +119,10 @@ it("도감은 얻는 방법을 알려 주고, 더는 얻을 수 없는 아이템
   expect(find(after, "hat.night-cap")).toMatchObject({ source: "판매가 끝났어요", gone: true });
   expect(find(during, "hat.laurel")!.source).toBe("숨은 업적 보상");
   expect(find(during, "background.clock-tower")!.source).toBe("업적 '시계탑지기' 보상");
+  // 같은 날 끝나는 개장 50일 잔치의 케이크 모자도 함께 빠진다.
+  expect([find(during, "hat.fifty-cake")!.gone, find(after, "hat.fifty-cake")!.gone]).toEqual([false, true]);
   const seasonal = ITEMS.filter((i) => i.saleEndsAt).length;
-  expect(completion(after)).toEqual({ owned: 1, total: completion(during).total - seasonal });
+  expect(completion(after)).toEqual({ owned: 1, total: completion(during).total - seasonal - 1 });
 });
 
 it("업적 목록이 스스로 어긋나지 않는다", async () => {
@@ -128,7 +131,7 @@ it("업적 목록이 스스로 어긋나지 않는다", async () => {
     expect(a.id).not.toContain(":");
     if (a.rewardItemId) expect(ITEMS.find((i) => i.id === a.rewardItemId)?.price, a.id).toBeNull();
   }
-  // 업적으로만 얻는 아이템과 칭호는 모두 어떤 업적의 보상이다.
+  // 이벤트 칭호를 뺀 모든 칭호는 어떤 업적의 보상이다.
   const rewards = ACHIEVEMENTS.map((a) => a.rewardItemId);
-  for (const i of ITEMS.filter((x) => x.slot === "title")) expect(rewards).toContain(i.id);
+  for (const i of ITEMS.filter((x) => x.slot === "title" && !eventOf(x.id))) expect(rewards).toContain(i.id);
 });

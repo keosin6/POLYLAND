@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Db } from "@/db";
-import { games, yutMembers, yutRooms } from "@/db/schema";
+import { games, yutMembers, yutRooms, yutThrows } from "@/db/schema";
 import { YUT_ID } from "@/modules/yut/config";
 import { ABSENT_MS } from "@/modules/yut/room";
 import { getGathering, getRooms, playRoom, sweepRooms, type RoomRequest } from "@/modules/yut/rooms";
@@ -23,7 +23,7 @@ const send = (p: Person, room: string, r: object, now: number) => playRoom(db, p
 
 it("두 사람이 편을 갈라 끝까지 두고, 바뀐 것이 없으면 판을 다시 보내지 않는다", async () => {
   const a = await person(), b = await person(), guest = await person();
-  let now = 1_800_000_000_000;
+  let now = 1_800_000_000_000, threw = 0;
   await send(a, "big", { kind: "join", team: null }, now);
   let news = await send(b, "big", { kind: "join", team: null }, now);
   expect(news.members!.map((m) => m.team)).toEqual([0, 1]);
@@ -46,6 +46,7 @@ it("두 사람이 편을 갈라 끝까지 두고, 바뀐 것이 없으면 판을
       await expect(playRoom(db, who === a ? b : a, "big", { kind: "throw", event: v.event, step: news.step, roster: 0 }, now)).rejects.toThrow("차례가 지났어요");
     }
     const o = v.options[i % (v.options.length || 1)];
+    if (v.stage === "throw") threw++;
     news = await playRoom(db, who, "big", { step: news.step, roster: -1, event: v.event, ...(v.stage === "throw" ? { kind: "throw" } : { kind: "move", piece: o!.piece, roll: o!.roll }) } as RoomRequest, now);
   }
   expect(news.view!.phase).toBe("over");
@@ -56,6 +57,10 @@ it("두 사람이 편을 갈라 끝까지 두고, 바뀐 것이 없으면 판을
   await db.update(yutMembers).set({ seenAt: new Date(now) });
   const later = await send(guest, "big", { kind: "look" }, now + ABSENT_MS + 60_000);
   expect(later).toMatchObject({ members: [], view: { phase: "wait", host: null } });
+  // 직접 던진 것만 이벤트에 센다. 거절된 요청은 세지 않는다.
+  const thrown = await db.select().from(yutThrows);
+  expect(new Set(thrown.map((t) => t.userId))).toEqual(new Set([a.id, b.id]));
+  expect(thrown.reduce((sum, t) => sum + t.throws, 0)).toBe(threw);
 });
 
 it("혼자 시작하면 상대 편은 컴퓨터가 두고, 쉬는 중에는 들어갈 수 없다", async () => {

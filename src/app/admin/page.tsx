@@ -9,6 +9,9 @@ import { CASINO_ID } from "@/modules/casino/config";
 import { FLOW_LEAST, getFlows } from "@/modules/casino/tables";
 import { DUEL_ID } from "@/modules/duel/games";
 import { YUT_ID } from "@/modules/yut/config";
+import { findEvent, schedule } from "@/modules/events/catalog";
+import { getEventSettings } from "@/modules/events/events";
+import { eventDates, PHASES } from "../events/labels";
 import { getBalance } from "@/modules/points/ledger";
 import { getClosedGames, getRecentRuns } from "@/modules/runs/runs";
 import { SectionPage } from "@/ui/SectionPage";
@@ -18,10 +21,10 @@ import { ReasonForm } from "./ReasonForm";
 
 export const metadata: Metadata = { title: "운영실" };
 
-const TABS = [["", "살펴볼 기록"], ["members", "회원"], ["games", "게임"], ["log", "운영 기록"]] as const;
+const TABS = [["", "살펴볼 기록"], ["members", "회원"], ["games", "게임"], ["events", "이벤트"], ["log", "운영 기록"]] as const;
 const ROLES = { member: "조직원", moderator: "운영자", admin: "관리자" } as const;
 const STATUS = { active: "활동 중", pending: "닉네임 정하기 전", suspended: "정지됨", deleted: "탈퇴" } as const;
-const ACTIONS: Record<string, string> = { "user.suspend": "회원 정지", "user.restore": "정지 해제", "user.withdraw": "탈퇴 처리", "user.role": "역할 변경", "run.revoke": "기록 취소", "game.open": "게임 열기", "game.close": "게임 닫기", "points.mismatch": "포인트 검사 경고" };
+const ACTIONS: Record<string, string> = { "user.suspend": "회원 정지", "user.restore": "정지 해제", "user.withdraw": "탈퇴 처리", "user.role": "역할 변경", "run.revoke": "기록 취소", "game.open": "게임 열기", "game.close": "게임 닫기", "event.pause": "이벤트 멈추기", "event.resume": "이벤트 다시 열기", "event.opening": "개장일 바꾸기", "points.mismatch": "포인트 검사 경고" };
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const DAY = 86_400_000;
 const REVOKE_NOTE = "순위를 다시 계산하고 이 판의 보상을 회수해요. 되돌릴 수 없어요.";
@@ -47,7 +50,7 @@ function AuditList({ rows }: { rows: Awaited<ReturnType<typeof getAuditLogs>>["r
           <li key={r.id}>
             <time dateTime={r.createdAt.toISOString()}>{formatKst(r.createdAt)}</time>
             <div>
-              <strong>{ACTIONS[r.action] ?? r.action}</strong> {r.targetType === "system" ? "" : r.targetType === "game" ? gameLabel(r.targetId) : (r.subject ?? "탈퇴한 회원")}
+              <strong>{ACTIONS[r.action] ?? r.action}</strong> {r.targetType === "system" ? "" : r.targetType === "event" ? (findEvent(r.targetId)?.title ?? r.targetId) : r.targetType === "game" ? gameLabel(r.targetId) : (r.subject ?? "탈퇴한 회원")}
               {r.gameId && ` · ${gameLabel(r.gameId)} ${scoreLabel(r.gameId, r.score ?? 0)}`}
               {detail.from && detail.to && ` · ${ROLES[detail.from]}에서 ${ROLES[detail.to]}으로`}
               {!!detail.reward && ` · ${detail.reward}포인트 중 ${detail.collected}포인트 회수`}
@@ -154,6 +157,30 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   };
 
+  const eventList = async () => {
+    const { opening, paused } = await getEventSettings(db), admin = hasRole(actor, "admin"), list = schedule(opening, new Date());
+    return (
+      <>
+        <p className={styles.note}>날짜가 되면 저절로 열리고, 끝나면 저절로 닫혀요. 멈추면 다시 열 때까지 아무도 보상을 받을 수 없어요.{!admin && " 바꾸는 일은 관리자만 할 수 있어요."}</p>
+        <ul className={styles.rows}>
+          <li>
+            <div><strong>개장일</strong><b>{opening}</b><p>개장 축제, 이웃 사귀기 주간, 50일 잔치가 이 날짜를 따라 움직여요.</p></div>
+            {admin && list.find((s) => s.event.id === "opening")!.phase === "upcoming" && <ReasonForm key={opening} action="opening" target="opening" name="개장일" label="바꾸기" day={opening} />}
+          </li>
+          {list.map((s) => {
+            const { id, title } = s.event, off = paused.includes(id);
+            return (
+              <li key={id}>
+                <div><strong>{title}</strong><b>{off ? "멈춤" : PHASES[s.phase]}</b><p>{eventDates(s)}</p></div>
+                {admin && s.phase !== "past" && <ReasonForm key={String(off)} action={off ? "resume" : "pause"} target={id} name={title} label={off ? "다시 열기" : "멈추기"} />}
+              </li>
+            );
+          })}
+        </ul>
+      </>
+    );
+  };
+
   const log = async () => {
     const page = Math.min(10_000, Math.max(0, Math.floor(Number(text("page"))) || 0));
     const { rows, pages } = await getAuditLogs(db, { page });
@@ -170,7 +197,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <nav className={styles.tabs} aria-label="운영 메뉴">
         {TABS.map(([id, title]) => <Link key={id} href={id ? `/admin?tab=${id}` : "/admin"} aria-current={id === tab ? "page" : undefined}>{title}</Link>)}
       </nav>
-      {await { "": review, members, games: gameList, log }[tab]()}
+      {await { "": review, members, games: gameList, events: eventList, log }[tab]()}
     </SectionPage>
   );
 }

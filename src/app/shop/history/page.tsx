@@ -5,6 +5,7 @@ import { findGame } from "@/games/catalog";
 import { formatKst } from "@/lib/time";
 import { requireUser } from "@/modules/auth/session";
 import { casinoGame } from "@/modules/casino/config";
+import { findEvent } from "@/modules/events/catalog";
 import { getPointHistory, type PointEntry } from "@/modules/points/history";
 import { getBalance } from "@/modules/points/ledger";
 import { SectionPage } from "@/ui/SectionPage";
@@ -14,12 +15,13 @@ export const metadata: Metadata = { title: "포인트 내역" };
 const PAGE = 30;
 
 const REASONS: Record<PointEntry["reason"], string> = {
-  game_reward: "게임 보상", mission_reward: "미션 보상", achievement_reward: "업적 보상", purchase: "아이템 구매", refund: "환불", admin_adjust: "운영자 조정", box: "랜덤 상자", attendance: "출석 보상", bet: "도박장에서 걸기", payout: "도박장에서 받기", fine: "경찰 출동 벌금", errand: "주민 심부름", gift: "주민에게 선물",
+  game_reward: "게임 보상", mission_reward: "미션 보상", achievement_reward: "업적 보상", purchase: "아이템 구매", refund: "환불", admin_adjust: "운영자 조정", box: "랜덤 상자", attendance: "출석 보상", bet: "도박장에서 걸기", payout: "도박장에서 받기", fine: "경찰 출동 벌금", errand: "주민 심부름", gift: "주민에게 선물", event: "이벤트 보상",
 };
 
 const titleOf = (entry: PointEntry) => {
   if (entry.missionTitle) return `미션: ${entry.missionTitle}`;
   if (entry.achievementTitle) return `업적: ${entry.achievementTitle}`;
+  if (entry.eventId) return `이벤트: ${findEvent(entry.eventId)?.title ?? "지난 이벤트"}`;
   if (entry.reason === "box") return `랜덤 상자: ${entry.itemName}`;
   if (entry.casinoGame) return `${entry.casinoGame === "duel" ? "1대1 대결" : (casinoGame(entry.casinoGame)?.title ?? "도박장")} ${entry.reason === "bet" ? "걸기" : "받기"}`;
   const subject = entry.itemName ?? (entry.gameId && findGame(entry.gameId)?.title);

@@ -14,7 +14,7 @@ import type { AvatarColors, AvatarLook, AvatarPart } from "./sprite";
 import * as s from "./splendor";
 import * as t from "./tresses";
 import * as m from "./moods";
-import { HANGOUTS, MASCOTS, RELICS, THEME_SETS } from "./sets";
+import { HANGOUTS, KEEPSAKES, MASCOTS, RELICS, THEME_SETS } from "./sets";
 import * as w from "./wings";
 
 export type Rarity = "common" | "uncommon" | "rare" | "epic" | "limited";
@@ -385,6 +385,8 @@ export const ITEMS: readonly CatalogItem[] = [
   title("title.lightning", "번개 손", "rare"),
   title("title.courier", "마을의 우체부", "epic"),
   title("title.neighbor", "모두의 이웃", "epic"),
+  title("title.founder", "개장 공신", "limited"),
+  title("title.yut-master", "설날 윷꾼", "limited"),
   backdrop("background.harbor", "노을 항구", "uncommon", 400),
   backdrop("background.star-hill", "별빛 언덕", "rare", 600),
   backdrop("background.lantern-alley", "등불 골목", "rare", 700),
@@ -442,7 +444,7 @@ export const ITEMS: readonly CatalogItem[] = [
   backdrop("background.sunset-rooftop", "노을 지는 옥상", "uncommon", null),
   backdrop("background.cozy-room", "벽난로가 있는 방", "uncommon", null),
   backdrop("background.autumn-gate", "단풍 든 홍살문", "uncommon", null),
-  ...[...THEME_SETS.flatMap((set) => set.pieces), ...RELICS, ...MASCOTS, ...HANGOUTS].map(([part, name, rarity, color]) => (color ? hair(part, name, color, rarity, null) : item(part, name, rarity, null))),
+  ...[...THEME_SETS.flatMap((set) => set.pieces), ...RELICS, ...MASCOTS, ...HANGOUTS, ...KEEPSAKES].map(([part, name, rarity, color]) => (color ? hair(part, name, color, rarity, null) : item(part, name, rarity, null))),
 ];
 
 const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));

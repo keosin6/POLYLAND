@@ -3,6 +3,9 @@ import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { queryRows } from "@/db/rows";
 import { auditLogs, gameRuns, games, users } from "@/db/schema";
+import { findEvent, schedule } from "@/modules/events/catalog";
+import { getEventSettings, saveEventSettings } from "@/modules/events/events";
+import { kstDate } from "@/lib/time";
 import { restoreUser, suspendUser } from "@/modules/auth/lifecycle";
 import { hasRole, ROLE_RANK, type User } from "@/modules/auth/roles";
 import { revokeRun } from "@/modules/runs/revoke";
@@ -124,4 +127,33 @@ export async function getAuditLogs(db: Db, { page = 0, userId }: { page?: number
     db.select({ n: count() }).from(auditLogs).where(about || undefined),
   ]);
   return { rows, pages: Math.max(1, Math.ceil(total!.n / PAGE)) };
+}
+
+/** 이벤트를 멈추거나 다시 연다. 멈춘 동안에는 보상을 받을 수 없지만, 한 일은 그대로 세어 둔다. */
+export async function setEventPaused(db: Db, actor: Actor, eventId: string, pause: boolean, rawReason: unknown) {
+  if (!hasRole(actor, "admin")) throw new AdminError("관리자만 이벤트를 바꿀 수 있어요.");
+  const reason = cleanReason(rawReason);
+  if (!findEvent(eventId)) throw new AdminError("이벤트를 찾을 수 없어요.");
+  await db.transaction(async (tx) => {
+    const now = await getEventSettings(tx);
+    if (now.paused.includes(eventId) === pause) throw new AdminError(pause ? "이미 멈춘 이벤트예요." : "이미 열려 있는 이벤트예요.");
+    await saveEventSettings(tx, { ...now, paused: pause ? [...now.paused, eventId] : now.paused.filter((id) => id !== eventId) });
+    await tx.insert(auditLogs).values({ actorId: actor.id, action: pause ? "event.pause" : "event.resume", targetType: "event", targetId: eventId, detail: { reason } });
+  });
+}
+
+/** 개장일을 바꾼다. 개장일에 맞춘 이벤트가 모두 함께 옮겨 간다. 이미 받은 보상은 다시 받을 수 없다. */
+export async function setOpeningDay(db: Db, actor: Actor, day: unknown, rawReason: unknown, now = new Date()) {
+  if (!hasRole(actor, "admin")) throw new AdminError("관리자만 개장일을 바꿀 수 있어요.");
+  const reason = cleanReason(rawReason), time = typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) ? Date.parse(day) : NaN;
+  if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== day) throw new AdminError("개장일을 골라 주세요.");
+  if (day < kstDate(now)) throw new AdminError("지난 날짜로는 바꿀 수 없어요.");
+  if (time > now.getTime() + 366 * 86_400_000) throw new AdminError("1년 안의 날짜를 골라 주세요.");
+  await db.transaction(async (tx) => {
+    const before = await getEventSettings(tx), opening = schedule(before.opening, now).find((s) => s.event.id === "opening")!;
+    if (before.opening === day) throw new AdminError("지금과 같은 날짜예요.");
+    if (opening.phase !== "upcoming") throw new AdminError("개장 축제가 이미 시작해서 바꿀 수 없어요.");
+    await saveEventSettings(tx, { ...before, opening: day });
+    await tx.insert(auditLogs).values({ actorId: actor.id, action: "event.opening", targetType: "system", targetId: "opening", detail: { reason: `${before.opening}에서 ${day}(으)로: ${reason}` } });
+  });
 }
