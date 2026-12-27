@@ -15,4 +15,5 @@
   .title { padding: 24px 18px 22px; gap: 14px; }
   .title h1 { font-size: 24px; }
   .content { padding: 28px 18px; }
+  .dock { padding-inline: 8px; }
 }

@@ -26,3 +26,4 @@
 .today li[data-call] a { color: #2a1b22; }
 .today li:not([data-call]) a:hover { color: var(--lamp); }
 @media (max-width: 720px) { .today { margin-top: 10px; font-size: 13px; } }
+@media (max-width: 720px) { .bottom { padding-inline: 8px; } }

@@ -35,13 +35,14 @@ export function AlkkagiBoard({ state, side, active, onMove }: BoardProps<Alkkagi
     const start = performance.now();
     let seen = 0;
     let id = requestAnimationFrame(function draw(now) {
-      const n = Math.floor((now - start) / (1000 / 60));
+      // 화면 갱신 시각은 start보다 조금 앞설 수 있다.
+      const n = Math.max(0, Math.floor((now - start) / (1000 / 60)));
       if (n >= frames.length) {
         if (frames.length > seen + 1) clashRef.current(frames, seen + 1, frames.length - 1);
         setStones(state.stones); setMoving(false); return; }
       setMoving(true);
       if (n > seen) { clashRef.current(frames, seen + 1, n); seen = n; }
-      setStones(frames[Math.max(0, n)]!);
+      setStones(frames[n]!);
       id = requestAnimationFrame(draw);
     });
     return () => cancelAnimationFrame(id);

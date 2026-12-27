@@ -15,7 +15,7 @@ export default async function YutPage() {
   const user = await requireUser(), db = getDb();
   const [rooms, open] = await Promise.all([getRooms(db, user.id), isYutOpen(db)]);
   return (
-    <SectionPage href="/yut" title="윷놀이" summary="편을 갈라 던지고, 업고, 잡고. 혼자 와도 컴퓨터와 할 수 있어요" icon="yut">
+    <SectionPage href="/arcade" title="윷놀이" summary="편을 갈라 던지고, 업고, 잡고. 혼자 와도 컴퓨터와 할 수 있어요" icon="yut">
       {!open && <p className={styles.note}>윷놀이는 지금 쉬는 중이에요. 이미 시작한 판은 끝까지 할 수 있어요.</p>}
       <ul className={styles.rooms}>
         {ROOMS.map((room, i) => {

@@ -5,9 +5,9 @@
 .dock a[aria-current="page"] { color: var(--parchment); background: #39446d; }
 .dock a:focus-visible { outline: none; color: var(--ink); background: var(--parchment); --lamp: #a0502f; }
 
-@media (max-width: 720px) {
-  .dock { width: 100%; }
+@media (max-width: 880px) {
+  .dock { width: 100%; padding: 6px 2px; }
   .dock ul { justify-content: space-between; gap: 0; }
-  .dock li { flex: 1 1 0; min-width: 0; }
-  .dock a { min-width: 0; padding: 9px 1px 8px;  }
+  .dock li { flex: 1 1 auto; min-width: 0; }
+  .dock a { min-width: 0; padding: 9px 0 8px; }
 }

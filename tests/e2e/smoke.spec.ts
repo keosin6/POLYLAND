@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { enterPlaza, expect, test, withoutWebGL } from "./support/login";
 
-const SECTIONS = [["오락실", "/arcade"], ["의상실", "/avatar"], ["명예의 전당", "/hall"], ["도감 서고", "/collection"], ["상점", "/shop"]] as const;
+const SECTIONS = [["오락실", "/arcade"], ["대결장", "/duel"], ["도박장", "/casino"], ["의상실", "/avatar"], ["명예의 전당", "/hall"], ["도감 서고", "/collection"], ["상점", "/shop"]] as const;
 
 function collectErrors(page: Page) {
   const errors: string[] = [];
