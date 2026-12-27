@@ -358,7 +358,7 @@ const crownGlow = (s: Stage, y: number, color: string, light: string) => { s.emi
 const drift = (s: Stage, colors: readonly string[], n = 12, shape: Shape = "dot") => stream(s, n, 1.9, (p, age, r, i) => s.emit(shape, colors[i % colors.length]!, (r(1) - 0.5) * 24, 2 + r(2) * 16 + p * 9, r(3) > 0.4 ? 3 : -3, swell(p), 1, age));
 
 export const ITEM_EFFECTS: Readonly<Record<string, Effect>> = {
-  "glasses.reindeer-head": (s) => { if (s.facing === "back") return; const x = s.facing === "side" ? 9 : 0, beat = 0.6 + 0.4 * sin(s.t * 3.4); s.emit("glow", "#ff5050", x, 24, 9, 0.6 * beat, 20); s.emit("twinkle", "#ffd8d0", x + 1, 25, 10, max(0, sin(s.t * 1.7)), 1); },
+  "glasses.reindeer-head": (s) => { if (s.facing === "back") return; const x = s.facing === "side" ? 8 : 0, beat = 0.6 + 0.4 * sin(s.t * 3.4); s.emit("glow", "#ff5050", x, 25, 9, 0.6 * beat, 17); s.emit("twinkle", "#ffd8d0", x + 1, 26, 10, max(0, sin(s.t * 1.7)), 1); },
   "accessory.jingle-harness": (s) => stream(s, 5, 1.8, (p, age, r) => s.emit("twinkle", "#ffe08a", (r(1) - 0.5) * 18, 13 + (r(2) - 0.5) * 6, s.facing === "back" ? -8 : 8, sin(p * Math.PI), 1, age)),
   "glasses.pink-magical-head": (s) => stream(s, 7, 2, (p, age, r) => s.emit(r(3) > 0.5 ? "star" : "twinkle", ["#ffd0e8", "#d8a0f8", "#fff4b8"][floor(r(4) * 3)]!, (r(1) - 0.5) * 38, 22 + r(2) * 20, 6, sin(p * Math.PI), 0.9, age)),
   "outfit.pink-magical": (s) => stream(s, 14, 1.9, (p, age, r, i) => { const [x, , z] = around(r, 17, 12); s.emit(i % 3 ? "dot" : "star", i % 2 ? "#ffa8d0" : "#e8b8ff", x, 2 + p * 24, z, swell(p), i % 3 ? 2 : 0.8, age); }),

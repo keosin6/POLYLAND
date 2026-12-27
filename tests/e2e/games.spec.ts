@@ -208,7 +208,10 @@ test("숫자 맞히기: 정답을 모르는 채로 힌트를 받고, 맞히면 �
     await page.getByRole("button", { name: "시작하기" }).click();
     const [run] = await (await reply, sql`select evidence from game_runs where status = 'active' and user_id = (select user_id from accounts where account_id = ${id})`);
     const { answer: secret } = (run!.evidence as { state: { answer: string } }).state;
-    expect(await (await reply).text()).not.toContain(secret);
+    // 판 번호는 무작위 글자라 우연히 정답과 같은 숫자가 들어 있을 수 있다.
+    const { runId, ...told } = (await (await reply).json()) as { runId: string };
+    expect(runId).toBeTruthy();
+    expect(JSON.stringify(told)).not.toContain(secret);
     const wrong = [...secret].reverse().join("");
     for (const digit of wrong) await page.getByRole("button", { name: digit, exact: true }).click();
     await page.getByRole("button", { name: "확인하기" }).click();

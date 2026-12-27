@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BACKDROPS } from "./backdrops";
 import { boxOdds, boxOf, BOXES, pick } from "./boxes";
 import { setLook, setPieces, THEME_SETS } from "./sets";
-import { DEFAULT_COLORS, findItem, hairColorOf, isMasked, ITEMS, lookFromItems, STARTER_HAIR, withHairColor, withoutMask } from "./catalog";
+import { DEFAULT_COLORS, findItem, hairColorOf, isMasked, ITEMS, lookFromItems, STARTER_HAIR, wearItem, withHairColor, withoutMask } from "./catalog";
 import { EFFECTS, ITEM_EFFECTS, playEffects } from "./effects";
 import { GLYPHS } from "./glyphs";
 import { parseHex, ramp, skinRamp } from "./shading";
@@ -30,7 +30,7 @@ describe("아바타 레이어", () => {
     const head = findItem("glasses.reindeer-head")!.part!;
     const across = (hat: string, only: "head" | "hat") => { const parts = [head, findItem(hat)!.part!], z = (n: number) => (only === "hat" ? n === 70 : n < 70), xs = drawOps(parts, DEFAULT_COLORS, "front").filter((o) => z(o.z)).flatMap((o) => o.pixels.map(([x]) => x)); return Math.max(...xs) - Math.min(...xs) + 1; };
     expect(across("hat.patrol", "head")).toBeLessThanOrEqual(across("hat.patrol", "hat"));
-    expect(across("hat.halo", "head")).toBeGreaterThan(26);
+    expect(across("hat.halo", "head")).toBeGreaterThan(across("hat.patrol", "head"));
     for (const { part } of ITEMS) if (part?.slot === "hat") for (const facing of FACINGS) for (const { pixels } of drawOps([head, part], DEFAULT_COLORS, facing)) for (const [x, y] of pixels) if (x < -PAD_X || x >= FRAME_W - PAD_X || y + DROP < -PAD_TOP || y + DROP >= FRAME_H - PAD_TOP) throw new Error(`${part.id} ${facing} (${x}, ${y})`);
   });
 
@@ -185,5 +185,21 @@ describe("랜덤 상자", () => {
       const sum = (rarity: string) => boxOdds(box, new Set()).filter((o) => findItem(o.id)!.rarity === rarity).reduce((n, o) => n + o.chance, 0);
       expect([sum("uncommon"), sum("rare"), sum("epic")].map((n) => Math.round(n * 100))).toEqual([60, 30, 10]);
     }
+  });
+});
+
+describe("탈의 크기", () => {
+  /** 입 높이에서 앞머리의 너비 */
+  const width = (worn: readonly string[]) => {
+    const data = composePixels(lookFromItems(worn.reduce<string[]>(wearItem, ["hair.short-chestnut", "face.calm", "outfit.town", "shoes.boots"])), { facings: 1, frames: 1 }), y = PAD_TOP + 17;
+    const xs = Array.from({ length: FRAME_W }, (_, x) => x).filter((x) => data[(y * FRAME_W + x) * 4 + 3]);
+    return xs.at(-1)! - xs[0]! + 1;
+  };
+  // 갈래머리와 삐친 옆머리는 얼굴이 아니다.
+  const heads = ITEMS.filter((i) => i.part?.encloses && !i.id.includes("magical"));
+  it.each(heads.map((i) => [i.name, i.id] as const))("%s: 맨머리보다 조금만 크다", (_, id) => {
+    const bare = width([]);
+    expect(width([id])).toBeGreaterThanOrEqual(bare);
+    expect(width([id])).toBeLessThanOrEqual(bare + 4);
   });
 });

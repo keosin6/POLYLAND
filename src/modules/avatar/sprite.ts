@@ -119,8 +119,7 @@ const tucked = (anchor: Anchor, facing: Facing, x: number) => (facing !== "side"
 const stubby = (anchor: Anchor, y: number) => (anchor.startsWith("leg") && y > KNEE ? KNEE + (y - KNEE) * LEG : y);
 
 /** 모자에 눌린 탈. 정수리는 모자 속에서 한 점으로 모이고, 얼굴은 모자보다 넓지 않게 좁아진다. */
-const FACE_HALF = 11;
-const pinch = (x: number, y: number) => 24 + ((x - 24) * Math.min(FACE_HALF, Math.max(2, 1.2 + (y + 6) * 0.54))) / 14.6;
+const pinch = (x: number, y: number) => 24 + (x - 24) * Math.min(0.92, Math.max(0.2, 0.42 + (y - 7) * 0.06));
 
 /** 겹친 파츠의 경계선. 아래쪽이 가장 짙다. */
 const EDGE = [[0, 1, 0.42], [1, 0, 0.45], [-1, 0, 0.5]] as const;
