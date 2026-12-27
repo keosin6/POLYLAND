@@ -5,11 +5,14 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from "re
 import type { RunResult, StartedRun } from "@/modules/runs/runs";
 import ui from "@/ui/controls.module.css";
 import { fx, pointIn } from "@/ui/fx";
-import { ApiError, finishRun, sendInput, startRun } from "./api";
+import { ApiError, finishRun, sendInput, startRun, syncRun } from "./api";
 import { findGame, formatScore, modesOf } from "./catalog";
 import type { ReplayLog } from "./sdk/types";
 import styles from "./shell.module.css";
 import { GAME_VIEWS, type GameViewProps } from "./views";
+
+/** 답을 받지 못한 입력을 다시 확인하기 전에 쉬는 시간. */
+const RETRY_MS = [500, 1500];
 
 type Phase = "ready" | "starting" | "playing" | "saving" | "done";
 
@@ -24,7 +27,9 @@ export function GameShell({ gameId, howTo, avatar }: { gameId: string; howTo: re
   const [result, setResult] = useState<RunResult | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const board = useRef<HTMLDivElement>(null);
-  const unsaved = useRef<ReplayLog | null>(null);
+  const [unsaved, setUnsaved] = useState<ReplayLog | null>(null);
+  /** 서버가 적용했다고 알려 준 입력의 수 */
+  const applied = useRef(0);
 
   // 판이 열리면 화면 밖에 걸치지 않도록 맞춘다.
   useEffect(() => {
@@ -36,7 +41,8 @@ export function GameShell({ gameId, howTo, avatar }: { gameId: string; howTo: re
     setError(null);
     try {
       const [started, view] = await Promise.all([startRun(gameId, mode), GAME_VIEWS[gameId]!()]);
-      unsaved.current = null;
+      setUnsaved(null);
+      applied.current = 0;
       setResult(null);
       setRun({ started, mode, View: view.default });
       setPhase("playing");
@@ -54,35 +60,41 @@ export function GameShell({ gameId, howTo, avatar }: { gameId: string; howTo: re
 
   const runId = run?.started.runId;
   const send = useCallback(async (input: unknown) => {
-    try {
-      const reply = await sendInput(runId!, input);
-      setError(null);
-      if (reply.result) complete(reply.result);
-      return reply.view;
-    } catch (e) {
-      const failure = e as ApiError;
-      setError(failure);
-      if (!failure.retryable) setPhase("done");
-      return null;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        // 답을 받지 못했어도 서버에는 닿았을 수 있다. 먼저 확인하고, 닿지 않았을 때만 다시 보낸다.
+        let reply = attempt ? await syncRun(runId!) : null;
+        if (!reply || reply.inputs <= applied.current) reply = await sendInput(runId!, input);
+        applied.current = reply.inputs;
+        setError(null);
+        if (reply.result) complete(reply.result);
+        return reply.view;
+      } catch (e) {
+        const failure = e as ApiError, wait = RETRY_MS[attempt];
+        setError(failure);
+        if (!failure.retryable) setPhase("done");
+        else if (wait) { await new Promise((done) => setTimeout(done, wait)); continue; }
+        return null;
+      }
     }
   }, [runId, complete]);
 
   const save = useCallback(async (log: ReplayLog) => {
-    unsaved.current = log;
+    setUnsaved(log);
     setPhase("saving");
     setError(null);
     try {
       complete(await finishRun(runId!, log));
-      unsaved.current = null;
+      setUnsaved(null);
     } catch (e) {
       const failure = e as ApiError;
       setError(failure);
-      if (!failure.retryable) unsaved.current = null;
+      if (!failure.retryable) setUnsaved(null);
       setPhase("done");
     }
   }, [runId, complete]);
 
-  const retrySave = error?.retryable && phase === "done" && result === null && run?.started.seed;
+  const retrySave = phase === "done" && unsaved;
 
   return (
     <div className={styles.shell}>
@@ -103,7 +115,7 @@ export function GameShell({ gameId, howTo, avatar }: { gameId: string; howTo: re
                 ))}
               </fieldset>
             )}
-            {retrySave && <button type="button" className={ui.primary} onClick={() => save(unsaved.current!)}>기록 다시 저장하기</button>}
+            {retrySave && <button type="button" className={ui.primary} onClick={() => save(unsaved)}>기록 다시 저장하기</button>}
             <button type="button" className={retrySave ? ui.secondary : ui.primary} onClick={start} disabled={phase === "starting"}>
               {phase === "starting" ? "판을 준비하는 중" : run ? "한 판 더" : "시작하기"}
             </button>

@@ -1,4 +1,4 @@
-import type { RunErrorCode, RunResult, StartedRun } from "@/modules/runs/runs";
+import type { RunErrorCode, RunResult, StartedRun, TurnReply } from "@/modules/runs/runs";
 import type { ReplayLog } from "./sdk/types";
 
 type ApiErrorCode = RunErrorCode | "signed_out" | "bad_origin" | "too_large" | "server_error" | "network";
@@ -41,5 +41,6 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 export const startRun = (gameId: string, mode: string) => post<StartedRun>("", { gameId, mode });
-export const sendInput = (runId: string, input: unknown) => post<{ view: unknown; result: RunResult | null }>(`/${runId}/input`, { input });
+export const sendInput = (runId: string, input: unknown) => post<TurnReply>(`/${runId}/input`, { input });
+export const syncRun = (runId: string) => post<TurnReply>(`/${runId}/sync`, {});
 export const finishRun = (runId: string, log: ReplayLog) => post<RunResult>(`/${runId}/finish`, log);

@@ -9,6 +9,8 @@ import type { ReplayEvent } from "../sdk/types";
 import type { GameViewProps } from "../views";
 import { bubbleCore, centerOf, MAX_ROWS, MISSES_PER_ROW, ROW_H, SHOOTER, trace, WIDTH, type Aim, type BubbleState } from "./core";
 
+/** 날아가는 빠르기(1초에 지나는 점)와 가장 짧은 시간. 화면을 자주 그리는 기기에서도 같다. */
+const FLY = 180, FLY_MIN = 170;
 const HEIGHT = SHOOTER.y + 14;
 const LINE = MAX_ROWS * ROW_H + 2;
 const COLORS = [["#c4553d", "#ef8d6c", "#7f3024"], ["#e3ad4f", "#fbdc94", "#a06d2c"], ["#7f9c55", "#b0ca82", "#506836"], ["#5a83b0", "#93b8da", "#395a80"], ["#8a63a3", "#b995cd", "#5d3f73"]] as const;
@@ -67,9 +69,9 @@ export default function BubbleShooterView({ seed, mode, finish }: GameViewProps)
 
   useEffect(() => {
     if (!flight) return;
-    let at = 0;
-    let frame = requestAnimationFrame(function fly() {
-      at += 3;
+    const from = performance.now(), last = flight.path.length, ms = Math.max(FLY_MIN, (last / FLY) * 1000);
+    let frame = requestAnimationFrame(function fly(now) {
+      const at = Math.max(0, Math.floor(((now - from) / ms) * last));
       if (at < flight.path.length) {
         setStep(at);
         const p = flight.path[at]!;
@@ -97,10 +99,10 @@ export default function BubbleShooterView({ seed, mode, finish }: GameViewProps)
     const radians = Math.max(-1.42, Math.min(1.42, Math.atan2(old.dx, old.dy) + by));
     return aimAt(SHOOTER.x + Math.sin(radians) * 100, SHOOTER.y - Math.cos(radians) * 100);
   });
-  useKeys((code) => {
+  useKeys((code, repeat) => {
     if (code === "ArrowLeft" || code === "KeyA") turn(-0.035);
     else if (code === "ArrowRight" || code === "KeyD") turn(0.035);
-    else if (code === "Space" || code === "ArrowUp") fire(angle);
+    else if (code === "Space" || code === "ArrowUp") { if (!repeat) fire(angle); }
     else return false;
     return true;
   }, !over);
@@ -132,7 +134,7 @@ export default function BubbleShooterView({ seed, mode, finish }: GameViewProps)
         className={play.stage}
         onPointerMove={(e) => setAngle(pointed(e))}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setAngle(pointed(e)); }}
-        onPointerUp={(e) => fire(pointed(e))}
+        onPointerUp={(e) => { if (e.button === 0 && e.currentTarget.hasPointerCapture(e.pointerId)) fire(pointed(e)); }}
       >
         <PixelCanvas width={WIDTH} height={HEIGHT} label={`버블 슈터 판. 방울이 ${state.rows.length}줄 남음`} draw={draw} />
       </div>

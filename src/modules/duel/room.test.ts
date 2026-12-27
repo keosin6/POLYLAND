@@ -56,3 +56,19 @@ it("나가면 지고 결과가 남으며, 남은 사람은 새 상대를 기다�
   advance(s, [1000, 0], 1000 + ABSENT_MS);
   expect(s.seats).toEqual([null, null]);
 });
+
+it("결과를 보는 중에 상대가 나가도, 스스로 고르기 전에는 새 대결을 시작하지 않는다", () => {
+  const s = ready();
+  act(s, "omok", "b", { kind: "resign" }, c);
+  act(s, "omok", "a", { kind: "again", setup: "" }, c);
+  act(s, "omok", "b", { kind: "leave" }, c);
+  expect(s).toMatchObject({ phase: "over", seats: [{ id: "a" }, null], again: [false, false], result: { winner: 0 } });
+  act(s, "omok", "a", { kind: "again", setup: "" }, c);
+  expect(s).toMatchObject({ phase: "wait", seats: [{ id: "a" }, null] });
+
+  const late = ready();
+  act(late, "omok", "b", { kind: "resign" }, c);
+  act(late, "omok", "a", { kind: "again", setup: "" }, c);
+  advance(late, [ABSENT_MS * 2, 0], ABSENT_MS * 2);
+  expect(late).toMatchObject({ phase: "over", seats: [{ id: "a" }, null], again: [false, false] });
+});

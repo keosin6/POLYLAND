@@ -27,9 +27,11 @@ export function Practice({ game, items }: { game: DuelGameId; items: string[] })
   useEffect(() => { const w = new Worker(new URL("../../ai.worker.ts", import.meta.url), { type: "module" }); worker.current = w; return () => w.terminate(); }, []);
 
   const state = play?.past.at(-1), result = !state || !play ? null : play.resigned ? { winner: play.me ? 0 : 1, reason: "기권" } : rules.result(state);
+  // 알까기는 돌이 모두 멈춘 뒤에 승부를 알린다.
+  const [settled, setSettled] = useState(0), ended = !!result && (!("shots" in state!) || state.shots === settled);
   const duel = useRef<HTMLDivElement>(null);
   // 결과는 그릴 때마다 새로 만들어지므로 끝난 순간만 본다.
-  useChange(!!result, (over) => {
+  useChange(ended, (over) => {
     if (!over || !result || !play) return;
     if (result.winner === play.me) { fx.cheer(duel.current, 3); fx.word(pointIn(duel.current, 0.5, 0.3), "이겼다!", { size: 58, life: 1800, wait: 0.5 }); }
     else if (result.winner !== null) fx.shake(duel.current, 6, 320);
@@ -68,10 +70,10 @@ export function Practice({ game, items }: { game: DuelGameId; items: string[] })
   const back = play.past.findLastIndex((s, i) => i < play.past.length - 1 && s.turn === play.me);
   return (
     <div ref={duel} className={styles.duel} data-playing={!result || undefined}>
-      <div className={styles.board}><Board state={state} side={play.me} active={!result && !waiting} onMove={(raw) => { const move = rules.accept(state, raw); if (move !== null) setPlay({ ...play, past: [...play.past, rules.play(state, move)] }); }} /></div>
+      <div className={styles.board}><Board state={state} side={play.me} active={!result && !waiting} onSettled={setSettled} onMove={(raw) => { const move = rules.accept(state, raw); if (move !== null) setPlay({ ...play, past: [...play.past, rules.play(state, move)] }); }} /></div>
       <div className={styles.side}>
         <Player name={`AI ${LEVELS.find(([id]) => id === level)![1]}`} color={sides[foe]} tally={tally[foe]} active={turn === foe} />
-        <p className={styles.status} role="status" data-mine={turn === play.me || undefined}>{result ? `${result.winner === null ? "비겼어요." : result.winner === play.me ? "이겼어요!" : "졌어요."} ${result.reason}` : waiting ? "AI가 생각하고 있어요" : "내 차례예요"}</p>
+        <p className={styles.status} role="status" data-mine={turn === play.me || undefined}>{result && !ended ? "돌이 굴러가고 있어요" : result ? `${result.winner === null ? "비겼어요." : result.winner === play.me ? "이겼어요!" : "졌어요."} ${result.reason}` : waiting ? "AI가 생각하고 있어요" : "내 차례예요"}</p>
         <Player name="나" items={items} color={sides[play.me]} tally={tally[play.me]} active={turn === play.me} />
         <div className={styles.actions}>
           {result && <button type="button" className={ui.primary} onClick={start}>한 판 더</button>}

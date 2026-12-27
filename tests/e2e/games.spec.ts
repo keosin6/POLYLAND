@@ -104,6 +104,42 @@ test("연결이 끊겨 저장하지 못한 기록은 다시 저장할 수 있다
   await expect(page.getByText("첫 기록을 남겼어요")).toBeVisible();
 });
 
+test("한 수의 답만 끊기면 판을 잃지 않고 이어 간다", async ({ page }) => {
+  await enterPlaza(page);
+  await page.goto("/arcade/minesweeper");
+  await page.getByRole("button", { name: "시작하기" }).click();
+  await page.locator('[data-cell="41"]').click({ button: "right" });
+  await expect(page.getByTestId("left")).toHaveText("9");
+  // 서버는 칸을 열었지만 화면은 답을 받지 못한다.
+  await page.route("**/input", async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
+  await page.locator('[data-cell="40"]').click();
+  await expect(page.locator('[data-cell="40"]')).toHaveAttribute("data-c", "0");
+  // 깃발을 꽂은 칸이 함께 열리면 남은 지뢰 수에서 빼지 않는다.
+  await expect(page.locator('[data-cell="41"]')).not.toHaveAttribute("data-c", "#");
+  await expect(page.getByTestId("left")).toHaveText("10");
+
+  await page.goto("/arcade/sudoku");
+  await page.route("**/input", (route) => route.abort());
+  await page.getByRole("button", { name: "시작하기" }).click();
+  const again = page.getByRole("button", { name: "문제 다시 받기" });
+  await expect(again).toBeVisible();
+  await page.unroute("**/input");
+  await again.click();
+  await expect(again).toBeHidden();
+  await expect(page.locator("[data-given]").first()).toBeVisible();
+});
+
+test("멈춘 동안 Space로 이어서 할 수 있다", async ({ page }) => {
+  await enterPlaza(page);
+  await page.goto("/arcade/block-stack");
+  await page.getByRole("button", { name: "시작하기" }).click();
+  await expect(page.getByRole("button", { name: "일시 정지" })).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "이어서 하기" }).focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("멈췄어요")).toBeHidden();
+});
+
 test("게임 API는 로그인과 출처를 확인하고 조작된 기록을 거부한다", async ({ page, request }) => {
   const body = { gameId: "2048", mode: "default" }, origin = serverEnv.APP_URL;
   expect((await request.post("/api/runs", { data: body, headers: { origin } })).status()).toBe(401);

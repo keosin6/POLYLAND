@@ -7,7 +7,7 @@ import { findGame, GAME_CATALOG, rewardFor } from "@/games/catalog";
 import type { MineState, MineView } from "@/games/minesweeper/core";
 import { fishingCore } from "@/games/fishing/core";
 import { reactionCore } from "@/games/reaction/core";
-import { applyInput, finishRun, getBests, getRecentRuns, getRewardToday, getSuggestedGame, startRun } from "@/modules/runs/runs";
+import { applyInput, finishRun, getBests, getRecentRuns, getRewardToday, getSuggestedGame, startRun, syncRun } from "@/modules/runs/runs";
 import { auditPoints } from "@/modules/points/audit";
 import { getPointHistory } from "@/modules/points/history";
 import { getBalance } from "@/modules/points/ledger";
@@ -148,6 +148,17 @@ describe("서버가 진행하는 게임", () => {
     expect((await applyInput(db, user, run.runId, { cells: [mine] }, at(2000))).result).toEqual({ status: "failed" });
     await expect(applyInput(db, user, run.runId, { cells: [0] }, at(3000))).rejects.toMatchObject({ code: "ended" });
     expect(await db.select().from(gameBests).where(eq(gameBests.userId, user))).toHaveLength(0);
+  });
+
+  it("답을 받지 못한 입력이 적용되었는지 다시 알 수 있다", async () => {
+    const user = await newUser(), run = await startRun(db, user, "minesweeper", "easy", T0);
+    expect(await syncRun(db, user, run.runId, at(500))).toMatchObject({ inputs: 0, result: null });
+    const reply = await applyInput(db, user, run.runId, { cells: [40] }, at(1000));
+    expect(reply.inputs).toBe(1);
+    expect(await syncRun(db, user, run.runId, at(1500))).toEqual(reply);
+    const [mine] = await minesOf(run.runId), end = await applyInput(db, user, run.runId, { cells: [mine] }, at(2000));
+    expect(await syncRun(db, user, run.runId, at(2500))).toEqual(end);
+    await expect(syncRun(db, await newUser(), run.runId, at(2500))).rejects.toMatchObject({ code: "not_found" });
   });
 
   it("점수를 직접 제출하거나 잘못된 입력을 보낼 수 없다", async () => {

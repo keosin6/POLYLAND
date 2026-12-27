@@ -8,7 +8,7 @@ const EDGE = 60, VIEW = BOARD + EDGE * 2;
 /** 판에서 당긴 길이에 비해 돌이 받는 힘 */
 const REACH = 2.6;
 
-export function AlkkagiBoard({ state, side, active, onMove }: BoardProps<AlkkagiState>) {
+export function AlkkagiBoard({ state, side, active, onMove, onSettled }: BoardProps<AlkkagiState>) {
   const [stones, setStones] = useState(state.stones), [moving, setMoving] = useState(false);
   const [pull, setPull] = useState<{ stone: number; x: number; y: number } | null>(null);
   const before = useRef(state), svg = useRef<SVGSVGElement>(null);
@@ -23,8 +23,8 @@ export function AlkkagiBoard({ state, side, active, onMove }: BoardProps<Alkkagi
       if (older && old[0] === older[0] && old[1] === older[1] && (now[0] !== old[0] || now[1] !== old[1]) && n > 2) { fx.burst(at(old), { n: 14, shape: "spark", colors: HUES.gold, speed: 420, life: 0.35 }); fx.ring(at(old), HUES.star[0], 40, { life: 0.25 }); fx.shake(svg.current, 4, 140); }
     });
   };
-  const clashRef = useRef(clash);
-  useEffect(() => { clashRef.current = clash; });
+  const clashRef = useRef(clash), settledRef = useRef(onSettled);
+  useEffect(() => { clashRef.current = clash; settledRef.current = onSettled; });
 
   // 새 수가 오면 서버와 같은 계산으로 튕기는 모습을 보여 준다.
   useEffect(() => {
@@ -39,7 +39,7 @@ export function AlkkagiBoard({ state, side, active, onMove }: BoardProps<Alkkagi
       const n = Math.max(0, Math.floor((now - start) / (1000 / 60)));
       if (n >= frames.length) {
         if (frames.length > seen + 1) clashRef.current(frames, seen + 1, frames.length - 1);
-        setStones(state.stones); setMoving(false); return; }
+        setStones(state.stones); setMoving(false); settledRef.current?.(state.shots); return; }
       setMoving(true);
       if (n > seen) { clashRef.current(frames, seen + 1, n); seen = n; }
       setStones(frames[n]!);

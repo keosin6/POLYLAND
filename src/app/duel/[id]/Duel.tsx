@@ -18,6 +18,9 @@ import { SetupPick } from "../SetupPick";
 /** 상대의 수를 기다릴 때는 자주, 내 차례이거나 구경할 때는 드물게 묻는다. */
 const WAIT_MS = 2000, CALM_MS = 5000;
 
+/** 알까기에서 지금까지 튕긴 수. 다른 놀이는 언제나 0 */
+const shotsOf = (game: object | null) => (game && "shots" in game ? (game.shots as number) : 0);
+
 export function Duel({ id, me, start }: { id: string; me: string; start: DuelNews }) {
   const router = useRouter();
   const [view, setView] = useState(start.view!), [left, setLeft] = useState(Math.ceil(start.left / 1000));
@@ -69,21 +72,24 @@ export function Duel({ id, me, start }: { id: string; me: string; start: DuelNew
   const low: Side = seat ?? first, high: Side = low ? 0 : 1;
   const card = (n: Side) => { const p = seats[n], s = swap(view, n); return p ? <Player key={n} name={n === seat ? `${p.name} (나)` : p.name} items={p.items} color={game ? sides[s] : undefined} tally={tally?.[s]} active={turn === n} left={left} /> : <Player key={n} name={phase === "over" ? "상대가 나갔어요" : "상대를 기다리는 중"} active={false} />; };
   const { result, offer, again } = view;
+  // 알까기는 돌이 모두 멈춘 뒤에 승부를 알린다.
+  const [settled, setSettled] = useState(() => shotsOf(start.view!.game)), ended = phase === "over" && shotsOf(game) === settled;
   const duel = useRef<HTMLDivElement>(null);
-  useChange(phase === "over" ? result : null, (now) => {
+  useChange(ended, () => {
+    const now = ended ? result : null;
     if (!now) return;
     const won = now.winner === seat;
     if (won || (!seated && now.winner !== null)) { fx.cheer(duel.current, 3); fx.word(pointIn(duel.current, 0.5, 0.3), won ? "이겼다!" : "승부가 났어요!", { size: 58, life: 1800, wait: 0.5 }); }
     else if (now.winner !== null) fx.shake(duel.current, 6, 320);
   });
   // 건 포인트가 있으면 이긴 사람에게 동전이 쏟아진다.
-  useChange(phase, (now) => { if (now === "over" && stake && seat !== null && result?.winner === seat) fx.coins(pointIn(duel.current, 0.5, 0.5), 30, 0.3); });
+  useChange(ended, (now) => { if (now && stake && seat !== null && result?.winner === seat) fx.coins(pointIn(duel.current, 0.5, 0.5), 30, 0.3); });
   const status = phase === "wait" ? (seated ? "상대가 오면 바로 시작해요" : "상대를 기다리는 방이에요")
-    : phase === "over" ? `${result!.winner === null ? "비겼어요." : seated ? (result!.winner === seat ? "이겼어요!" : "졌어요.") : `${seats[result!.winner]?.name ?? "먼저 나간 사람"}님이 이겼어요.`} ${result!.reason}${stake && result!.winner !== null && seated ? `, ${result!.winner === seat ? "+" : "-"}${stake}포인트` : ""}`
+    : phase === "over" ? !ended ? "돌이 굴러가고 있어요" : `${result!.winner === null ? "비겼어요." : seated ? (result!.winner === seat ? "이겼어요!" : "졌어요.") : `${seats[result!.winner]?.name ?? "먼저 나간 사람"}님이 이겼어요.`} ${result!.reason}${stake && result!.winner !== null && seated ? `, ${result!.winner === seat ? "+" : "-"}${stake}포인트` : ""}`
     : myTurn ? "내 차례예요" : `${seats[turn!]?.name ?? "상대"}님의 차례예요`;
   return (
     <div ref={duel} className={styles.duel} data-playing={(seated && phase === "play") || undefined}>
-      <div className={styles.board} data-idle={!game || undefined}><Board state={shown} side={seat === null ? null : swap(view, seat)} active={myTurn && !busy} onMove={(move) => void run({ kind: "move", moves: view.moves, move })} /></div>
+      <div className={styles.board} data-idle={!game || undefined}><Board state={shown} side={seat === null ? null : swap(view, seat)} active={myTurn && !busy} onSettled={setSettled} onMove={(move) => void run({ kind: "move", moves: view.moves, move })} /></div>
       <div className={styles.side}>
         <p className={styles.pot}>{stake ? `${stakeText(stake)}씩 건 대결` : "포인트를 걸지 않는 대결"}</p>
         {card(high)}

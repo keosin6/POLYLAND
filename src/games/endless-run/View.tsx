@@ -58,7 +58,12 @@ export default function EndlessRunView({ seed, mode, avatar, finish }: GameViewP
   const game = useRealtime({ core: endlessRunCore, seed: seed!, mode, tickMs: tick, onPause: RELEASE, finish });
   const sheet = useAvatarSheet(avatar);
   const { state, act } = game, stage = useRef<HTMLDivElement>(null);
+  // 숙이기를 누른 채 뛰면, 내려온 뒤에도 누르고 있는 동안은 다시 숙인다.
+  const held = useRef(false);
+  const duck = (on: boolean) => { held.current = on; act(on ? "duckOn" : "duckOff"); };
+  useChange(game.phase, (now) => { if (now === "paused") held.current = false; });
   useChange(state, (now, before) => {
+    if (held.current && !now.height && !now.ducking && !now.hit) act("duckOn");
     const foot = pointIn(stage.current, (RUNNER_X + 4) / WIDTH, GROUND / HEIGHT), back = { to: Math.PI * 1.08, wide: 0.7 }, aloft = now.height > 0, was = before.height > 0, m = endlessRunCore.result(now).score, old = endlessRunCore.result(before).score;
     if (now.hit && !before.hit) {
       const body = pointIn(stage.current, (RUNNER_X + 12) / WIDTH, (GROUND - 14 - now.height) / HEIGHT);
@@ -80,17 +85,17 @@ export default function EndlessRunView({ seed, mode, avatar, finish }: GameViewP
   });
   useKeys((code, again) => {
     const input = KEYS[code];
-    if (input && !again) act(input);
+    if (input === "duckOn") { if (!held.current) duck(true); } else if (input && !again) act(input);
     return !!input;
-  }, !game.over, (code) => { if (KEYS[code] === "duckOn") act("duckOff"); });
+  }, !game.over, (code) => { if (KEYS[code] === "duckOn") duck(false); });
   return (
     <RealtimeFrame
       game={game}
       size="wide"
       status={<>달린 거리 <strong data-testid="score">{endlessRunCore.result(state).score.toLocaleString("ko-KR")}</strong> m</>}
-      controls={<><PadButton wide label="숙이기" onPress={() => act("duckOn")} onRelease={() => act("duckOff")} /><PadButton wide label="뛰기" onPress={() => act("jump")} /></>}
+      controls={<><PadButton wide label="숙이기" onPress={() => duck(true)} onRelease={() => duck(false)} /><PadButton wide label="뛰기" onPress={() => act("jump")} /></>}
     >
-      <div ref={stage} onPointerDown={() => act("jump")}>
+      <div ref={stage} onPointerDown={(e) => { if (e.button === 0) act("jump"); }}>
         <PixelCanvas width={WIDTH} height={HEIGHT} label="무한 달리기 화면" draw={(ctx, paint) => draw(state, ctx, paint, sheet)} />
       </div>
     </RealtimeFrame>

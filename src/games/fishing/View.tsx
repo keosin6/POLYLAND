@@ -44,11 +44,17 @@ function draw(s: FishingState, ctx: CanvasRenderingContext2D, paint: Paint, shee
   paint("#0f1323", 239, top, 8, height); paint("#f0b95f", 239, y(s.progress), 8, (s.progress / 100) * height);
 }
 
+const CALM_TICKS = 8;
+
 export default function FishingView({ seed, mode, avatar, finish }: GameViewProps) {
   const game = useRealtime({ core: fishingCore, seed: seed!, mode, tickMs: tick, onPause: RELEASE, finish });
   const sheet = useAvatarSheet(avatar);
   const { state, act } = game, stage = useRef<HTMLDivElement>(null);
+  // 끌어올리던 손이 한 번 더 눌러 새로 던지거나, 던지자마자 헛채는 일을 막는다.
+  const changed = useRef(-CALM_TICKS);
+  const press = () => { if ((state.phase === "idle" || state.phase === "wait") && state.ticks - changed.current < CALM_TICKS) return; act("down"); };
   useChange(state, (now, before) => {
+    if (now.phase !== before.phase) changed.current = now.ticks;
     const bob = pointIn(stage.current, BOB.x / W, (BOB.y + 4) / H), up = { to: -Math.PI / 2, wide: 1.3, colors: HUES.water, shape: "drop" } as const;
     const pull = now.phase === "reel" ? pointIn(stage.current, (BOB.x + (50 - now.fishAt) / 6) / W, (BOB.y + 4) / H) : bob;
     if (now.phase === "wait" && before.phase === "idle") { fx.burst(bob, { n: 12, ...up, speed: 260, life: 0.5, wait: 0.05 }); fx.ring(bob, HUES.water[1], 44, { wait: 0.05 }); }
@@ -70,7 +76,7 @@ export default function FishingView({ seed, mode, avatar, finish }: GameViewProp
   });
   useKeys((code, repeat) => {
     if (code !== "Space") return false;
-    if (!repeat) act("down");
+    if (!repeat) press();
     return true;
   }, !game.over, (code) => { if (code === "Space") act("up"); });
   const last = state.catches.at(-1);
@@ -82,7 +88,7 @@ export default function FishingView({ seed, mode, avatar, finish }: GameViewProp
   }[state.phase];
   return (
     <RealtimeFrame game={game} size="wide" status={<>합계 <strong data-testid="score">{fishingCore.result(state).score}</strong> cm <span>{Math.min(CASTS, state.catches.length + 1)} / {CASTS}번째</span></>}>
-      <div ref={stage} data-fishing={state.phase} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); act("down"); }} onPointerUp={() => act("up")} onPointerCancel={() => act("up")} onContextMenu={(e) => e.preventDefault()}>
+      <div ref={stage} data-fishing={state.phase} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); press(); }} onPointerUp={() => act("up")} onPointerCancel={() => act("up")} onContextMenu={(e) => e.preventDefault()}>
         <PixelCanvas width={W} height={H} label="낚시터 화면" draw={(ctx, paint) => draw(state, ctx, paint, sheet)} />
       </div>
       <p className={styles.hint} role="status">{game.over ? "다섯 번을 모두 던졌어요" : hint}</p>

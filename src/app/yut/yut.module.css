@@ -74,9 +74,9 @@
 .foot .note { margin: 0; }
 
 @media (max-width: 820px) {
-  .rooms { grid-template-columns: 1fr; gap: 10px; }
+  .rooms { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .rooms a { min-height: 0; padding: 18px; }
-  .rooms a > span { margin-bottom: 12px; }
+  .rooms a > span { flex-wrap: wrap; margin-bottom: 12px; }
   .play { grid-template-columns: 1fr; gap: 12px; }
   .side { gap: 10px; }
   .now { min-height: 64px; }

@@ -45,6 +45,18 @@ test("첫 입장: 디스코드 이름이 닉네임이 되고, 겹치면 숫자�
   expect(cspErrors).toEqual([]);
 });
 
+test("폭이 좁은 휴대폰에서도 첫 입장 화면이 넘치지 않고 들어갈 수 있다", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await login(page);
+  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page.getByRole("button", { name: "광장으로 들어가기" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole("button", { name: "광장으로 들어가기" }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await page.goto("/yut");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test("별명이 없으면 표시 이름을, 그것도 없으면 사용자명을 쓴다", async ({ page }) => {
   const shown = `표시${newDiscordId().slice(-7)}`;
   await login(page, "member", undefined, { globalName: shown });

@@ -82,6 +82,7 @@ export default function MinesweeperView({ initial, send }: GameViewProps) {
 
   const cancelPress = () => { if (press.current) clearTimeout(press.current.timer); };
   const onPointerDown = (e: PointerEvent) => {
+    cancelPress();
     const cell = cellOf(e.target);
     if (cell === null || e.pointerType === "mouse") { press.current = null; return; }
     const state = { fired: false, timer: setTimeout(() => { state.fired = true; toggleFlag(cell); }, LONG_PRESS) };
@@ -111,7 +112,7 @@ export default function MinesweeperView({ initial, send }: GameViewProps) {
   return (
     <div className={styles.game}>
       <div className={styles.bar}>
-        <p><PixelIcon name="flag" /> <span data-testid="left">{size.mines - flags.size}</span></p>
+        <p><PixelIcon name="flag" /> <span data-testid="left">{size.mines - [...flags].filter((i) => view.cells[i] === "#").length}</span></p>
         <p className={styles.clock}>{seconds}초</p>
         <button type="button" className={ui.secondary} aria-pressed={flagMode} onClick={() => setFlagMode(!flagMode)}>
           {flagMode ? "깃발 꽂는 중" : "칸 여는 중"}

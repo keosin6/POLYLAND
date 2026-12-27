@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import ui from "@/ui/controls.module.css";
 import { fx, pointIn } from "@/ui/fx";
 import { useChange } from "@/ui/useChange";
@@ -122,6 +122,8 @@ export function useKeys(onDown: (code: string, repeat: boolean) => boolean | voi
     if (!enabled) return;
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // 멈춘 동안에는 고른 단추를 Space와 Enter로 누를 수 있어야 한다.
+      if ((e.code === "Space" || e.code === "Enter") && (e.target as Element).closest?.("[data-paused] button")) return;
       if (handlers.current.onDown(e.code, e.repeat)) e.preventDefault();
     };
     const up = (e: KeyboardEvent) => handlers.current.onUp?.(e.code);
@@ -139,7 +141,7 @@ export function RealtimeFrame({ game, status, size = "square", controls, childre
   const { phase, over, toggle } = game, stage = useRef<HTMLDivElement>(null);
   useChange(phase, (now) => { if (now === "running" && !over) { fx.word(pointIn(stage.current, 0.5, 0.5), "시작!", { size: 40, life: 600 }); fx.ring(stage.current, undefined, 110); } });
   return (
-    <div className={styles.game} data-size={size}>
+    <div className={styles.game} data-size={size} data-paused={(phase === "paused" && !over) || undefined}>
       <div className={styles.bar}>
         <p>{status}</p>
         {!over && <button type="button" className={ui.secondary} onClick={toggle} disabled={phase === "ready"}>{phase === "paused" ? "계속하기" : "일시 정지"}</button>}
@@ -167,18 +169,21 @@ export function PadButton({ label, onPress, onRelease, every, wide }: { label: s
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const press = useRef(onPress);
   useEffect(() => { press.current = onPress; });
+  /** 지금 누르고 있는 손가락. 다른 손가락이 함께 닿아도 하나만 센다. */
+  const finger = useRef<number | null>(null);
   const stop = () => clearTimeout(timer.current);
   useEffect(() => stop, []);
   const repeat = (wait: number) => { timer.current = setTimeout(() => { press.current(); repeat(every!); }, wait); };
-  const release = () => { stop(); onRelease?.(); };
+  const release = (e: PointerEvent) => { if (finger.current !== e.pointerId) return; finger.current = null; stop(); onRelease?.(); };
   return (
     <button
       type="button"
       className={styles.pad}
       data-wide={wide || undefined}
-      onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); onPress(); if (every) repeat(220); }}
+      onPointerDown={(e) => { e.preventDefault(); if (e.button !== 0 || finger.current !== null) return; finger.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); onPress(); if (every) repeat(220); }}
       onPointerUp={release}
       onPointerCancel={release}
+      onLostPointerCapture={release}
       onContextMenu={(e) => e.preventDefault()}
     >
       {label}

@@ -114,8 +114,33 @@ async function record(tx: Db, run: Run, score: number, evidence: unknown, now: D
   return { status: "verified", score, isBest: updated.length > 0, previousBest: previous?.score ?? null, reward, capped: reward < earned, missions, achievements };
 }
 
+/** 이미 끝난 판의 결과. 축하할 미션과 업적은 처음 끝났을 때만 알린다. */
+async function storedResult(tx: Db, run: Run): Promise<RunResult | null> {
+  if (run.status === "rejected" || run.status === "failed") return { status: run.status };
+  if (run.status !== "verified") return null;
+  const [best] = await tx.select({ id: gameBests.runId }).from(gameBests).where(eq(gameBests.runId, run.id));
+  return { status: "verified", score: run.score!, isBest: !!best, previousBest: null, reward: run.reward, capped: run.reward < rewardFor(findGame(run.gameId)!, run.mode, run.score!), missions: [], achievements: [] };
+}
+
+/** inputs는 지금까지 적용한 입력의 수. 응답을 받지 못한 화면이 자기 입력이 적용되었는지 안다. */
+export interface TurnReply { view: unknown; result: RunResult | null; inputs: number }
+
+/** server 방식: 지금 판의 모습을 다시 알려 준다. 입력을 보내고 응답을 받지 못했을 때 쓴다. */
+export async function syncRun(db: Db, userId: string, runId: string, now = new Date()): Promise<TurnReply> {
+  const outcome = await db.transaction(async (tx) => {
+    const { run, game, core, active } = await lockRun(tx, userId, runId, now);
+    if (game.verification !== "server") throw new RunError("illegal_input");
+    const result = active ? null : await storedResult(tx, run);
+    if (!active && !result) return null;
+    const { state, inputs } = run.evidence as ServerProgress;
+    return { view: core.publicView!(state), result, inputs };
+  });
+  if (!outcome) throw new RunError("ended");
+  return outcome;
+}
+
 /** server 방식: 입력 하나를 적용한다. 판이 끝나면 결과까지 기록한다. */
-export async function applyInput(db: Db, userId: string, runId: string, raw: unknown, now = new Date()): Promise<{ view: unknown; result: RunResult | null }> {
+export async function applyInput(db: Db, userId: string, runId: string, raw: unknown, now = new Date()): Promise<TurnReply> {
   const outcome = await db.transaction(async (tx) => {
     const { run, game, core, active } = await lockRun(tx, userId, runId, now);
     // 여기서 던지면 만료 처리까지 되돌아가므로 트랜잭션 밖에서 던진다.
@@ -134,13 +159,13 @@ export async function applyInput(db: Db, userId: string, runId: string, raw: unk
     const view = core.publicView!(state);
     if (!over) {
       await tx.update(gameRuns).set({ evidence }).where(eq(gameRuns.id, run.id));
-      return { view, result: null };
+      return { view, result: null, inputs: evidence.inputs };
     }
     if (failed) {
       await tx.update(gameRuns).set({ status: "failed", evidence, endedAt: now, durationMs: now.getTime() - run.startedAt.getTime() }).where(eq(gameRuns.id, run.id));
-      return { view, result: { status: "failed" } as const };
+      return { view, result: { status: "failed" } as const, inputs: evidence.inputs };
     }
-    return { view, result: await record(tx, run, game.timed ? Math.max(1, now.getTime() - firstInputAt) : score, evidence, now) };
+    return { view, result: await record(tx, run, game.timed ? Math.max(1, now.getTime() - firstInputAt) : score, evidence, now), inputs: evidence.inputs };
   });
   if (!outcome) throw new RunError("ended");
   return outcome;
@@ -151,12 +176,7 @@ export async function finishRun(db: Db, userId: string, runId: string, log: Repl
   const outcome = await db.transaction(async (tx): Promise<RunResult | null> => {
     const { run, game, core, active } = await lockRun(tx, userId, runId, now);
     if (game.verification === "server") throw new RunError("illegal_input");
-    if (run.status === "rejected" || run.status === "failed") return { status: run.status };
-    if (run.status === "verified") {
-      const [best] = await tx.select({ id: gameBests.runId }).from(gameBests).where(eq(gameBests.runId, run.id));
-      return { status: "verified", score: run.score!, isBest: !!best, previousBest: null, reward: run.reward, capped: run.reward < rewardFor(game, run.mode, run.score!), missions: [], achievements: [] };
-    }
-    if (!active) return null;
+    if (!active) return storedResult(tx, run);
 
     const elapsed = now.getTime() - run.startedAt.getTime();
     const checked = verifyReplay(core, run.seed, run.mode, log, REPLAY_LIMITS);

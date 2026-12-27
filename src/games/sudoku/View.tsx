@@ -20,15 +20,16 @@ export default function SudokuGame(props: GameViewProps) {
   const [notes, setNotes] = useState<Readonly<Record<number, string>>>({});
   const [noting, setNoting] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const started = useRef(false);
+  const started = useRef(false), [missing, setMissing] = useState(false);
   const { focus, cell, onKeyDown } = useGrid(9, 81);
   const { puzzle, solved } = view;
 
   // 문제를 받는 순간부터 서버가 시간을 잰다.
+  const receive = async () => { setMissing(false); if (!(await submit({ start: true }))) setMissing(true); };
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void submit({ start: true });
+    void receive();
   });
   useEffect(() => {
     if (!puzzle || solved) return;
@@ -88,6 +89,7 @@ export default function SudokuGame(props: GameViewProps) {
   return (
     <div className={play.game}>
       <div className={play.bar}><p><strong>{seconds}</strong>초 <span>빈칸 {puzzle ? Array.from({ length: 81 }, (_, i) => i).filter((i) => !at(i)).length : 0}개</span></p></div>
+      {missing && <button type="button" className={ui.primary} onClick={receive}>문제 다시 받기</button>}
       <div ref={board} className={styles.board} role="group" aria-label="스도쿠 판" onKeyDown={onKeyDown}>
         {Array.from({ length: 81 }, (_, i) => {
           const value = at(i), given = !!puzzle && puzzle[i] !== "0";

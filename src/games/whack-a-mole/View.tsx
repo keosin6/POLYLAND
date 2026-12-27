@@ -46,7 +46,7 @@ export default function WhackView({ seed, mode, finish }: GameViewProps) {
         {Array.from({ length: HOLES }, (_, i) => {
           const kind = state.up.find((c) => c.hole === i)?.kind, pop = pops[i];
           return (
-            <button key={i} type="button" data-kind={kind} aria-label={`${i + 1}번 구멍${kind ? `, ${NAMES[kind]}` : ""}`} onPointerDown={(e) => { e.preventDefault(); hit(i); }}>
+            <button key={i} type="button" data-kind={kind} aria-label={`${i + 1}번 구멍${kind ? `, ${NAMES[kind]}` : ""}`} onPointerDown={(e) => { e.preventDefault(); if (e.button === 0) hit(i); }}>
               <span className={styles.hole} />
               {kind && <span className={styles.critter}><PixelIcon name={kind === "cat" ? "cat" : "whack-a-mole"} size={72} /></span>}
               {pop && <b key={pop.id} data-bad={pop.points < 0 || undefined}>{pop.points > 0 ? `+${pop.points}` : `−${-pop.points}`}</b>}

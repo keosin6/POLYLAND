@@ -60,8 +60,8 @@ export function act(s: DuelState, game: DuelGameId, me: string, action: DuelActi
   if (mine === null) throw new DuelError("이 방에 앉아 있지 않아요.");
   if (action.kind === "leave") {
     const done = s.phase === "play" ? finish(s, flip(mine), "상대가 나감", c.now) : null;
-    // 방금 끝난 결과는 남은 사람이 볼 수 있게 둔다.
-    if (done) s.seats[mine] = null; else vacate(s, mine, c.now);
+    // 방금 끝난 결과는 남은 사람이 볼 수 있게 둔다. 남은 사람이 고르기 전에는 새 상대를 받지 않는다.
+    if (done || (s.phase === "over" && s.seats[flip(mine)])) { s.seats[mine] = null; s.again = [false, false]; } else vacate(s, mine, c.now);
     return done;
   }
   if (action.kind === "again") {
@@ -102,7 +102,7 @@ export function advance(s: DuelState, seen: Pair<number>, now: number): Finished
     vacate(s, late, now);
     return null;
   }
-  for (const seat of [0, 1] as const) if (s.seats[seat] && now - seen[seat] >= ABSENT_MS) { if (s.phase === "over" && s.seats[flip(seat)]) s.seats[seat] = null; else vacate(s, seat, now); }
+  for (const seat of [0, 1] as const) if (s.seats[seat] && now - seen[seat] >= ABSENT_MS) { if (s.phase === "over" && s.seats[flip(seat)]) { s.seats[seat] = null; s.again = [false, false]; } else vacate(s, seat, now); }
   s.until = now + IDLE_MS;
   return null;
 }

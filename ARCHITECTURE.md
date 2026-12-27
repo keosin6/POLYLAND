@@ -87,6 +87,7 @@ ESLint는 9 버전을 쓴다. Next.js 설정에 포함된 React 플러그인이 
 | --- | --- |
 | `POST /api/runs` | 판 시작. 1분에 20판까지 |
 | `POST /api/runs/[id]/input` | `server` 방식의 입력 하나 |
+| `POST /api/runs/[id]/sync` | `server` 방식에서 답을 받지 못한 화면이 지금 판과 적용된 입력의 수를 다시 묻기 |
 | `POST /api/runs/[id]/finish` | `replay`, `bounded` 방식의 제출. 같은 판을 다시 내면 처음 결과를 돌려준다 |
 
 - 세 요청 모두 로그인, 출처(`Origin`), 본문 크기를 확인한다(`src/app/api/runs/respond.ts`).

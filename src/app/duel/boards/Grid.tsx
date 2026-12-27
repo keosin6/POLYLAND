@@ -3,7 +3,7 @@ import { fx, HUES } from "@/ui/fx";
 import styles from "./boards.module.css";
 
 /** 화면에 놓을 놀이판이 받는 것. side는 내가 두는 쪽이고 구경할 때는 null이다. */
-export interface BoardProps<S> { state: S; side: 0 | 1 | null; /** 지금 내가 둘 수 있는지 */ active: boolean; onMove(move: Record<string, number>): void }
+export interface BoardProps<S> { state: S; side: 0 | 1 | null; /** 지금 내가 둘 수 있는지 */ active: boolean; onMove(move: Record<string, number>): void; /** 움직임을 다 보여 주었다. 알까기에서만 부르며, 지금까지 튕긴 수를 넘긴다. */ onSettled?(shots: number): void }
 export interface Cell { label: string; content?: ReactNode; /** last 방금 둔 곳, on 고른 말, to 갈 수 있는 곳, hit 잡을 수 있는 곳, alert 장군 */ mark?: string; pick?: boolean }
 
 interface Props { name: string; kind: string; cols: number; rows: number; /** 나중에 두는 사람은 판을 돌려 본다. */ flip?: boolean; lines?: ReactNode; board?: React.Ref<HTMLDivElement>; cell(i: number): Cell; onPick(i: number): void }
