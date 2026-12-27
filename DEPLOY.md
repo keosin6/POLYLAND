@@ -12,7 +12,7 @@
 
 - 개발 환경에서 재 보니 화면 하나를 여는 데 CPU를 0.15초쯤 쓴다. 하루에 화면 3,000번쯤이 한도다. 광장의 3D와 실시간 게임은 브라우저에서 돌아가 한도를 쓰지 않는다. 함께 걷기는 요청 하나에 0.005초쯤이고 한 달 60만 번을 넘지 않게 스스로 느려지고 멈추므로, CPU 50분쯤이 가장 많이 쓰는 양이다. 실제 값은 Vercel의 Usage 화면에서 본다.
 - **Vercel Hobby는 비상업용만 허용한다.** 광고, 유료 판매, 제작비 지급처럼 누군가 이 사이트로 돈을 벌면 쓸 수 없다. 약관에는 Vercel이 Hobby 프로젝트를 언제든 끝낼 수 있다고도 되어 있다.
-- 무료 Supabase에는 자동 백업이 없다. 아래의 백업을 직접 해야 한다.
+- 무료 Supabase에는 자동 백업이 없다. 대신 GitHub가 매일 백업하게 해 두었고, 비밀 값 두 개를 한 번 넣어야 켜진다(아래의 백업).
 
 ## 1. DB 만들기 (Supabase)
 
@@ -71,7 +71,31 @@ select 'user.role', 'user', id::text, '{"reason": "첫 관리자", "from": "memb
 
 ## 백업
 
-적어도 일주일에 한 번, DB를 크게 바꾸기 전에 한 번 한다. PC에 저장소를 받고 `.env`의 `DATABASE_URL`에 운영 주소를 넣은 뒤 실행한다. Docker가 필요하다.
+GitHub가 매일 새벽 5시 반쯤(몇십 분 늦을 수 있다) DB를 받아 암호를 걸고 30일 동안 보관한다(`.github/workflows/backup.yml`). 날마다 시험용 DB에 실제로 복구해 보고, 실패하면 저장소 주인을 부르는 이슈를 연다. 로그인 상태는 담지 않는다.
+
+### 처음 한 번 켜기
+
+1. 비밀번호 관리자로 영문과 숫자 40자쯤의 **백업 암호**를 만들어 보관한다. 24자보다 짧으면 백업하지 않는다. 잃어버리면 백업을 열 수 없다.
+2. 저장소의 **Settings → Secrets and variables → Actions → New repository secret**에서 두 개를 만든다.
+   - `BACKUP_DATABASE_URL`: Supabase의 **Connect**에 나오는 Session pooler 주소. `[YOUR-PASSWORD]` 자리에 DB 비밀번호를 넣는다. Transaction pooler 주소(`6543`)를 넣어도 된다. Direct connection 주소는 GitHub에서 연결되지 않는다.
+   - `BACKUP_PASSPHRASE`: 1번의 백업 암호
+3. **Actions → DB 백업 → Run workflow**를 눌러 초록색으로 끝나는지 본다.
+
+DB 비밀번호를 바꾸면 `BACKUP_DATABASE_URL`도 바꾼다. 저장소에 60일 동안 변화가 없으면 GitHub가 예약을 멈추므로 **Actions → DB 백업**에서 다시 켠다.
+
+### 백업 받기
+
+**Actions → DB 백업**에서 날짜를 고르고 아래쪽 Artifacts의 `polyland-backup`을 받아 압축을 푼다. 저장소가 공개라 이 파일은 다른 사람도 받을 수 있지만 암호 없이는 열 수 없다. 저장소의 `backups` 폴더에 옮긴 뒤 암호를 푼다. Windows에서는 Git을 설치하면 함께 깔리는 **Git Bash**에서 실행한다.
+
+```bash
+gpg --output backups/polyland.dump --decrypt backups/<받은 파일 이름>
+```
+
+암호를 푼 파일에는 회원의 디스코드 ID가 들어 있으므로 다 쓰면 지운다. 되살리는 방법은 아래의 복구와 같다.
+
+### 직접 한 번 더 하기
+
+DB를 크게 바꾸기 전에는 직접 한 번 한다. PC에 저장소를 받고 `.env`의 `DATABASE_URL`에 운영 주소를 넣은 뒤 실행한다. Docker가 필요하다.
 
 ```bash
 pnpm db:backup
