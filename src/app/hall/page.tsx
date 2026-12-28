@@ -60,6 +60,7 @@ export default async function HallPage({ searchParams }: { searchParams: Promise
 
   return (
     <SectionPage href="/hall">
+      <p className={styles.enter}><Link href="/hall/inside">전당 안으로 들어가기</Link></p>
       <Filters choice={{ game: byAchievement ? "achievements" : game?.id, mode: game?.modes ? mode?.id : undefined, period }} groups={groups} />
       {rows.length ? (
         <div className={styles.board}>

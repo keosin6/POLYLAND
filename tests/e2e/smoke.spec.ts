@@ -35,7 +35,7 @@ test("간판을 누르면 건물로 들어간다", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('[data-status="ready"]')).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("둘러볼 곳").getByRole("link", { name: "명예의 전당" }).click();
-  await expect(page).toHaveURL(/\/hall$/);
+  await expect(page).toHaveURL(/\/hall\/inside$/);
 });
 
 test("바닥을 눌러 오락실 문 앞까지 걸어가 Enter로 들어간다", async ({ page, isMobile }) => {

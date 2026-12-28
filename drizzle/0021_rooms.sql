@@ -1,0 +1,1 @@
+ALTER TABLE "plaza_presence" ADD COLUMN "room" text DEFAULT 'plaza' NOT NULL;

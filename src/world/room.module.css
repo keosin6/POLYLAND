@@ -1,0 +1,19 @@
+.top { position: absolute; top: 20px; left: 24px; right: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
+.top h1 { margin-right: auto; font: 700 32px/1.1 var(--font-pixel); color: var(--parchment); text-shadow: 0 3px 0 #4a2f3f, 0 6px 14px rgb(20 12 40 / 0.5); }
+.top p { padding: 5px 12px; font-size: 14px; color: var(--mist); background: var(--ink-glass); clip-path: var(--pixel-corner); }
+.top a { pointer-events: auto; padding: 11px 16px; font: 15px/1 var(--font-pixel-15); text-decoration: none; color: #2a1b22; background: var(--lamp); clip-path: var(--pixel-corner); }
+.top a:hover { background: #f8cb7c; }
+.top a:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--ink); }
+.tags button, .tags a { display: grid; justify-items: center; gap: 4px; padding: 7px 10px; color: var(--parchment); background: rgb(38 26 52 / 0.84); }
+.tags b { font: 15px/1 var(--font-pixel-15); }
+.tags span { font: 12px/1 var(--font-pixel); color: #ffd994; }
+.tags button:hover span, .tags button[data-near="true"] span { color: #6a3526; }
+.tags a { position: absolute; left: 0; top: 0; pointer-events: auto; white-space: nowrap; text-decoration: none; color: #2a1b22; background: var(--lamp); }
+.tags a[data-near="true"], .tags a:hover { background: #ffe0a0; }
+.tags a:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+@media (max-width: 720px) {
+  .top { top: 14px; left: 14px; right: 14px; }
+  .top h1 { font-size: 24px; }
+  .top p { font-size: 13px; padding-inline: 9px; }
+  .tags b { font: 12px/1 var(--font-pixel); }
+}

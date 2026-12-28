@@ -1,0 +1,29 @@
+.room { position: relative; height: 100dvh; min-height: 420px; overflow: hidden; }
+.menu { position: absolute; inset: auto 0 0; padding: 0 16px max(18px, env(safe-area-inset-bottom)); display: grid; justify-items: center; pointer-events: none; }
+.menu nav { pointer-events: auto; }
+.hint { position: absolute; left: 0; right: 0; bottom: 104px; font-size: 14px; text-align: center; pointer-events: none; text-shadow: 0 1px 4px rgb(10 8 30 / 0.95), 0 0 12px rgb(10 8 30 / 0.8); }
+.touch { display: none; }
+@media (hover: none) { .keys { display: none; } .touch { display: inline; } }
+/* 받침대를 가리지 않게 오른쪽에, 좁은 화면에서는 아래쪽에 띄운다. */
+.board { position: absolute; top: 72px; right: 24px; width: 320px; max-height: calc(100% - 200px); overflow: auto; padding: 18px 20px 20px; color: #2b2330; background: #f3e6cb; box-shadow: inset 0 0 0 3px #b07a35, inset 0 0 0 5px #fbe3a0; clip-path: var(--pixel-corner); }
+.board[data-side="left"] { right: auto; left: 24px; }
+.board h2 { font: 700 24px/1.2 var(--font-pixel); color: #7a3429; }
+.board header p { margin-top: 4px; font-size: 14px; color: #6b5560; }
+.board ol { list-style: none; margin: 12px 0 0; padding: 0; }
+.board li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 6px; border-top: 1px solid #d3bf9c; }
+.board li[data-me] { background: #ecd29a; }
+.board li b { font: 700 15px/1 var(--font-pixel-15); text-align: center; color: #6b5560; }
+.board li[data-rank="1"] b { color: #a8642a; }
+.board li a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: inherit; }
+.board li strong { font: 15px/1 var(--font-pixel-15); }
+.none, .mine { margin-top: 12px; font-size: 14px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.actions a { text-decoration: none; padding: 12px 14px; }
+@media (max-width: 720px) {
+  .menu { padding-inline: 8px; }
+  .menu nav { width: 100%; }
+  .hint { bottom: 92px; }
+  .board, .board[data-side="left"] { top: auto; right: 8px; left: 8px; bottom: calc(84px + env(safe-area-inset-bottom)); width: auto; max-height: 46%; padding: 14px 16px 16px; }
+  .board ol { margin-top: 8px; }
+  .board li { padding-block: 5px; }
+}

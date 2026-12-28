@@ -1,5 +1,6 @@
 import { lookFromItems } from "@/modules/avatar/catalog";
 import { loadSheets } from "@/modules/avatar/sprite";
+import type { SpaceId } from "./rooms";
 import type { WorldPerson } from "./scene";
 import { createTrail, type TrailPoint } from "./walker";
 
@@ -19,7 +20,7 @@ const WINDOW_MS = 7000;
  * 함께 걷기. 연결을 계속 열어 두지 않고 몇 초마다 내가 걸은 길을 보내고 다른 사람의 길을 받는다.
  * 얼마 뒤에 다시 물을지는 서버가 정한다. 화면을 보고 있지 않으면 나간 것으로 알린다.
  */
-export function joinPlaza({ setPeople, onStatus }: { setPeople(people: readonly WorldPerson[]): void; onStatus(status: TogetherStatus): void }) {
+export function joinPlaza({ room = "plaza", setPeople, onStatus }: { /** 같은 곳에 있는 사람끼리만 보인다. */ room?: SpaceId; setPeople(people: readonly WorldPerson[]): void; onStatus(status: TogetherStatus): void }) {
   const trail = createTrail();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let enter = true, stopped = false, busy = false, movedAt = Date.now(), sentAt = 0, idleSent: 0 | 1 | 2 = 0;
@@ -39,7 +40,7 @@ export function joinPlaza({ setPeople, onStatus }: { setPeople(people: readonly 
     idleSent = idle();
     let wait: number | null = RETRY_MS;
     try {
-      const response = await post({ trail: recent(), enter, idle: idleSent });
+      const response = await post({ room, trail: recent(), enter, idle: idleSent });
       if (response.status === 401) wait = null;
       if (response.ok) {
         const reply = (await response.json()) as Reply;
@@ -64,7 +65,7 @@ export function joinPlaza({ setPeople, onStatus }: { setPeople(people: readonly 
     if (wait === null) stopped = true;
     else if (!stopped) later(wait);
   }
-  const leave = () => { clearTimeout(timer); if (!stopped && !enter) void post({ leave: true }, true).catch(() => {}); enter = true; };
+  const leave = () => { clearTimeout(timer); if (!stopped && !enter) void post({ leave: true, room }, true).catch(() => {}); enter = true; };
   const onVisibility = () => { if (document.hidden) leave(); else later(0); };
   document.addEventListener("visibilitychange", onVisibility);
 

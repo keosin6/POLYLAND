@@ -1,10 +1,10 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
 import { queryRows } from "@/db/rows";
 import { plazaPresence } from "@/db/schema";
 import { getEquippedItems } from "@/modules/profile/profile";
-import { GROUND } from "@/world/map";
+import { groundOf, SPACE_IDS } from "@/world/rooms";
 import { TRAIL_POINTS, type TrailPoint } from "@/world/walker";
 
 /** 한 달에 처리할 위치 요청. Vercel 무료 한도(한 달 100만 번)의 60%라 다른 화면이 쓸 몫이 남는다. */
@@ -18,16 +18,18 @@ export function todayLimit(usedBefore: number, daysLeft: number): number {
   return Math.floor(Math.min(left, (left / daysLeft) * BUSY_DAY));
 }
 
-const point = z.tuple([z.number().int().nonnegative(), z.number().min(GROUND.x0).max(GROUND.x1), z.number().min(GROUND.z0).max(GROUND.z1)]);
+const point = z.tuple([z.number().int().nonnegative(), z.number(), z.number()]);
+const room = z.enum(SPACE_IDS).default("plaza");
 export const plazaInput = z.union([
-  z.object({ leave: z.literal(true) }),
+  z.object({ leave: z.literal(true), room }),
   z.object({
+    room,
     trail: z.array(point).min(1).max(TRAIL_POINTS),
     /** 광장을 새로 열었다. 닉네임과 옷을 다시 읽는다. */
     enter: z.boolean(),
     /** 가만히 있은 정도. 1은 30초, 2는 5분 넘게 */
     idle: z.number().int().min(0).max(2),
-  }),
+  }).refine(({ room, trail }) => { const g = groundOf(room); return trail.every(([, x, z]) => x >= g.x0 && x <= g.x1 && z >= g.z0 && z <= g.z1); }),
 ]);
 
 export interface Person { nickname: string; look: string[]; trail: TrailPoint[] }
@@ -43,9 +45,10 @@ export function waitFor(requests: number, limit: number, others: number, idle: n
   return Math.max(crowd, saving, [0, others ? Math.min(crowd * 2, 5000) : 5000, 20_000][idle]!);
 }
 
-export async function syncPlaza(db: Db, user: { id: string; nickname: string }, raw: z.infer<typeof plazaInput>): Promise<PlazaState> {
+export async function syncPlaza(db: Db, user: { id: string; nickname: string }, raw: z.output<typeof plazaInput>): Promise<PlazaState> {
   if ("leave" in raw) {
-    await db.delete(plazaPresence).where(eq(plazaPresence.userId, user.id));
+    // 방을 옮길 때는 새 방의 소식이 먼저 올 수 있다. 떠난 방에 있을 때만 지운다.
+    await db.delete(plazaPresence).where(and(eq(plazaPresence.userId, user.id), eq(plazaPresence.room, raw.room)));
     return { wait: null, people: [] };
   }
   const [usage] = await queryRows<{ requests: number; before: number; daysLeft: number }>(db, sql`
@@ -61,11 +64,11 @@ export async function syncPlaza(db: Db, user: { id: string; nickname: string }, 
   }
   const rows = await queryRows<Person>(db, sql`
     select p.nickname, p.look, p.trail from plaza_presence p join users u on u.id = p.user_id
-    where p.active_until > now() and p.user_id <> ${user.id} and u.status = 'active'
+    where p.room = ${raw.room} and p.active_until > now() and p.user_id <> ${user.id} and u.status = 'active'
     order by p.active_until desc limit 60`);
   const wait = waitFor(usage!.requests, limit, rows.length, raw.idle);
   const activeUntil = sql`now() + ${(wait ?? 0) * 2 + 5000} * interval '1 millisecond'`;
-  const update = { trail: raw.trail as TrailPoint[], activeUntil };
+  const update = { room: raw.room, trail: raw.trail as TrailPoint[], activeUntil };
   const known = raw.enter ? [] : await db.update(plazaPresence).set(update).where(eq(plazaPresence.userId, user.id)).returning({ id: plazaPresence.userId });
   if (!known.length) {
     const fresh = { ...update, nickname: user.nickname, look: await getEquippedItems(db, user.id) };

@@ -36,7 +36,7 @@ describe("세계 지도", () => {
       expect(spot, game.title).toBeDefined();
       if (game.id !== "fishing") expect(zoneAt(...spot!.door)?.id, game.title).toBe(zoneOfGame(game.id)!.id);
     }
-    for (const { href } of DESTINATIONS) expect(SPOTS.some((s) => s.href === href), href).toBe(true);
+    for (const { href, inside } of DESTINATIONS) expect(SPOTS.some((s) => s.href === (inside ?? href)), href).toBe(true);
   });
 
   it("문이 서로 겹치지 않고, 걷는 땅은 바닥 그림 안에 있다", () => {

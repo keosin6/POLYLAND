@@ -2,7 +2,7 @@
 
 import Link from "@/ui/Link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { withJosa } from "@/lib/josa";
 import { lookFromItems } from "@/modules/avatar/catalog";
 import { loadSheets } from "@/modules/avatar/sprite";
@@ -10,41 +10,26 @@ import { findResident, RESIDENTS } from "@/modules/folk/catalog";
 import type { FolkStatus } from "@/modules/folk/folk";
 import { PixelIcon } from "@/ui/PixelIcon";
 import { SPOTS, zoneAt } from "./map";
+import { lastPlace, savePlace } from "./lastPlace";
 import { PlazaMap } from "./PlazaMap";
 import type { World } from "./scene";
 import { loadChoice, loadFound, saveChoice, saveFound, type Quality, type QualityChoice } from "./quality";
 import { QualityPanel, SoftwareNotice } from "./QualityPanel";
 import { ResidentTalk, whereIs } from "./ResidentTalk";
+import { createNames, createTags, ENTER_DISTANCE } from "./tags";
 import { joinPlaza, type TogetherStatus } from "./together";
+import { useWalkKeys } from "./useWalkKeys";
 import styles from "./plaza.module.css";
 
-const KEYS: Record<string, readonly [number, number]> = {
-  ArrowUp: [0, -1], KeyW: [0, -1],
-  ArrowDown: [0, 1], KeyS: [0, 1],
-  ArrowLeft: [-1, 0], KeyA: [-1, 0],
-  ArrowRight: [1, 0], KeyD: [1, 0],
-};
-const ENTER_DISTANCE = 1.6;
 /** 이보다 먼 간판은 숨긴다. 다른 지역의 간판이 지평선에 몰려 겹치지 않게 한다. */
 const SIGN_DISTANCE = 17;
-/** 이름표가 뜨는 높이 */
-const NAME_Y = 2.45, FOLK_NAME_Y = 2.2;
+/** 주민의 이름표가 뜨는 높이 */
+const FOLK_NAME_Y = 2.2;
 /** 주민의 이름이 보이는 거리, 심부름으로 찾는 주민의 이름이 보이는 거리, 혼잣말이 들리는 거리, 몸을 눌러 말을 걸 수 있는 거리 */
 const FOLK_NAME = 11, FOLK_SOUGHT = 18, MURMUR = 7, REACH = 5;
 /** 대화하다가 이만큼 걸어가면 대화가 끝난다. */
 const WALK_AWAY = 2.5;
 const folkKey = (id: string) => `folk:${id}`;
-const PLACE_KEY = "polyland:place";
-
-/** 건물이나 게임에 들어갔다 오면 나갔던 자리에서 다시 시작한다. */
-const lastPlace = () => {
-  try {
-    const [x, z] = JSON.parse(sessionStorage.getItem(PLACE_KEY) ?? "[]") as unknown[];
-    return Number.isFinite(x) && Number.isFinite(z) ? { x: x as number, z: z as number } : undefined;
-  } catch {
-    return undefined;
-  }
-};
 
 /** 지금 찾아가야 할 주민: 부탁이 있는 주민(!)과 물건을 기다리는 주민(?) */
 const callsOf = (folk: FolkStatus) => folk.errands.flatMap((e) => (e.status === "done" ? [] : [{ ...e, resident: findResident(e.status === "open" ? e.giver : e.receiver)! }])).filter((e) => e.resident);
@@ -96,27 +81,20 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
     let cancelled = false;
     let observer: ResizeObserver | undefined;
     let plaza: ReturnType<typeof joinPlaza> | undefined;
-    const names = new Map<string, HTMLElement>(), nameLayer = namesRef.current;
+    const move = createTags(), names = createNames(namesRef.current, move);
 
     void (async () => {
       try {
         const look = itemKey === undefined ? null : lookFromItems(itemKey.split(","));
-        const [{ createWorld }] = await Promise.all([import("./scene"), look && loadSheets(look)]);
+        const [{ createWorld }, { plazaPlace }] = await Promise.all([import("./scene"), import("./stages/plaza"), look && loadSheets(look)]);
         if (cancelled) return;
         let first = true;
         let title = "광장";
-        const choice = loadChoice(), found = choice === "auto" ? loadFound() : choice, moved = new Map<HTMLElement, string>();
-        /** 화면 밖의 이름표는 옮기지 않고, 제자리인 것은 다시 쓰지 않는다. */
-        const move = (el: HTMLElement, visible: boolean, x: number, y: number, anchor: string) => {
-          const next = visible ? `translate(${Math.round(x)}px, ${Math.round(y)}px) ${anchor}` : "";
-          if (moved.get(el) === next) return;
-          moved.set(el, next);
-          if (next) el.style.transform = next;
-          el.style.visibility = next ? "visible" : "hidden";
-        };
+        const choice = loadChoice(), found = choice === "auto" ? loadFound() : choice;
         const signSpots = backdrop ? [] : SPOTS;
         const world = createWorld({
           canvas,
+          place: plazaPlace,
           look,
           reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
           start: backdrop ? undefined : lastPlace(),
@@ -149,21 +127,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
             const spoken = talkRef.current;
             if (spoken && Math.hypot(player.x - spoken.x, player.z - spoken.z) > WALK_AWAY) endTalk();
             if (closest !== nearRef.current) { nearRef.current = closest; setNear(closest); }
-            const others: { x: number; z: number }[] = [], here = new Set<string>();
-            for (const { nickname, x, z } of people) {
-              others.push({ x, z });
-              here.add(nickname);
-              let name = names.get(nickname);
-              if (!name) {
-                name = document.createElement("span");
-                name.textContent = nickname;
-                nameLayer?.append(name);
-                names.set(nickname, name);
-              }
-              const p = project(x, NAME_Y, z);
-              move(name, p.visible, p.x, p.y, "translate(-50%, -100%)");
-            }
-            for (const [nickname, name] of names) if (!here.has(nickname)) { name.remove(); moved.delete(name); names.delete(nickname); }
+            const others = names.place(people, project);
             placesRef.current = { me: { x: player.x, z: player.z }, others };
             const now = zoneAt(player.x, player.z)?.title;
             if (now && now !== title) { title = now; setZone(now); }
@@ -189,8 +153,8 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
       cancelled = true;
       observer?.disconnect();
       plaza?.stop();
-      for (const name of names.values()) name.remove();
-      if (plaza) sessionStorage.setItem(PLACE_KEY, JSON.stringify([placesRef.current.me.x, placesRef.current.me.z]));
+      names.clear();
+      if (plaza) savePlace(placesRef.current.me);
       worldRef.current?.dispose();
       worldRef.current = null;
     };
@@ -210,41 +174,14 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
     worldRef.current?.talkTo(id);
     setTalk(id);
   };
-  const talkNear = useEffectEvent(startTalk);
   const openMap = () => { pointerRef.current = null; setMap(placesRef.current); };
 
-  useEffect(() => {
-    if (backdrop) return;
-    const held = new Set<string>();
-    const sync = () => {
-      let x = 0, z = 0;
-      for (const code of held) { x += KEYS[code]![0]; z += KEYS[code]![1]; }
-      worldRef.current?.setDirection(Math.sign(x), Math.sign(z));
-    };
-    const down = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const onControl = e.target instanceof Element && e.target.closest("a, button, input, textarea, select");
-      const near = nearRef.current;
-      if (e.code === "Enter" && !onControl && near && !talkRef.current) {
-        e.preventDefault();
-        if (near.startsWith("folk:")) talkNear(near.slice(5)); else router.push(near);
-      }
-      if (!(e.code in KEYS) || (onControl && onControl.matches("input, textarea, select"))) return;
-      e.preventDefault();
-      held.add(e.code);
-      sync();
-    };
-    const up = (e: KeyboardEvent) => { if (held.delete(e.code)) sync(); };
-    const clear = () => { held.clear(); sync(); };
-    addEventListener("keydown", down);
-    addEventListener("keyup", up);
-    addEventListener("blur", clear);
-    return () => {
-      removeEventListener("keydown", down);
-      removeEventListener("keyup", up);
-      removeEventListener("blur", clear);
-    };
-  }, [router, backdrop]);
+  useWalkKeys(!backdrop, (x, z) => worldRef.current?.setDirection(x, z), () => {
+    const near = nearRef.current;
+    if (!near || talkRef.current) return false;
+    if (near.startsWith("folk:")) startTalk(near.slice(5)); else router.push(near);
+    return true;
+  });
 
   return (
     <div className={styles.world} data-status={status} data-backdrop={backdrop}>

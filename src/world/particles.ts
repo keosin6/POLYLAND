@@ -46,7 +46,7 @@ function atlas() {
 }
 
 /** 효과를 두른 한 사람 */
-export interface Dressed { effects: readonly string[]; x: number; z: number; facing: Facing; flip: boolean; /** 초마다 걷는 거리. 오래된 입자가 뒤에 남는다. */ vx: number; vz: number; phase: number }
+export interface Dressed { effects: readonly string[]; x: number; /** 딛고 선 곳의 높이 */ y: number; z: number; facing: Facing; flip: boolean; /** 초마다 걷는 거리. 오래된 입자가 뒤에 남는다. */ vx: number; vz: number; phase: number }
 
 /** 광장에 있는 모든 사람의 효과를 그리기 명령 하나로 그린다. unit은 캐릭터의 점 하나의 크기다. */
 export function createParticles(scene: THREE.Scene, unit: number) {
@@ -77,7 +77,7 @@ export function createParticles(scene: THREE.Scene, unit: number) {
           if (shape === "dot" && quality === "low" && ++turn % 2) return;
           if (n >= limit || alpha <= 0.02) return;
           const c = colorOf(color), i = n++;
-          at[i * 3] = p.x + x * mirror * unit - p.vx * age * 0.6; at[i * 3 + 1] = Math.max(0.03, y * unit); at[i * 3 + 2] = p.z + z * unit - p.vz * age * 0.6;
+          at[i * 3] = p.x + x * mirror * unit - p.vx * age * 0.6; at[i * 3 + 1] = p.y + Math.max(0.03, y * unit); at[i * 3 + 2] = p.z + z * unit - p.vz * age * 0.6;
           tint[i * 4] = c.r; tint[i * 4 + 1] = c.g; tint[i * 4 + 2] = c.b; tint[i * 4 + 3] = Math.min(1, alpha);
           kind[i * 3] = (shape === "dot" || shape === "glow" ? size : size * CELL) * unit; kind[i * 3 + 1] = numbers.get(shape)!; kind[i * 3 + 2] = shape === "glow" ? 0 : SOLID.has(shape) ? 1 : 0.88;
         };

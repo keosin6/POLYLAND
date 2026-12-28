@@ -81,7 +81,7 @@ export function createPlates(scene: THREE.Scene, unit: number) {
       quads.forEach(({ corners, cell, from, to, alpha, light, who }, i) => {
         const inner = CELL - PAD * 2, left = (cell % COLUMNS) * CELL + PAD, top = Math.floor(cell / COLUMNS) * CELL + PAD;
         corners.forEach(([x, y, z], k) => {
-          at.set([who.x + x * (who.flip ? -1 : 1) * unit, Math.max(0.03, y * unit), who.z + z * unit], (i * 4 + k) * 3);
+          at.set([who.x + x * (who.flip ? -1 : 1) * unit, who.y + Math.max(0.03, y * unit), who.z + z * unit], (i * 4 + k) * 3);
           uv.set([(left + (k % 2 ? to : from) * inner) / canvas.width, (top + (k > 1 ? inner : 0)) / canvas.height], (i * 4 + k) * 2);
           shade.set([alpha, light ? 1 : 0, left / canvas.width, top / canvas.height], (i * 4 + k) * 4);
           grid.set([x, y - z * LEAN], (i * 4 + k) * 2);

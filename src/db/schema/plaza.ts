@@ -7,6 +7,8 @@ export const plazaPresence = pgTable("plaza_presence", {
   userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
   nickname: text().notNull(),
   look: text().array().notNull(),
+  /** 광장이거나 건물 안의 방. 같은 곳에 있는 사람끼리만 보인다. */
+  room: text().notNull().default("plaza"),
   trail: jsonb().$type<TrailPoint[]>().notNull(),
   /** 이 시각까지 소식이 없으면 나간 것으로 본다. */
   activeUntil: at("active_until").notNull(),

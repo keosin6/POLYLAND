@@ -23,7 +23,7 @@ async function member() {
   const [user] = await db.select().from(users).where(eq(users.id, id));
   return { id, nickname: user!.nickname! };
 }
-const at = (x: number, enter = true) => ({ trail: [[1000, x, 3] as [number, number, number]], enter, idle: 0 });
+const at = (x: number, enter = true) => ({ room: "plaza" as const, trail: [[1000, x, 3] as [number, number, number]], enter, idle: 0 });
 
 it("함께 있는 사람의 닉네임, 모습, 걸은 길만 서로 보인다", async () => {
   const [a, b] = [await member(), await member()];
@@ -33,11 +33,25 @@ it("함께 있는 사람의 닉네임, 모습, 걸은 길만 서로 보인다", 
   expect((await syncPlaza(db, a, at(1, false))).people.map((p) => p.nickname)).toEqual([b.nickname]);
 });
 
+it("같은 방에 있는 사람끼리만 보이고, 떠난 방의 늦은 소식이 새 방의 자리를 지우지 않는다", async () => {
+  const [a, b] = [await member(), await member()], hall = (x: number) => ({ ...at(x), room: "hall" as const });
+  await syncPlaza(db, a, at(0));
+  expect((await syncPlaza(db, b, hall(0))).people).toEqual([]);
+  expect((await syncPlaza(db, a, hall(1))).people.map((p) => p.nickname)).toEqual([b.nickname]);
+  await syncPlaza(db, a, { leave: true, room: "plaza" });
+  expect((await syncPlaza(db, b, hall(0))).people.map((p) => p.nickname)).toEqual([a.nickname]);
+  await syncPlaza(db, a, { leave: true, room: "hall" });
+  expect((await syncPlaza(db, b, hall(0))).people).toEqual([]);
+  // 방 밖의 자리는 받지 않고, 방을 말하지 않는 예전 화면은 광장으로 본다.
+  expect(plazaInput.safeParse({ room: "hall", trail: [[1, 40, 0]], enter: true, idle: 0 }).success).toBe(false);
+  expect(plazaInput.parse({ trail: [[1, 40, 0]], enter: true, idle: 0 })).toMatchObject({ room: "plaza" });
+});
+
 it("나가거나, 소식이 끊기거나, 정지된 사람은 보이지 않는다", async () => {
   const [me, left, silent, banned] = [await member(), await member(), await member(), await member()];
   for (const u of [left, silent, banned]) await syncPlaza(db, u, at(0));
   expect((await syncPlaza(db, me, at(0))).people).toHaveLength(3);
-  await syncPlaza(db, left, { leave: true });
+  await syncPlaza(db, left, { leave: true, room: "plaza" });
   await db.update(plazaPresence).set({ activeUntil: sql`now() - interval '1 second'` }).where(eq(plazaPresence.userId, silent.id));
   await db.update(users).set({ status: "suspended" }).where(eq(users.id, banned.id));
   expect((await syncPlaza(db, me, at(0, false))).people).toEqual([]);
