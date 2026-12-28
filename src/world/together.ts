@@ -7,7 +7,13 @@ interface Reply { wait: number | null; people: { nickname: string; look: string[
 /** resting은 오늘 쓸 수 있는 만큼 써서 쉬는 중이다. */
 export type TogetherStatus = { others: number; resting: boolean };
 
-const IDLE_MS = 30_000, LONG_IDLE_MS = 300_000, RETRY_MS = 15_000, HURRY_MS = 2000;
+const IDLE_MS = 30_000, LONG_IDLE_MS = 300_000, RETRY_MS = 15_000;
+/** 나도 남도 이만큼 움직이지 않았으면 조용한 것으로 보고 덜 묻는다. */
+const STILL_MS = 2000, QUIET_WAIT_MS = [2500, 5000, 0] as const;
+/** 덜 묻던 중에 걷기 시작하면, 앞선 요청에서 이만큼만 지났으면 바로 알린다. */
+const HURRY_MS = 800;
+/** 이 시간 동안 걸은 길은 늘 함께 보낸다. 받는 쪽이 덜 묻던 중이어도 길이 끊기지 않는다. */
+const WINDOW_MS = 7000;
 
 /**
  * 함께 걷기. 연결을 계속 열어 두지 않고 몇 초마다 내가 걸은 길을 보내고 다른 사람의 길을 받는다.
@@ -16,14 +22,14 @@ const IDLE_MS = 30_000, LONG_IDLE_MS = 300_000, RETRY_MS = 15_000, HURRY_MS = 20
 export function joinPlaza({ setPeople, onStatus }: { setPeople(people: readonly WorldPerson[]): void; onStatus(status: TogetherStatus): void }) {
   const trail = createTrail();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let enter = true, stopped = false, busy = false, movedAt = Date.now(), sentAt = 0, idleSent = 0;
-  let waited = 6000;
+  let enter = true, stopped = false, busy = false, movedAt = Date.now(), sentAt = 0, idleSent: 0 | 1 | 2 = 0;
+  let waited = 6000, slow = false, seen = "";
   let here: readonly [number, number] | null = null;
 
   const post = (body: unknown, keepalive = false) => fetch("/api/plaza", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive });
   const later = (ms: number) => { clearTimeout(timer); timer = setTimeout(sync, ms); };
   /** 두 번의 요청이 겹칠 만큼만 보낸다. 응답이 한 번 빠져도 길이 이어지고, 서 있으면 점 하나만 간다. */
-  const recent = () => { const from = Date.now() - waited * 2.5; return trail.points.filter((p, i, all) => p[0] >= from || i === all.length - 1); };
+  const recent = () => { const now = Date.now(); return trail.since(now - Math.max(waited * 2.5, WINDOW_MS), now, here![0], here![1]); };
   const idle = () => { const still = Date.now() - movedAt; return still > LONG_IDLE_MS ? 2 : still > IDLE_MS ? 1 : 0; };
 
   async function sync() {
@@ -45,6 +51,12 @@ export function joinPlaza({ setPeople, onStatus }: { setPeople(people: readonly 
         wait = reply.wait;
         enter = false;
         waited = wait ?? waited;
+        // 모두 서 있으면 볼 것이 없으니 덜 묻는다. 아낀 만큼 누가 걸을 때 자주 물을 수 있다.
+        const last = seen;
+        seen = reply.people.map((p) => p.nickname + p.trail.at(-1)?.join()).sort().join();
+        const quiet = seen === last && Date.now() - movedAt > STILL_MS;
+        slow = quiet || idleSent > 0;
+        if (wait !== null && quiet) wait = Math.max(wait, QUIET_WAIT_MS[idleSent]);
         if (!stopped && !document.hidden) { setPeople(people); onStatus({ others: people.length, resting: wait === null }); }
       }
     } catch { /* 연결이 끊기면 잠시 뒤 다시 묻는다. */ }
@@ -63,8 +75,8 @@ export function joinPlaza({ setPeople, onStatus }: { setPeople(people: readonly 
       if (!here || Math.hypot(here[0] - x, here[1] - z) > 0.01) {
         here = [x, z];
         movedAt = now;
-        // 쉬다가 다시 걸으면 기다리지 않고 알린다.
-        if (idleSent && now - sentAt > HURRY_MS) { idleSent = 0; later(0); }
+        // 덜 묻던 중에 다시 걸으면 기다리지 않고 알린다.
+        if (slow && !busy && now - sentAt > HURRY_MS) { slow = false; later(0); }
       }
       trail.add(now, x, z);
       if (first) later(0);

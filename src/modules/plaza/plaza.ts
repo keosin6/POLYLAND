@@ -37,9 +37,10 @@ export interface PlazaState { wait: number | null; people: Person[] }
 /** 사람이 많거나 오늘 몫을 많이 썼을수록 뜸하게, 혼자거나 가만히 있어도 뜸하게 묻게 한다. */
 export function waitFor(requests: number, limit: number, others: number, idle: number): number | null {
   if (requests > limit) return null;
-  const crowd = others > 25 ? 6000 : others > 10 ? 4000 : others > 3 ? 3000 : others ? 2000 : 6000;
-  const saving = requests > limit * 0.85 ? 12_000 : requests > limit * 0.65 ? 6000 : 0;
-  return Math.max(crowd, saving, [0, 5000, 20_000][idle]!);
+  const crowd = others > 25 ? 6000 : others > 10 ? 4000 : others > 3 ? 2000 : others ? 1000 : 3000;
+  const saving = requests > limit * 0.85 ? 12_000 : requests > limit * 0.65 ? 6000 : requests > limit * 0.45 ? 2000 : 0;
+  // 서서 구경하는 사람은 두 배로 뜸하게 묻는다. 모두 서 있으면 브라우저가 스스로 더 늦춘다.
+  return Math.max(crowd, saving, [0, others ? Math.min(crowd * 2, 5000) : 5000, 20_000][idle]!);
 }
 
 export async function syncPlaza(db: Db, user: { id: string; nickname: string }, raw: z.infer<typeof plazaInput>): Promise<PlazaState> {

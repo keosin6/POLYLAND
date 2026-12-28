@@ -40,6 +40,19 @@ describe("다른 사람 다시 걷기", () => {
     expect(walker.step(125)).toMatchObject({ x: 3, moving: false });
   });
 
+  it("서 있던 시간은 따라 하지 않고, 밀린 길은 조금 빠르게 걸어 따라잡는다", () => {
+    const walker = createWalker([[0, 0, 0]]);
+    walker.push([[60_000, 0, 0], [60_500, 1, 0]]);
+    expect(walker.step(250)).toMatchObject({ x: 0.5, moving: true });
+    const long: TrailPoint[] = Array.from({ length: 8 }, (_, i) => [61_000 + i * 500, 2 + i, 0]);
+    walker.push(long);
+    walker.push([[65_000, 10, 0]]);
+    const before = walker.step(1).x, after = walker.step(500).x;
+    expect(after - before).toBeCloseTo(1.3, 1);
+    for (let i = 0; i < 40; i++) walker.step(250);
+    expect(walker.step(250)).toMatchObject({ x: 10, moving: false });
+  });
+
   it("지도로 옮겨 가면 미끄러지지 않고 바로 나타난다", () => {
     const walker = createWalker([[0, 0, 0]]);
     walker.push([[250, 30, 0]]);
