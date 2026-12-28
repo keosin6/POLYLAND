@@ -3,7 +3,7 @@ import { hat, shoes } from "../gear";
 import { held } from "../held";
 import { cloak, outfit } from "../outfits";
 import { dressed, each, extra, greaves, mask, pauldron, rise } from "../splendor";
-import { arc, feather, web, wheel, wings } from "../wings";
+import { plated, feather, web, wings } from "../wings";
 import { band, belt, capelet, cowl, cravat, crescent, cuffs, diamond, ellipse, feathered, front, gloves, GOLD, heldArt, highCollar, INK, isBack, isSide, pair, petals, ragged, stamp, strap, tails, wideHat, Z, type Point, type ThemeSet } from "./kit";
 
 // 달밤 상자: 흡혈귀 백작, 거미 여왕, 호박 유령, 까마귀 의사, 뼈의 기사
@@ -50,7 +50,7 @@ const pumpkin: ThemeSet = { id: "pumpkin-ghost", name: "호박 유령", pieces: 
   }), "호박 탈", "epic"],
   [dressed(shoes("shoes.vine-boots", "#4c4468", "#2a2438", 48, "#5f8c4c"), (b) => each(b, (leg, x, k) => { b.shape(leg, "#5f8c4c", [[x - 2.6, 54], [x + 2.6, 50.6], [x + 2.6, 52], [x - 2.6, 55.4]], { z: Z.shoes + 1 }); b.shape(leg, "#e8843c", ellipse(x + k * 3, 52, 2, 1.8), { z: Z.shoes + 2 }); })), "덩굴 장화", "uncommon"],
   [heldArt("hand.ghost-lantern", ["  kkkkkk  ", "  k    k  ", "  k   kk  ", " gg  kook ", "     oooo ", "    oyooyo", "    ooooooo", "    oyyyyo", "     oyyo ", "      oo  "], { k: "#4a3c50", g: "#6a5a70", o: "#e8843c", y: "#ffe070" }, 1, 3), "호박 등불", "uncommon"],
-  [wheel("back.haunted-moon", (put) => { put("#f0b858", arc(21, 0, 28, 0, 360), { lift: 0.1, fade: { to: "#d87838", from: 34, until: 6 } }); for (const [x, y, r] of [[-8, 38, 3], [10, 20, 3.6], [-12, 18, 2.2], [8, 42, 1.8]] as const) put("#d89040", ellipse(x, y, r, r), { cast: false }); put("#3a2c4c", [[-21, 14], [-15, 24], [-11, 18], [-6, 22], [0, 12], [7, 20], [12, 15], [18, 25], [21, 13], [12, 6], [-12, 6]]); for (const [x, y, k] of [[-12, 34, 1], [13, 32, 0.8], [2, 46, 0.6]] as const) put("#3a2c4c", [[x, y], [x + 5 * k, y + 4 * k], [x + 7 * k, y + 1], [x + 3 * k, y], [x, y - 2.4 * k], [x - 3 * k, y], [x - 7 * k, y + 1], [x - 5 * k, y + 4 * k]]); }), "유령의 보름달", "epic"],
+  [plated("back.haunted-moon"), "유령의 보름달", "epic"],
   [beast("pet.pumpkin-cat", -15, 25, { k: "#3a3048", l: "#5c4c70", y: "#ffd860", o: "#e8843c", d: "#c0642c", g: "#6a9450", p: "#f0a0a8" }, ["  k     k     ", "  kk   kk     ", "  kkkkkkk     ", "  kykkkyk    k", "  kkkpkkk   kk", "   kkkkkkkk k ", "  oogkkkgoo k ", " oodoggodoo   ", "ooodooodooo   ", "ooyyoooyyoo   ", "ooodooodooo   ", " oyoyyyoyo    ", "  ooooooo     "], ["              ", "  k     k     ", "  kk   kk   k ", "  kkkkkkk    k", "  kykkkyk    k", "   kkpkkkkkkk ", "  oogkkkgoo   ", " oodoggodoo   ", "ooodooodooo   ", "ooyyoooyyoo   ", "ooodooodooo   ", " oyoyyyoyo    ", "  ooooooo     "]), "호박 속 고양이", "rare"],
   [extra("accessory.candy-bag", (b) => stamp(b, "torso", ["  k  k  ", " k    k ", " ybprgy ", "oooooooo", "ooyooyoo", "oooooooo", "oyoyyoyo", " oyyyyo ", "  oooo  "], { k: "#4a3c50", o: "#e8843c", y: "#ffe070", b: "#58a8d8", p: "#e878a8", r: "#d84850", g: "#68b858" }, isSide(b) ? 12 : 3, 25, Z.hand + 3)), "사탕 바구니", "uncommon"],
 ] };

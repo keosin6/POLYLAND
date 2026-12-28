@@ -12,6 +12,8 @@ const ROOT: Point = [3, 18];
 const rotate = ([x, y]: Point, [cx, cy]: Point, deg: number): Point => { const a = (deg * Math.PI) / 180, dx = x - cx, dy = y - cy; return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]; };
 
 export const back = (id: string, draw: DrawnPart["draw"], moves = false): DrawnPart => ({ id, slot: "back", moves, draw });
+/** 붓으로 그린 그림을 통째로 움직이는 등 장식. plates.ts가 그리므로 점으로 찍을 것이 없다. */
+export const plated = (id: string): DrawnPart => back(id, () => {});
 /** 가장 넓게 편 날개도 그림 칸 안에 들어오게 하는 비율 */
 const REACH = 0.93;
 export const wings = (id: string, draw: (put: Put) => void, flap = 1): DrawnPart => back(id, (b) => {
@@ -102,25 +104,13 @@ export const clockworkWings = wings("back.clockwork-wings", (put) => {
   gear(9, 27.4, 4, "#e0aa4c"); gear(16.4, 33.6, 3, "#d08e3e"); gear(22, 36.6, 2.2, "#f0c868");
 }, 0.7);
 /** 여러 갈래로 펼친 여우 꼬리 */
-export const foxTails = wings("back.fox-tails", (put) => {
-  const tail = (color: string, deg: number, length: number, w: number, curl: number, lift: number) => {
-    const a = (deg * Math.PI) / 180, dx = Math.cos(a), dy = Math.sin(a), at = (t: number, k: number): Point => [2 + dx * length * t - dy * (w * k + curl * t * t), 12 + dy * length * t + dx * (w * k + curl * t * t)];
-    put(color, [at(0, 0.3), at(0.3, 0.8), at(0.62, 1.1), at(0.86, 0.8), at(1.02, 0), at(0.86, -0.8), at(0.62, -1.1), at(0.3, -0.8), at(0, -0.3)], { soft: true, lift, grain: "hair" });
-    put("#fff6e8", [at(0.7, 1), at(0.76, 0.3), at(0.7, -0.3), at(0.74, -1), at(0.88, -0.75), at(1.02, 0), at(0.88, 0.75)], { cast: false, lift: 0.16 });
-  };
-  tail("#b8622e", 74, 36, 3.6, 5, -0.12); tail("#cc7836", 47, 34, 4, 6, -0.04); tail("#dc8c42", 18, 30, 4.2, 7, 0.04); tail("#ea9f50", -14, 26, 4, 8, 0.1);
-}, 0.7);
+export const foxTails = plated("back.fox-tails");
 export const cursedChains = wings("back.cursed-chains", (put) => {
   const chain = (path: readonly Point[], n: number) => { for (let i = 0; i < n; i++) { const [x, y] = along(path, i / (n - 1)); put(i % 2 ? "#8a93a8" : "#6a7288", i % 2 ? ellipse(x, y, 1, 1.7) : ellipse(x, y, 1.9, 1.2), { lift: 0.08 }); } const [x, y] = path.at(-1)!; put("#c4ccd8", [[x - 2.6, y], [x, y + 3], [x + 2.6, y], [x, y - 4.6]], { lift: 0.15 }); put("#58d0a0", ellipse(x, y, 0.9, 0.9), { cast: false }); };
   chain([[3, 20], [10, 36], [20, 42], [29, 38]], 13); chain([[3, 18], [12, 24], [22, 23], [29, 16]], 12); chain([[3, 15], [10, 10], [17, 11], [23, 5]], 10);
 }, 0.9);
 /** 머리 뒤로 둥글게 떠오른 비단 띠. 빛은 효과가 그린다. */
-export const auroraRibbon = wings("back.aurora-ribbon", (put) => {
-  const band = (path: readonly Point[], w: number, color: string, to: string, from: number, until: number) => put(color, [...path.map(([x, y], i) => [x, y + w * (i === path.length - 1 ? 0.3 : 1)] as const), ...[...path].reverse().map(([x, y], i) => [x, y - w * (i ? 1 : 0.3)] as const)], { soft: true, fade: { to, from, until }, grain: "cloth" });
-  band([[14, 9], [20, 12], [25, 7], [29, 2]], 1.8, "#6f8cf0", "#c08af0", 12, 2);
-  band([[-1, 46], [8, 45], [16, 39], [19, 30], [15, 21], [10, 14], [14, 9]], 2, "#7fe0c4", "#6f9cf0", 44, 14);
-  band([[18, 34], [24, 38], [29, 34], [31, 27]], 1.5, "#8fe4d0", "#b48af0", 38, 27);
-}, 0.8);
+export const auroraRibbon = plated("back.aurora-ribbon");
 
 /** 흰 털을 두른 대례 망토. 어깨 밖으로 넓게 퍼진다. */
 export const royalMantle = back("back.royal-mantle", (b) => {
@@ -150,21 +140,8 @@ export const wheel = (id: string, draw: (put: (color: string, points: readonly P
 });
 export const arc = (r: number, x: number, y: number, from: number, to: number, n = 32): Point[] => Array.from({ length: n + 1 }, (_, i) => { const a = ((from + ((to - from) * i) / n) * Math.PI) / 180; return [x + r * Math.cos(a), y + r * Math.sin(a)] as const; });
 /** 등 뒤에 뜬 큰 초승달 */
-export const crescentMoon = wheel("back.crescent-moon", (put) => {
-  put("#f3d076", [...arc(24, 0, 27, 52, -232), ...arc(20.6, 0, 33, -216, 36)], { fade: { to: "#c98444", from: 24, until: 2 }, lift: 0.12 });
-  for (const [u, v, r] of [[-13, 9.4, 1.6], [9, 6.6, 1.3], [17, 13, 1.1], [-19.4, 18, 1]] as const) put("#d99a4e", ellipse(u, v, r, r), { cast: false });
-  for (const [u, v] of [[-14, 46], [14.6, 45.6]] as const) { put("#c98444", [[u - 0.6, v], [u + 0.6, v], [u + 0.6, v - 7], [u - 0.6, v - 7]], { cast: false }); put("#fff0b8", arc(2.6, u, v - 8.6, 90, 450, 10).map(([x, y], i) => [u + (x - u) * (i % 2 ? 0.5 : 1), v - 8.6 + (y - v + 8.6) * (i % 2 ? 0.5 : 1)] as const), { lift: 0.2 }); }
-});
+export const crescentMoon = plated("back.crescent-moon");
 /** 햇살 모양의 황금 바퀴 */
-export const sunWheel = wheel("back.sun-wheel", (put) => {
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * 360, long = i % 2 ? 23.4 : 27; put(i % 2 ? "#d98a34" : "#f0b848", [...arc(17, 0, 28, a - 7, a + 7, 2), ...arc(long, 0, 28, a, a, 1)], { lift: 0.08 }); }
-  put("#e9ae44", [...arc(18.6, 0, 28, 0, 360), ...arc(14.6, 0, 28, 360, 0)], { lift: 0.1 });
-  put("#a85a30", [...arc(16.9, 0, 28, 0, 360), ...arc(16.1, 0, 28, 360, 0)], { cast: false });
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.39; put(i % 2 ? "#d0485a" : "#58a0c8", ellipse(Math.cos(a) * 16.5, 28 + Math.sin(a) * 16.5, 1.4, 1.4), { lift: 0.2 }); }
-});
+export const sunWheel = plated("back.sun-wheel");
 /** 등 뒤에 겹겹이 핀 연꽃 */
-export const lotusThrone = wheel("back.lotus-throne", (put) => {
-  const petal = (deg: number, length: number, w: number, color: string) => put(color, feather([0, 16], deg, length, w), { fade: { to: "#fff0f0", from: 16 + Math.sin((deg * Math.PI) / 180) * length, until: 14 } });
-  for (const d of [4, 32, 61, 90, 119, 148, 176]) petal(d, 27, 5.2, "#d85f8c"); for (const d of [18, 46, 76, 104, 134, 162]) petal(d, 22, 4.6, "#ec88a8"); for (const d of [-14, 194]) petal(d, 21, 4.2, "#c84c7c");
-  for (const d of [4, 32, 61, 90, 119, 148, 176]) { const a = (d * Math.PI) / 180; put("#f8d680", ellipse(Math.cos(a) * 26, 16 + Math.sin(a) * 26, 1.1, 1.1), { cast: false }); }
-});
+export const lotusThrone = plated("back.lotus-throne");

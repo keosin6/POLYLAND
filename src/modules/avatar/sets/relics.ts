@@ -1,7 +1,7 @@
 import { beast } from "../beasts";
 import { gem, held, mirrored } from "../held";
-import { back, wheel, wings } from "../wings";
-import { crescent, diamond, ellipse, GOLD, heldArt, INK, isBack, isSide, pack, star, Z, type Piece, type Point } from "./kit";
+import { plated, back, wings } from "../wings";
+import { diamond, ellipse, GOLD, heldArt, INK, isBack, isSide, pack, star, Z, type Piece, type Point } from "./kit";
 
 // 보물 상자를 채우는 날개와 무기, 친구. 한 벌이 아니라 하나씩 쓰는 보물이다.
 const polar = (r: number, deg: number, x = 0, y = 0): Point => [x + Math.cos((deg * Math.PI) / 180) * r, y + Math.sin((deg * Math.PI) / 180) * r];
@@ -16,13 +16,7 @@ export const RELICS: readonly Piece[] = [
     put("#3a3044", [[2, 23], [11, 35], [17, 44], [24.6, 50], [30, 45], [32, 37], [31.4, 29], [28, 18], [26, 9.6], [19, 6], [12, 2], [6, 7.4], [4.4, 15], [2, 17]]);
     for (const [c, p] of panes) { const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cy = p.reduce((s, q) => s + q[1], 0) / p.length; put(c, p.map(([x, y]) => [cx + (x - cx) * 0.84, cy + (y - cy) * 0.84] as const), { cast: false, lift: 0.2 }); put("#ffffff", ellipse(cx - 1, cy + 1.4, 0.8, 1), { cast: false }); }
   }), "색유리 나비 날개", "epic"],
-  [wheel("back.astrolabe", (put, side) => {
-    // 겹쳐 도는 황동 고리와 별의 눈금
-    const hoop = (r: number, w: number, squeeze: number, tilt: number, c: string) => { const at = (rr: number, a: number): Point => { const [x, y] = polar(rr, a), t = (tilt * Math.PI) / 180, v = y * squeeze; return [x * Math.cos(t) - v * Math.sin(t), 27 + x * Math.sin(t) + v * Math.cos(t)]; }; put(c, [...Array.from({ length: 37 }, (_, i) => at(r, i * 10)), ...Array.from({ length: 37 }, (_, i) => at(r - w, 360 - i * 10))], { lift: 0.12 }); };
-    hoop(27, 3, 1, 0, "#c8883c"); for (let i = 0; i < 24; i++) { const [x, y] = polar(25.4, i * 15, 0, 27); put(i % 6 ? "#6c4028" : "#fff0b8", ellipse(x, y, i % 6 ? 0.6 : 1.3, i % 6 ? 0.6 : 1.3), { cast: false }); }
-    hoop(23, 2.4, 0.42, 28, "#f0c45c"); hoop(23, 2.4, 0.42, -28, "#d89c48"); hoop(16, 2, 0.8, 0, "#8c5c3c");
-    put("#3c4c94", ellipse(0, 27, 8, 8), { lift: 0.1 }); put("#f8e8a8", side ? ellipse(0, 27, 4, 4) : crescent(-1, 27, 5.4), { cast: false, lift: 0.2 }); for (const [a, c] of [[70, "#e87058"], [190, "#58c0d8"], [310, "#f4dc78"]] as const) put(c, ellipse(...polar(21, a, 0, 27), 2.5, 2.5), { lift: 0.2 });
-  }), "별을 재는 천구의", "epic"],
+  [plated("back.astrolabe"), "별을 재는 천구의", "epic"],
   [pack("back.treasure-hoard", (b, put) => {
     // 금화가 넘치는 보물 상자를 통째로 멘다.
     put("#7c4830", [[2, 2], [8, -8], [40, -8], [46, 2], [46, 12], [2, 12]], -0.2); put("#c8883c", [[2, 9], [46, 9], [46, 12], [2, 12]], -0.1); for (const x of [7, 24, 41]) put("#e9b659", [[x - 1.8, -8], [x + 1.8, -8], [x + 1.8, 12], [x - 1.8, 12]], -0.1, { cast: false });
@@ -31,13 +25,7 @@ export const RELICS: readonly Piece[] = [
     put("#9c5c38", [[2, 21], [46, 21], [43, 46], [5, 46]], 0.3); for (const x of [6.6, 41.4]) put("#e9b659", [[x - 2.2, 21], [x + 2.2, 21], [x + 1.8, 46], [x - 1.8, 46]], 0.4, { cast: false }); put("#e9b659", [[2, 21], [46, 21], [46, 24.4], [2, 24.4]], 0.4); put("#c8883c", [[4, 34], [44, 34], [43.8, 36], [4.2, 36]], 0.35, { cast: false });
     if (isBack(b)) { put("#e9b659", ellipse(24, 30, 4.6, 5), 0.5); put(INK, [[23, 28.4], [25, 28.4], [25.8, 33], [22.2, 33]], 0.6, { cast: false }); }
   }), "금화가 넘치는 보물 상자", "epic"],
-  [wings("back.scroll-wings", (put) => {
-    // 주문을 적은 두루마리가 날개처럼 펼쳐진다.
-    for (const [i, [deg, l]] of ([[62, 27], [34, 29], [6, 27], [-24, 22]] as const).entries()) {
-      const a = (deg * Math.PI) / 180, at = (t: number, w: number): Point => [4 + Math.cos(a) * t - Math.sin(a) * w, 20 - i * 1.6 + Math.sin(a) * t + Math.cos(a) * w + Math.sin(t / 5 + i) * 0.9], steps = 8, edge = (w: number) => Array.from({ length: steps + 1 }, (_, k) => at((l * k) / steps, w));
-      put("#f4e4c0", [...edge(3.6), ...edge(-3.6).reverse()], { fade: { to: "#d8b884", from: 14, until: 2 }, lift: i % 2 ? 0.02 : 0.14 }); for (let k = 5; k < l - 3; k += 3) put(k % 2 ? "#b84448" : "#5c4858", [at(k, 2), at(k + 1.1, 2), at(k + 1.1, -2), at(k, -2)], { cast: false }); put("#b84448", [at(l - 1.2, 4.6), at(l + 1.4, 4.6), at(l + 1.4, -4.6), at(l - 1.2, -4.6)]); put(GOLD, ellipse(...at(l, 4.8), 1.3, 1.3)); put(GOLD, ellipse(...at(l, -4.8), 1.3, 1.3));
-    }
-  }, 0.8), "주문 두루마리 날개", "rare"],
+  [plated("back.scroll-wings"), "맴도는 주문 두루마리", "rare"],
   [back("back.lantern-branch", (b) => {
     // 등불이 주렁주렁 매달린 고목 가지
     const side = isSide(b), z = isBack(b) ? Z.cape + 0.4 : side ? Z.arm + 0.3 : Z.behind, sway = [0, 0.6, 1.2, 0.6, -0.6, 0][b.frame]!, at = ([x, y]: Point): Point => (side ? [12 + (x - 24) * 0.55, y] : [x, y]);

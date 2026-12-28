@@ -4,6 +4,7 @@ import { BACKDROPS } from "./backdrops";
 import { boxOdds, boxOf, BOXES, pick } from "./boxes";
 import { setLook, setPieces, THEME_SETS } from "./sets";
 import { DEFAULT_COLORS, findItem, hairColorOf, isMasked, ITEMS, lookFromItems, STARTER_HAIR, wearItem, withHairColor, withoutMask } from "./catalog";
+import { isPlated } from "./plates";
 import { EFFECTS, ITEM_EFFECTS, playEffects } from "./effects";
 import { GLYPHS } from "./glyphs";
 import { parseHex, ramp, skinRamp } from "./shading";
@@ -78,7 +79,8 @@ describe("아바타 레이어", () => {
       count++;
       if (x < -PAD_X || y + DROP < -PAD_TOP || x >= BODY_W + PAD_X || y + DROP >= FRAME_H - PAD_TOP) expect.fail(`${facing} (${x}, ${y})`);
     }
-    expect(count).toBeGreaterThan(0);
+    // 그림판으로 그리는 등 장식은 점으로 찍은 그림이 없다.
+    if (isPlated(part.id)) expect(count).toBe(0); else expect(count).toBeGreaterThan(0);
   });
 });
 

@@ -4,7 +4,7 @@ import { held } from "../held";
 import { outfit } from "../outfits";
 import { dressed, each, extra, hemline, mask } from "../splendor";
 import type { Anchor } from "../sprite";
-import { arc, wheel } from "../wings";
+import { plated, arc, wheel } from "../wings";
 import { backBow, bell, belt, bow, capelet, chestBow, corset, cuffs, ellipse, front, GOLD, heart, INK, isBack, isSide, lapels, pack, puffs, ruff, star, tiers, Z, type Brush, type Point, type ThemeSet } from "./kit";
 
 // 디저트 상자: 딸기 케이크, 멜론 소다, 초콜릿 상자, 붕어빵, 별사탕 아이스크림
@@ -130,11 +130,7 @@ const icecream: ThemeSet = { id: "stardust-sundae", name: "별사탕 아이스�
     b.shape("head", "#ffd860", star(24.4, -19, 4.4, 2), { z: Z.hat + 0.6 }); for (const [x, y, c] of [[17, 4, "#ffe08c"], [30, 6, "#f08cb8"], [27, -4, "#8cd0f0"], [20, -6, "#ffffff"]] as const) b.shape("head", c, star(x, y, 1.6), { z: Z.hat + 0.6, cast: false }); b.spark("head", "#ffffff", 19, -14, 0); b.spark("head", "#fff4b0", 11, -6, 1);
   }), "삼단 아이스크림 모자", "epic"],
   [dressed(shoes("shoes.waffle-boots", "#e0a860", "#f8c4dc", 47, "#fbf4ff"), (b) => each(b, (leg, x) => { for (const d of [-1.6, 1.2]) { b.shape(leg, "#b87840", [[x + d - 1, 48.4], [x + d, 48.4], [x + d + 1.2, 54], [x + d + 0.2, 54]], { z: Z.shoes + 1, cast: false }); } b.shape(leg, "#f8c4dc", [[x - 3, 46], [x + 3, 46], [x + 3, 49], [x + 1.4, 48.4], [x, 50.4], [x - 1.4, 48.4], [x - 3, 49.6]], { z: Z.shoes + 1.1 }); })), "와플콘 장화", "uncommon"],
-  [wheel("back.milky-swirl", (put) => {
-    const swirl = (from: number, grow: number, w: number): Point[] => { const out: Point[] = [], inn: Point[] = []; for (let i = 0; i <= 40; i++) { const a = ((from + i * 9) * Math.PI) / 180, r = 7 + (i / 40) * grow, h = w * Math.sin((i / 40) * Math.PI) + 0.4; out.push([Math.cos(a) * (r + h), 25 + Math.sin(a) * (r + h)]); inn.push([Math.cos(a) * (r - h), 25 + Math.sin(a) * (r - h)]); } return [...out, ...inn.reverse()]; };
-    for (const [f, c, t] of [[0, "#a8c8f8", "#7c98e8"], [120, "#f8c4dc", "#e08cc0"], [240, "#c8b0f4", "#9478dc"]] as const) put(c, swirl(f, 17, 3.8), { soft: true, fade: { to: t, from: 44, until: 6 } });
-    for (const [x, y, r] of [[20, 40, 3.6], [-21, 34, 3], [13, 5, 2.6], [-9, 46, 2.6], [-20, 12, 2.4], [25, 22, 2.4]] as const) put("#ffe08c", star(x, y, r, r * 0.45, 5, 90), { cast: false });
-  }), "은하수 소용돌이", "epic"],
+  [plated("back.milky-swirl"), "은하수 소용돌이", "epic"],
   [held("hand.sugar-cone", 8, (h) => { h.put("#e0a860", [[-5.4, 9], [5.4, 9], [0.6, -9], [-0.6, -9]]); for (const x of [-3, 0, 3]) h.line("#b87840", x, 8.6, x * 0.2, -5, 0.7, { cast: false }); for (const [y, r, c] of [[12, 7.4, "#c8b0f4"], [20, 6.2, "#f8c4dc"], [27, 4.8, "#a8c8f8"]] as const) { h.put(c, ellipse(0, y, r, r * 0.8), { lift: 0.08 }); h.put("#ffffff", ellipse(-r * 0.4, y + r * 0.3, r * 0.22, r * 0.16), { cast: false }); } h.put("#ffd860", star(0, 33.6, 4.2, 1.9, 5, 90)); h.put("#ffe08c", star(3, 14, 1.8), { cast: false }); h.put("#ffffff", star(-2, 20, 1.6), { cast: false }); }), "별 얹은 콘 지팡이", "rare"],
   [beast("pet.sundae-bear", -15, 25, { w: "#fdf8ff", b: "#a8c8f8", p: "#f8c4dc", k: INK, y: "#ffd860", v: "#c8b0f4", o: "#e0a860", d: "#b87840" }, pad(["     y      ", " vv yyy vv  ", " vvvvyvvvv  ", "  vvvvvvv   ", " vvvvvvvvv  ", " vkvvvvvkv  ", " vpwwkwwpv  ", "  vwwwwwv   ", " pppppppppp ", " ppbpppbpp  ", "  odododo   ", "  dododod   ", "   ododo    ", "    dod     "]), pad(["            ", "     y      ", " vv yyy vv  ", " vvvvyvvvv  ", "  vvvvvvv   ", " vkvvvvvkv  ", " vpwwkwwpv  ", "  vwwwwwv   ", " ppppppppp  ", "pppbpppbppp ", "  odododo   ", "  dododod   ", "   ododo    ", "    dod     "])), "콘에 담긴 아기 곰", "rare"],
   [mask("glasses.sugar-stars", (b) => { const s = isSide(b); for (const [x, c] of s ? [[30, "#ffd860"]] as const : [[18.4, "#ffd860"], [29.6, "#f8a8cc"]] as const) { b.shape("head", c, star(x, 21.6, s ? 5 : 6.4, s ? 2.8 : 3.4), { z: Z.glasses }); b.shape("head", "#8c78d8", star(x, 21.6, s ? 3 : 4, 2), { z: Z.glasses + 0.1, cast: false }); b.dot("head", "#ffffff", s ? 19 : x < 24 ? 12 : 19, 14, 1, 1, Z.glasses + 0.2); } }), "별사탕 안경", "uncommon"],

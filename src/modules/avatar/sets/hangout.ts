@@ -5,7 +5,7 @@ import { hair, ONE_SIDE, STRAIGHT, SWEPT, tail, tie } from "../hair";
 import { held } from "../held";
 import { outfit } from "../outfits";
 import { around, dressed, each, extra, mask } from "../splendor";
-import { arc, wheel } from "../wings";
+import { plated } from "../wings";
 import { cuffs, dome, ellipse, front, GOLD, INK, isBack, isSide, pack, pair, poly, stamp, star, Z, type Brush, type DrawnPart, type Piece, type Point, type ThemeSet } from "./kit";
 
 // 번화가 상자: 저지와 후드티, 물들인 셔츠처럼 도시에서 입는 옷과 겨울 바닷가 차림.
@@ -80,10 +80,7 @@ const winter: ThemeSet = { id: "hangout-winter", name: "눈 오는 바닷가", p
 
 // ---- 해를 등진 순찰 ----
 const COIN = "#f4c040";
-const eclipse = wheel("back.solar-eclipse", (put) => {
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, r = i % 2 ? 24.6 : 27.4, at = (d: number, k: number): Point => [Math.cos(a + d) * k, 30 + Math.sin(a + d) * k * 0.86]; put(i % 2 ? "#f0843c" : "#ffc850", [at(-0.09, 19), at(0, r), at(0.09, 19)], { cast: false }); }
-  put("#ffe49c", [...arc(20, 0, 30, 0, 360)]); put("#fff8dc", arc(18, 0, 30, 0, 360), { cast: false }); put("#2c2038", arc(16.4, 0.8, 30, 0, 360), { cast: false, lift: -0.1 });
-});
+const eclipse = plated("back.solar-eclipse");
 const bald: DrawnPart = { id: "hair.shaved", slot: "hair", draw(b) { const s = isSide(b), x = s ? 23.6 : 24; b.shape("head", b.colors.skin, [[x - 8.4, 19], [x - 8, 12.6], [x - 4.6, 9.4], [x, 8.4], [x + 4.6, 9.4], [x + 8, 12.6], [x + 8.4, 19], ...(isBack(b) ? [[x + 6, 25], [x - 6, 25]] as Point[] : [[x + 7.6, 17], [x, 16.4], [x - 7.6, 17]] as Point[])], { cast: false }); b.dot("head", "#ffffff", s ? 17 : 17, 7, 2, 1, Z.hair + 1); b.dot("head", "#ffffff", s ? 18 : 18, 8, 1, 1, Z.hair + 1); } };
 const patrol: ThemeSet = { id: "hangout-eclipse", name: "해를 등진 잠복", pieces: [
   [eclipse, "해를 삼킨 후광", "epic"],

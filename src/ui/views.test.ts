@@ -1,7 +1,8 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ITEMS, lookFromItems, wearItem } from "@/modules/avatar/catalog";
 import { EFFECTS, ITEM_EFFECTS, playEffects } from "@/modules/avatar/effects";
-import { composePixels, FRAME_H, FRAME_W, GROUND_Y } from "@/modules/avatar/sprite";
+import { onPlate, PLATES, playPlates, type V3 } from "@/modules/avatar/plates";
+import { composePixels, FACINGS, FRAME_H, FRAME_W, GROUND_Y } from "@/modules/avatar/sprite";
 import { VIEWS } from "./views";
 
 const [left, top, w, h] = VIEWS.item;
@@ -24,4 +25,29 @@ it.each(ITEMS.filter((i) => EFFECTS[i.id] ?? ITEM_EFFECTS[i.id]).map((i) => [i.n
   } });
   // 멀리 비추는 탐조등처럼 끝이 흐려지는 빛은 조금 벗어나도 된다.
   expect(lost / Math.max(1, all)).toBeLessThan(0.25);
+});
+
+describe.each(Object.keys(PLATES).map((id) => [ITEMS.find((i) => i.id === id)!.name, id] as const))("%s의 그림판", (_, id) => {
+  const play = (facing: (typeof FACINGS)[number], see: (p: V3, light: boolean) => void) => {
+    let quads = 0;
+    for (let k = 0; k < 120; k++) {
+      let now = 0;
+      playPlates([id], { t: k * 0.17, facing,
+        plate: (_art, p) => { now++; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; see(onPlate(p, Math.cos(a) * 0.46, Math.sin(a) * 0.46), p.light ?? false); } },
+        ribbon: (_art, rows, _alpha, light = false) => { now += rows.length - 1; for (const row of rows) for (const p of row) see(p, light); },
+      });
+      quads = Math.max(quads, now);
+    }
+    return quads;
+  };
+  it.each(FACINGS)("%s에서 자리가 언제나 숫자이고 한 사람이 쓰는 조각이 많지 않다", (facing) => {
+    const quads = play(facing, (p) => { if (!p.every(Number.isFinite)) expect.fail(String(p)); });
+    expect(quads).toBeGreaterThan(0);
+    expect(quads).toBeLessThanOrEqual(120);
+  });
+  it("목록의 그림에 거의 다 담긴다", () => {
+    let all = 0, lost = 0;
+    play("front", ([x, y, z]) => { const u = FRAME_W / 2 + x, v = GROUND_Y - y + z * 0.42; all++; if (u < left - 1 || u > left + w + 1 || v < top - 1) lost++; });
+    expect(lost / all).toBeLessThan(0.06);
+  });
 });

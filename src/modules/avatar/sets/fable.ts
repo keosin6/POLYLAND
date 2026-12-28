@@ -2,7 +2,7 @@ import { beast } from "../beasts";
 import { hat, shoes } from "../gear";
 import { outfit } from "../outfits";
 import { dressed, each, extra, mask } from "../splendor";
-import { arc, wheel } from "../wings";
+import { plated, arc, wheel } from "../wings";
 import { backBow, band, bloom, both, braids, capelet, chestBow, cowl, critterHood, cuffs, diamond, ellipse, front, GOLD, heart, heldArt, INK, isBack, isSide, pack, pair, PALE, puffs, ruff, stamp, star, tailOf, tiers, Z, type Point, type ThemeSet } from "./kit";
 
 // 동화 상자: 티파티, 태엽 인형, 장난감 병정, 과자 나라, 붉은 두건
@@ -23,11 +23,7 @@ const teaParty: ThemeSet = { id: "tea-party", name: "거꾸로 티파티", piece
     const k = isBack(b) ? -1 : 1; b.shape("head", "#fffaf0", [[x + k * 8, -2], [x + k * 14, -3], [x + k * 14.6, 3], [x + k * 9, 6.4], [x + k * 8.4, 4.4], [x + k * 12, 2], [x + k * 11.6, -0.6], [x + k * 8.4, 0]], { z: Z.hat }); b.shape("head", "#f4e0a8", [[x - 5, -9], [x - 1, -10], [x, -6], [x - 4, -5]], { z: Z.hat + 0.6 });
   }), "찻잔 모자", "rare"],
   [dressed(shoes("shoes.tea-stockings", "#2c2434", "#1a141f", 53, "#d8485c"), (b) => each(b, (leg, x) => { for (const y of [45, 48, 51]) b.shape(leg, y === 48 ? "#f8f0dc" : "#3f8f9c", [[x - 2.4, y], [x + 2.4, y], [x + 2.2, y + 3], [x - 2.2, y + 3]], { z: Z.shoes - 0.1, cast: false }); b.dot(leg, GOLD, Math.round(x / 1.5) - 1, 36, 1, 1, Z.shoes + 2); })), "줄무늬 양말 구두", "uncommon"],
-  [wheel("back.pocket-watch", (put) => {
-    put("#b9802f", arc(21, 0, 26, 0, 360), { lift: -0.05 }); put("#f0c860", arc(19.6, 0, 26, 0, 360)); put("#fff8e4", arc(16.6, 0, 26, 0, 360), { cast: false, lift: 0.05 });
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; put(i % 3 ? "#8a6a4c" : "#a8323c", ellipse(Math.sin(a) * 13.8, 26 + Math.cos(a) * 13.8, i % 3 ? 0.9 : 1.6, i % 3 ? 0.9 : 1.6), { cast: false }); }
-    put("#2c3f64", [[-0.9, 26], [-6.6, 34], [-8, 33], [-1, 24.6]], { cast: false }); put("#2c3f64", [[-0.8, 25], [0, 38], [0.8, 25]], { cast: false }); put("#d8485c", arc(1.8, 0, 26, 0, 360, 12)); put("#d9a040", [[-2.4, 46], [2.4, 46], [2, 50], [-2, 50]]); put("#f0c860", [...arc(4.4, 0, 52, 0, 360, 16), ...arc(2.2, 0, 52, 360, 0, 16)]);
-  }), "거꾸로 가는 회중시계", "epic"],
+  [plated("back.pocket-watch"), "거꾸로 가는 회중시계", "epic"],
   [heldArt("hand.teapot", ["      gg       ", "      rr       ", "    ggggggg    ", "   wwwwwwwww   ", "k wwlwwwwwwwbbb", "kkwllwrrrwwb  b", " kkwwrryrrwb  b", "  kwwwrrrwwb bb", "   tttttttttbb ", "    twwwwwt    ", "     ggggg     "], { g: GOLD, r: "#d8485c", w: "#f8f0e4", l: "#ffffff", k: "#d8c8b4", b: "#3f8f9c", t: "#4fa4ae", y: PALE }, 12, 5), "금테 찻주전자", "rare"],
   [beast("pet.clock-rabbit", -15, 25, { w: "#f8f4ec", p: "#f0a8b4", k: "#a02838", v: "#d8485c", g: "#f0c050", s: "#cfc4b8", t: "#3f8f9c" }, ["     ww ww  ", "     wp wp  ", "     wp wp  ", "     wwwww  ", "    wwkwwk  ", "    wwwwpw  ", "     wwww   ", "  wtttvttt  ", " wwtttgttgg ", "  sttttttg  ", "   tttttt   ", "   ww  ww   ", "   ss  ss   "], ["    ww   ww ", "     wp wp  ", "     wp wp  ", "     wwwww  ", "    wwkwwk  ", "    wwwwpw  ", "     wwww   ", "  wtttvtttg ", " wwtttgttgg ", "  stttttt   ", "   tttttt   ", "   ww  ww   ", "   ss  ss   "]), "늦잠 잔 시계 토끼", "epic"],
   [extra("accessory.card-collar", (b) => { const n = isSide(b) ? 3 : 5; for (let i = 0; i < n; i++) { const k = isSide(b) ? i / 2 : (i / 4) * 2 - 1, x = isSide(b) ? 18 + k * 9 : 24 + k * 9.6, y = isSide(b) ? 31 : 33.6 - Math.abs(k) * 4.4; b.shape("torso", "#fffaf0", [[x - 3, y - 4], [x + 3, y - 4], [x + 3, y + 4], [x - 3, y + 4]], { z: Z.neck + 3 + (i % 2) * 0.1 }); b.shape("torso", i % 2 ? "#d8485c" : INK, i % 2 ? heart(x, y, 2) : diamond(x, y, 1.6, 2.2), { z: Z.neck + 3.3, cast: false }); } }), "카드 목깃", "uncommon"],

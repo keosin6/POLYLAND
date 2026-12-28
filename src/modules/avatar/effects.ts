@@ -1,3 +1,4 @@
+import { isPlated } from "./plates";
 import type { Facing } from "./sprite";
 import type { Glyph } from "./glyphs";
 import { handPoint } from "./hold";
@@ -42,16 +43,6 @@ const around = (r: (k: number) => number, rx: number, rz: number): readonly [num
 const motes = (s: Stage, n: number, colors: readonly string[], w: number, tall: number, life: number, shape: Shape = "dot") => stream(s, n, life, (p, age, r, i) => s.emit(shape, colors[i % colors.length]!, (r(1) - 0.5) * w + sin(age * 2 + i) * 1.5, 1 + r(2) * tall * 0.5 + p * tall * 0.6, (r(3) - 0.5) * w * 0.6, swell(p), shape === "dot" ? 1 + (i % 3 === 0 ? 1 : 0) : 1, age));
 const line = (s: Stage, color: string, a: readonly number[], b: readonly number[], alpha: number, step = 1, size = 1) => { const n = max(1, Math.round(hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) / step)); for (let i = 0; i < n; i++) { const k = i / n; s.emit("dot", color, a[0]! + (b[0]! - a[0]!) * k, a[1]! + (b[1]! - a[1]!) * k, a[2]! + (b[2]! - a[2]!) * k, alpha, size); } };
 const ring = (s: Stage, color: string, r: number, y: number, alpha: number, { dash = 0, spin = 0, n = Math.round(r * 5), size = 1 } = {}) => { for (let i = 0; i < n; i++) { if (dash && i % dash === 0) continue; const a = (i / n) * TAU + spin; s.emit("dot", color, cos(a) * r, y, sin(a) * r, alpha, size); } };
-/** 바닥에서 도는 마법진 */
-const sigil = (s: Stage, main: string, light: string, points: number, skip: number) => {
-  const beat = 0.75 + 0.25 * sin(s.t * 2.4), R = 23, spin = s.t * 0.5;
-  s.emit("glow", main, 0, 2, 0, 0.4 * beat, 46);
-  ring(s, light, R, 0.5, 0.95 * beat); ring(s, main, R - 2.4, 0.5, 0.8, { dash: 5, spin: -spin }); ring(s, main, 11, 0.5, 0.85, { spin });
-  const corner = (i: number) => { const a = (i / points) * TAU + spin; return [cos(a) * (R - 3), 0.5, sin(a) * (R - 3)]; };
-  for (let i = 0; i < points; i++) line(s, main, corner(i), corner(i + skip), 0.7, 1.3);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU - spin * 1.4; s.emit((["rune1", "rune2", "rune3", "rune4"] as const)[i % 4]!, light, cos(a) * (R + 4), 5 + sin(s.t * 2 + i) * 1.4, sin(a) * (R + 4), 0.95); }
-  stream(s, 26, 1.7, (p, age, r) => { const a = r(1) * TAU, d = R * (0.35 + r(2) * 0.6); s.emit("dot", p < 0.5 ? light : main, cos(a) * d, p * 30, sin(a) * d, swell(p), r(3) > 0.6 ? 2 : 1, age); });
-};
 /** 몸을 감아 오르는 회오리 */
 const whirl = (s: Stage, n: number, shapes: readonly Shape[], colors: readonly string[], life = 3.4, turns = 2.2) => stream(s, n, life, (p, age, r, i) => {
   const a = p * turns * TAU + r(1) * TAU, d = 13 + 11 * p + sin(age * 3 + i) * 2;
@@ -61,51 +52,6 @@ const bolt = (s: Stage, seed: number, from: readonly number[], to: readonly numb
   const joints = 6; let prev = from;
   for (let i = 1; i <= joints; i++) { const k = i / joints, off = i === joints ? 0 : bend, next = [0, 1, 2].map((d) => from[d]! + (to[d]! - from[d]!) * k + (chance(seed, i, d) - 0.5) * 2 * (d === 2 ? off * 0.5 : off)); line(s, color, prev, next, 0.8, 1, 2); line(s, core, prev, next, 1, 1, 1); prev = next; }
 };
-/** 글자로 그린 그림을 점으로 찍는다. (x, y)는 그림의 가운데다. */
-const picture = (s: Stage, rows: readonly string[], colors: Readonly<Record<string, string>>, x: number, y: number, z: number, flip = false, alpha = 1) => rows.forEach((row, j) => [...row].forEach((key, i) => {
-  if (key !== " ") s.emit("dot", colors[key]!, x + (i - (row.length - 1) / 2) * (flip ? -1 : 1), y - j + (rows.length - 1) / 2, z, alpha, 1);
-}));
-const DRAGON = [
-  "  hh    hh     ",
-  "   hh  hh  m   ",
-  " mm hoooh mm   ",
-  "mmmoobbbboo    ",
-  " mmobbbbbbboo  ",
-  "mmmobbbwkbbbbo ",
-  " mmobbbbbbbbbbo",
-  "mm oobbbttttt  ",
-  " m  obbb       ",
-  "     oobbtttt  ",
-  "  m    oooooo  ",
-] as const;
-const PHOENIX = [
-  "f  f      ",
-  " ff ff    ",
-  "  fffff   ",
-  "  obbbbo  ",
-  " obbbkbyy ",
-  " obbbbbbyy",
-  " obbbbbo  ",
-  "  obbbo   ",
-  "  obbbo   ",
-  " obbbbbo  ",
-] as const;
-/** 몸을 감고 도는 긴 용 */
-const serpent = (s: Stage, body: string, belly: string, glow: string, dark: string) => {
-  const n = 50, at = (k: number) => { const a = s.t * 1.4 - k * 0.15, d = 23 + 2.5 * sin(k * 0.3 + s.t); return [cos(a) * d, 25 + 13 * sin(a * 0.5 + s.t * 0.3) + 2.6 * sin(k * 0.42 - s.t * 3), sin(a) * d * 0.8] as const; };
-  for (let k = n; k > 1; k--) {
-    const [x, y, z] = at(k), w = min(1, (n - k + 2) / 18, 0.55 + k * 0.08);
-    if (k % 4 === 0) s.emit("glow", glow, x, y, z, 0.26 * w, 13);
-    for (const [size, color, up] of [[7, dark, 0], [5, body, 0], [3, belly, -1]] as const) s.emit("dot", color, x, y + up * w, z, 1, max(1, Math.round(size * w)));
-    if (k % 3 === 0) { s.emit("dot", glow, x, y + 4 * w, z, 1, 2); s.emit("dot", belly, x, y + 5.4 * w, z, 1, 1); }
-  }
-  // 가는 쪽을 바라본다. 머리는 앞에 있을 때 가장 잘 보인다.
-  const [x, y, z] = at(0), left = x < at(1.5)[0];
-  s.emit("glow", glow, x, y, z, 0.6, 24);
-  picture(s, DRAGON, { o: dark, b: body, h: "#fff0c0", m: glow, w: "#ffffff", k: "#20142c", t: belly }, x + (left ? -3 : 3), y + 1, z + 0.6, left);
-  for (const k of [0, 1]) for (let i = 0; i < 7; i++) s.emit("dot", belly, x + (left ? -1 : 1) * (10 - i * 1.4), y - 1 - k * 2 + sin(s.t * 4 + i * 0.7 + k) * (i * 0.35), z + 0.7, 0.9, 1);
-  motes(s, 16, [glow, "#ffffff"], 46, 40, 1.8);
-};
 const inferno = (c: Fire): Effect => (s) => {
   const breath = 0.8 + 0.2 * sin(s.t * 9) * sin(s.t * 5.3);
   s.emit("glow", c[2], 0, 14, -8, 0.5 * breath, 58); s.emit("glow", c[1], 0, 3, 0, 0.4 * breath, 38);
@@ -114,33 +60,10 @@ const inferno = (c: Fire): Effect => (s) => {
   stream(s, 20, 1.6, (p, age, r) => s.emit("dot", p < 0.6 ? c[1] : c[2], (r(1) - 0.5) * 34 + sin(age * 5 + r(2) * 6) * 3, 8 + p * 48, (r(3) - 0.5) * 16, 1 - p, 1, age));
 };
 
-const WHALE = [
-  "                       bb  ",
-  "bb   bb               bbbb ",
-  "bbb bbb      bbbbbbbbbbbbbb",
-  " bbbbb    bbbbbbbbbbbbbbbbb",
-  "  bbbbbbbbbbbbbbbbbbbbwbbbb",
-  "   bbbbbbbbbbbbbbbbbbbkbbbb",
-  "     bbbbbbbbbbblllllllllll",
-  "       bbbbbbdblldlldlldll ",
-  "          bbbddblllllllll  ",
-  "             dddd llll     ",
-  "              ddd          ",
-] as const;
-const KOI = [
-  "       ww       ",
-  " w    wwww      ",
-  "www wwoowwwww   ",
-  " wwwwoooowwwoow ",
-  "  wwwwoowwwwokww",
-  " wwwwwwwwoowwww ",
-  "www  wwwoooww   ",
-  " w     wwww     ",
-  "        w       ",
-] as const;
-/** 어느 쪽으로 가는지에 따라 좌우를 뒤집으며 궤도를 도는 그림 */
-const orbit = (s: Stage, a: number, rx: number, rz: number) => [cos(a) * rx, sin(a) * rz, sin(a) > 0] as const;
-
+/** 마법진에서 솟는 빛과 부스러기. 마법진은 그림판(plates.ts)이 그린다. */
+const rising = (s: Stage, color: string, light: string) => { s.emit("glow", color, 0, 8, 0, 0.35 + 0.08 * sin(s.t * 2.4), 50); stream(s, 40, 1.5, (p, age, r) => { const a = r(1) * TAU, d = 14 + r(2) * 16; s.emit("dot", r(3) > 0.5 ? light : color, cos(a) * d, p * 34, sin(a) * d, swell(p), r(3) > 0.75 ? 2 : 1, age * 0.3); }); };
+/** 용이 지나간 자리에 남는 빛가루 */
+const coils = (s: Stage, color: string, light: string) => { s.emit("glow", color, 0, 26, -8, 0.24, 60); stream(s, 40, 1.4, (p, age, r) => { const a = (s.t - age) * 1.15 - r(1) * 6; s.emit(r(3) > 0.8 ? "twinkle" : "dot", r(2) > 0.5 ? light : color, cos(a) * 26, 27 + 15 * sin(a * 0.5 + s.t * 0.25) - p * 8 + r(2) * 5, sin(a) * 17, 1 - p, 1, age); }); };
 /** 효과 칸에 끼는 효과 */
 export const EFFECTS: Readonly<Record<string, Effect>> = {
   "effect.inferno": inferno(EMBER),
@@ -165,58 +88,12 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
       s.emit("dot", "#8c4438", x, y - 2, z, a, 1);
     }); motes(s, 12, ["#ffd890"], 46, 44, 2.6);
   },
-  "effect.aurora": (s) => {
-    s.emit("glow", "#4c9cb0", 0, 34, -10, 0.34, 66);
-    for (const [row, c] of [["#7cf0c0", "#58c8d8", "#7c8cf0"], ["#b0f8d0", "#8cb0f8", "#c48cf0"]].entries()) for (let i = 0; i < 40; i++) {
-      const u = i / 39, x = (u - 0.5) * 62, wave = sin(u * 7 + s.t * 1.1 + row * 2), top = 34 + row * 8 + wave * 5, tall = 11 + 7 * sin(u * 11 - s.t * 1.7 + row), z = -10 + wave * 3 - row * 2;
-      for (let k = 0; k < 5; k++) s.emit("dot", c[min(2, floor(k * 0.7))]!, x, top - 6 + (k / 4) * tall, z, (0.75 - k * 0.13) * min(1, u * 6, (1 - u) * 6), 2);
-    }
-    stream(s, 12, 1.9, (p, age, r) => s.emit("twinkle", "#e8fff4", (r(1) - 0.5) * 56, 26 + r(2) * 26, -6, sin(p * Math.PI), 1, age));
-  },
-  "effect.koi": (s) => {
-    for (const [i, [body, spot]] of ([["#fff6ec", "#f0683c"], ["#fbe8c4", "#e0a030"], ["#fff6ec", "#4c5c98"]] as const).entries()) {
-      const a = s.t * 0.95 + (i / 3) * TAU, y = 12 + i * 11 + 3 * sin(s.t * 1.6 + i * 2), [x, z, left] = orbit(s, a, 24, 13);
-      s.emit("glow", "#8cc8f0", x, y, z - 1, 0.24, 24); picture(s, KOI, { w: body, o: spot, k: "#241c34" }, x, y + sin(s.t * 6 + i) * 0.6, z, left);
-      for (let k = 1; k < 9; k++) { const b = a - k * 0.13 - 0.2; s.emit("dot", "#a8dcf0", cos(b) * 24, y + sin(k + s.t * 4) * 1.4, sin(b) * 13, 0.7 - k * 0.075, k < 4 ? 2 : 1); }
-    }
-    for (let k = 0; k < 2; k++) { const p = (s.t * 0.5 + k / 2) % 1; ring(s, "#8cd0ec", 7 + p * 17, 0.5, 1 - p, { dash: 6 }); } motes(s, 14, ["#c8f0fc", "#ffffff"], 46, 34, 2.4);
-  },
-  "effect.ink-brush": (s) => {
-    // 붓이 지나간 자리에 먹이 굵게 번졌다 마른다.
-    // 어두운 곳에서도 보이도록 종이 빛 테두리를 모두 깐 다음 먹을 얹는다.
-    for (const ink of [false, true]) for (let b = 0; b < 3; b++) {
-      const head = s.t * 1.9 + b * (TAU / 3), tilt = (b - 1) * 7, high = (a: number) => 20 + tilt + sin(a) * tilt * 0.9 + sin(a * 2 + b) * 2;
-      for (let k = 0; k < 42; k++) {
-        const a = head - k * 0.036, wide = max(1, Math.round(sin((1 - k / 42) * Math.PI * 0.9) * 5)), dry = 0.95 * (1 - (k / 42) ** 2);
-        if (!ink) { s.emit("dot", "#e8dcc8", cos(a) * 22, high(a), sin(a) * 14 - 1.6, dry * 0.8, wide + 2); continue; }
-        s.emit("dot", k % 7 === 3 ? "#54506c" : "#201c30", cos(a) * 22, high(a), sin(a) * 14, dry, wide); if (k % 5 === 0) s.emit("dot", "#201c30", cos(a) * 23, high(a) + (chance(k, b) - 0.5) * 9, sin(a) * 14, 0.7 * (1 - k / 42), 1);
-      }
-      if (ink) s.emit("dot", "#c83c40", cos(head) * 22, high(head), sin(head) * 14, 1, 2);
-    }
-    stream(s, 16, 1.7, (p, age, r) => s.emit("dot", "#2c2840", (r(1) - 0.5) * 44, 38 * r(2) + 6 - p * 8, (r(3) - 0.5) * 20, 1 - p, r(4) > 0.7 ? 2 : 1, age)); stream(s, 5, 2.6, (p, age, r) => s.emit("petal", "#d8485c", (r(1) - 0.5) * 42 + sin(age * 2) * 4, 44 - p * 40, 6, swell(p), 1, age));
-  },
-  "effect.sky-whale": (s) => {
-    const a = s.t * 0.55, [x, z, left] = orbit(s, a, 17, 16), y = 45 + 3 * sin(s.t * 1.1);
-    s.emit("glow", "#7ca8f4", x, y, z - 1, 0.42, 48); picture(s, WHALE, { b: "#6c98ec", l: "#e8f4ff", d: "#a8c8f4", w: "#ffffff", k: "#1c2850" }, x, y + sin(s.t * 2.2) * 0.8, z, left);
-    // 몸에 박힌 별과 등에서 뿜는 별 분수
-    for (const [u, v] of [[-6, 2], [-2, 1], [2, 3], [6, 1], [-9, 0]] as const) s.emit("twinkle", "#fff8d0", x + (left ? -u : u), y + v, z + 0.4, 0.55 + 0.45 * sin(s.t * 4 + u), 0.8);
-    stream(s, 22, 1.2, (p, age, r) => s.emit("dot", p < 0.5 ? "#e8f8ff" : "#8cc4f4", x + (left ? -7 : 7) + (r(1) - 0.5) * 17 * p, y + 5 + sin(p * Math.PI) * 9 - p * 3, z, 1 - p, r(2) > 0.6 ? 2 : 1, age));
-    for (let k = 0; k < 26; k++) { const b = a - 0.7 - k * 0.07; s.emit("dot", k % 3 ? "#7ca8f0" : "#fff8d0", cos(b) * 19, 44 + sin(k * 1.7 + s.t) * 3, sin(b) * 17, 0.8 * (1 - k / 26), 1); } motes(s, 16, ["#c8dcff", "#fff8d0"], 48, 42, 2.8);
-  },
-  "effect.light-wings": (s) => {
-    const open = 0.86 + 0.14 * sin(s.t * 1.8), z = -7; s.emit("glow", "#ffe08c", 0, 26, z - 1, 0.42, 54);
-    for (const k of [-1, 1]) for (let f = 0; f < 9; f++) { const u = f / 8, deg = (68 - u * 108) * open, a = (deg * Math.PI) / 180, long = 17 + 13 * sin(Math.PI * (0.32 + u * 0.55)), shine = (s.t * 0.9 + u * 0.7) % 1; for (let d = 4; d < long; d += 1.3) { const p = d / long, bend = p * p * 5; s.emit("dot", abs(p - shine) < 0.09 ? "#ffffff" : p < 0.4 ? "#fff6d4" : p < 0.75 ? "#ffd878" : "#f4a868", k * (cos(a) * d + 2), 24 + sin(a) * d - bend, z, 0.95 - p * 0.35, p < 0.72 ? 2 : 1); } }
-    stream(s, 14, 2.2, (p, age, r, i) => s.emit(i % 3 ? "dot" : "feather2", "#fff0b8", (r(1) - 0.5) * 54, 40 * (1 - p) + 4 + r(2) * 8, 5, swell(p), i % 3 ? 1 : 0.8, age)); ring(s, "#ffe8a0", 7, 47 + sin(s.t * 2), 0.95);
-  },
-  "effect.clock-of-ages": (s) => {
-    // 등 뒤에 선 큰 시계. 바늘이 째깍 움직이고 숫자가 차례로 빛난다.
-    const z = -9, cy = 28, R = 25, at = (r: number, a: number) => [sin(a) * r, cy + cos(a) * r, z] as const, tick = floor(s.t) + min(1, (s.t % 1) * 5), circle = (r: number, c: string, alpha: number, size = 1) => { const n = Math.round(r * 4.4); for (let i = 0; i < n; i++) { const [x, y] = at(r, (i / n) * TAU); s.emit("dot", c, x, y, z, alpha, size); } };
-    s.emit("glow", "#c89040", 0, cy, z - 1, 0.42, 60); circle(R, "#f0c060", 1, 2); circle(R - 4, "#c08c48", 0.85); circle(9, "#fff0b8", 0.8);
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, lit = floor(s.t * 2) % 12 === i; line(s, lit ? "#ffffff" : "#ffe49c", at(R - 7, a), at(R - 2, a), 1, 1, i % 3 ? 1 : 2); if (lit) s.emit("glow", "#fff0b8", ...at(R - 4, a), 0.7, 13); }
-    line(s, "#fff8dc", at(0, 0), at(R - 8, tick * (TAU / 12)), 1, 1, 2); line(s, "#ffc868", at(0, 0), at(12, tick * (TAU / 144) + 1), 1, 1, 2); s.emit("dot", "#ffffff", 0, cy, z, 1, 3);
-    for (const [n, r, y] of [[8, 5, 6], [6, 4, 50]] as const) for (let i = 0; i < n * 4; i++) { const a = (i / (n * 4)) * TAU + tick * 0.26 * (n === 8 ? 1 : -1), d = i % 4 < 2 ? r : r - 1.4; s.emit("dot", "#d8a050", (n === 8 ? -22 : 20) + cos(a) * d, y + sin(a) * d, z + 1, 1, 1); }
-    stream(s, 18, 2.4, (p, age, r) => { const a = r(1) * TAU + age * 0.8; s.emit(r(2) > 0.7 ? "twinkle" : "dot", "#ffe8a0", cos(a) * (14 + r(3) * 14), 2 + p * 46, sin(a) * 12, swell(p), 1, age); });
-  },
+  "effect.aurora": (s) => { motes(s, 26, ["#ffffff", "#b8ffe0", "#d0c0ff"], 60, 48, 2.6, "twinkle"); },
+  "effect.koi": (s) => { s.emit("glow", "#58b8d8", 0, 14, -9, 0.24, 52); stream(s, 14, 2.2, (p, age, r) => { const a = r(1) * TAU; s.emit("bubble", "#c8f4ff", cos(a) * 24, 4 + r(2) * 14 + p * 28, sin(a) * 14, swell(p) * 0.8, 0.5 + r(3) * 0.4, age); }); for (const [k, y] of [0.2, 0.7].entries()) { const p = (s.t * 0.6 + y) % 1; ring(s, "#a8e8ff", 8 + p * 20, 0.5, (1 - p) * 0.7, { dash: 0, spin: k }); } },
+  "effect.ink-brush": (s) => { stream(s, 26, 1.6, (p, age, r, i) => { const a = r(1) * TAU; s.emit("dot", i % 6 ? "#221a2c" : "#c83438", cos(a) * (22 + p * 6), 10 + r(2) * 34 - p * 12, sin(a) * 15, 1 - p, r(3) > 0.5 ? 2 : 1, age); }); },
+  "effect.sky-whale": (s) => { s.emit("glow", "#6090f0", 0, 46, -8, 0.26, 56); motes(s, 22, ["#ffffff", "#a8ccff", "#fff0b0"], 62, 52, 2.4, "twinkle"); },
+  "effect.light-wings": (s) => { stream(s, 26, 1.8, (p, age, r) => s.emit(r(3) > 0.6 ? "twinkle" : "dot", "#fff6d0", (r(1) - 0.5) * 62, 48 - r(2) * 24 - p * 18, s.facing === "back" ? 9 : -7, swell(p), 1, age)); },
+  "effect.clock-of-ages": (s) => { s.emit("glow", "#e8b050", 0, 29, -11, 0.3, 70); stream(s, 22, 2.2, (p, age, r) => { const a = r(1) * TAU + p; s.emit(r(2) > 0.7 ? "twinkle" : "dot", "#ffe8b0", cos(a) * (30 - p * 14), 29 + sin(a) * (30 - p * 14), -8, swell(p), 1, age); }); },
   "effect.blossom-tree": (s) => {
     // 가지가 자라고 꽃이 피었다가 흩날려 지는 일이 되풀이된다.
     const k = (s.t / 9) % 1, grow = min(1, k * 5), bloom = min(1, max(0, (k - 0.14) * 4.5)), fall = max(0, (k - 0.72) / 0.28), z = -8, keep = 1 - fall * fall;
@@ -239,9 +116,9 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
     const strike = s.t % 2.6; if (strike < 0.24) { const seed = floor(s.t / 2.6), x = (chance(seed, 1) - 0.5) * 30; bolt(s, seed + floor(strike * 20), [x + 6, 60, -5], [x, 0, 4], "#8ab8ff", "#ffffff", 7); s.emit("glow", "#c8e0ff", x, 2, 4, 0.9, 34); }
     stream(s, 26, 0.6, (p, age, r) => { const a = r(1) * TAU; s.emit(r(2) > 0.75 ? "spark" : "dot", r(3) > 0.5 ? "#ffffff" : "#8fc4ff", cos(a) * (10 + p * 14), 2 + r(4) * 32 - p * 5, sin(a) * 11, 1 - p, 1, age); });
   },
-  "effect.sun-sigil": (s) => { sigil(s, "#f59a3c", "#ffe9a0", 7, 3); },
-  "effect.moon-sigil": (s) => { sigil(s, "#5f8cf0", "#d4ecff", 6, 2); for (const x of [-20, -10, 0, 10, 20]) s.emit("glow", "#5f8cf0", x, 18, -14, 0.16, 40); },
-  "effect.rose-sigil": (s) => { sigil(s, "#e8608c", "#ffd8e4", 5, 2); whirl(s, 12, ["petal", "petal2"], ["#d8486c", "#f08aa4"], 4, 1); },
+  "effect.sun-sigil": (s) => { rising(s, "#f59a3c", "#ffe9a0"); flame(s, 20, EMBER, (r) => { const a = r(1) * TAU; return [cos(a) * 28, 2, sin(a) * 28]; }, 9, 0.7, 1.1, 1); },
+  "effect.moon-sigil": (s) => { rising(s, "#5f8cf0", "#d4ecff"); motes(s, 10, ["#e4f0ff"], 50, 40, 2.2, "twinkle"); },
+  "effect.rose-sigil": (s) => { rising(s, "#e8608c", "#ffd8e4"); whirl(s, 12, ["petal", "petal2"], ["#d8486c", "#f08aa4"], 4, 1); },
   "effect.cherry-storm": (s) => { s.emit("glow", "#f090b0", 0, 18, -9, 0.32, 56); whirl(s, 46, ["petal", "petal2"], ["#f7b4c8", "#fbd8e0", "#ee8cab"]); motes(s, 14, ["#ffe0ea"], 40, 34, 2); },
   "effect.maple-storm": (s) => { s.emit("glow", "#e8843c", 0, 16, -9, 0.3, 54); whirl(s, 34, ["leaf", "leaf2"], ["#d9562f", "#ee9a38", "#b83a34", "#f0c050"]); },
   "effect.blizzard": (s) => {
@@ -254,12 +131,7 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
     for (let i = 0; i < 6; i++) { const a = s.t * 0.9 + (i / 6) * TAU, x = cos(a) * 22, z = sin(a) * 15, y = 22 + sin(s.t * 2 + i * 1.7) * 4; s.emit("glow", "#58b0f0", x, y, z, 0.5, 15); s.emit("crystal", "#6cc4f4", x, y, z + 0.4, 1, 1.15); }
     stream(s, 26, 1.4, (p, age, r) => { const a = s.t * 0.9 + r(1) * TAU; s.emit(r(2) > 0.8 ? "twinkle" : "dot", "#e4f8ff", cos(a) * 22, 22 - p * 20, sin(a) * 15, 1 - p, 1, age); });
   },
-  "effect.galaxy": (s) => {
-    s.emit("glow", "#7a5ad8", 0, 20, -8, 0.5, 62); s.emit("glow", "#e07ab8", 6, 18, -6, 0.26, 34);
-    const colors = ["#ffffff", "#c8b4ff", "#8fb4ff", "#ffb4dc", "#ffe9b0"];
-    for (let i = 0; i < 130; i++) { const k = i / 130, arm = i % 2, d = 13 + k * 17, a = -s.t * (1.5 - k * 0.8) + k * 4.4 + arm * Math.PI + (chance(i, 2) - 0.5) * 0.7, x = cos(a) * d, z = sin(a) * d * 0.9; s.emit("dot", colors[i % 5]!, x, 19 + x * 0.32 + (chance(i, 3) - 0.5) * 4, z, 0.55 + 0.45 * sin(s.t * 4 + i), i % 7 ? 1 : 2); }
-    for (let i = 0; i < 5; i++) { const p = (s.t * 0.7 + i / 5) % 1; s.emit("star", "#fff4d0", (chance(i, floor(s.t * 0.7 + i / 5)) - 0.5) * 50, 6 + chance(i, floor(s.t * 0.7 + i / 5), 2) * 42, -6, sin(p * Math.PI)); }
-  },
+  "effect.galaxy": (s) => { s.emit("glow", "#7a5ad8", 0, 20, -8, 0.35, 60); motes(s, 24, ["#ffffff", "#c8b4ff", "#ffe9b0"], 60, 44, 2.4, "twinkle"); },
   "effect.meteors": (s) => {
     s.emit("glow", "#4a5ac0", 0, 24, -10, 0.36, 60);
     stream(s, 7, 1.5, (p, age, r) => { const x = 34 - p * 46 + r(1) * 18 - 9, y = 58 - p * 58, z = (r(2) - 0.5) * 26; if (p < 0.9) { for (let k = 0; k < 13; k++) s.emit("dot", k < 3 ? "#ffffff" : k < 7 ? "#ffe08a" : "#f0884a", x + k * 1.3, y + k * 1.65, z, (1 - k / 13) * min(1, p * 8), k < 4 ? 2 : 1, age * 0.2); s.emit("star", "#fff4c0", x, y, z, 1); s.emit("glow", "#ffc862", x, y, z, 0.6, 16); } else { const q = (p - 0.9) * 10; for (let k = 0; k < 7; k++) s.emit("dot", "#ffe08a", x + cos(k * 0.9) * q * 9, 1 + abs(sin(k * 0.9)) * q * 8, z, 1 - q, 2); } });
@@ -278,19 +150,12 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
   "effect.bubbles": (s) => { s.emit("glow", "#68c8d8", 0, 14, -9, 0.24, 48); stream(s, 20, 3, (p, age, r, i) => { const x = (r(1) - 0.5) * 46 + sin(age * 2 + i) * 3, y = 1 + p * 48, z = (r(2) - 0.5) * 26; if (p < 0.93) s.emit("bubble", ["#a8ecff", "#ffc8ec", "#d0ffd8"][i % 3]!, x, y, z, 0.9, 0.5 + r(3) * 0.9, age); else for (let k = 0; k < 6; k++) s.emit("dot", "#ffffff", x + cos(k) * (p - 0.9) * 60, y + sin(k) * (p - 0.9) * 60, z, 0.8, 1, age); }); },
   "effect.fireflies": (s) => { for (let i = 0; i < 26; i++) { const x = sin(s.t * (0.5 + chance(i, 1) * 0.6) + i * 2.1) * 26, y = 20 + sin(s.t * (0.4 + chance(i, 2) * 0.6) + i) * 18, z = cos(s.t * 0.7 + i * 1.3) * 15, on = max(0.08, sin(s.t * 2.4 + i * 1.9)); s.emit("glow", "#b8e05a", x, y, z, on * 0.55, 11); s.emit("dot", "#f8ffc0", x, y, z, on, 2); } },
   "effect.heaven": (s) => {
-    for (const x of [-15, -8, 0, 8, 15]) for (let y = 4; y < 62; y += 12) s.emit("glow", "#ffe0a0", x, y, -12, 0.16 + 0.05 * sin(s.t * 1.7 + x), 26);
-    stream(s, 40, 2, (p, age, r) => s.emit("dot", "#fff6d8", (r(1) - 0.5) * 34, p * 58, (r(2) - 0.5) * 20 - 2, swell(p) * 0.9, r(3) > 0.7 ? 2 : 1, age));
-    stream(s, 11, 4, (p, age, r, i) => s.emit(floor(age * 2.4 + i) % 2 ? "feather" : "feather2", "#e0d4c0", (r(1) - 0.5) * 46 + sin(age * 2 + i) * 6, 56 - p * 55, (r(2) - 0.5) * 26, swell(p), 1, age * 0.5));
-    ring(s, "#ffe9b0", 15, 0.5, 0.8, { dash: 3, spin: s.t * 0.7 }); ring(s, "#fff8e0", 19, 0.5, 0.6, { spin: 0 });
+    stream(s, 34, 2, (p, age, r) => s.emit("dot", "#fff6d8", (r(1) - 0.5) * 34, p * 58, (r(2) - 0.5) * 20 - 2, swell(p) * 0.9, r(3) > 0.7 ? 2 : 1, age));
+    stream(s, 9, 4, (p, age, r, i) => s.emit(floor(age * 2.4 + i) % 2 ? "feather" : "feather2", "#e0d4c0", (r(1) - 0.5) * 46 + sin(age * 2 + i) * 6, 56 - p * 55, (r(2) - 0.5) * 26, swell(p), 1, age * 0.5));
   },
-  "effect.azure-dragon": (s) => serpent(s, "#2f8fa8", "#a4ece0", "#62dcf0", "#174c6c"),
-  "effect.golden-dragon": (s) => serpent(s, "#d08a2c", "#ffe08a", "#ffc850", "#7c3f1c"),
-  "effect.spirit-swords": (s) => {
-    s.emit("glow", "#6aa0f0", 0, 26, -10, 0.42, 58);
-    for (let i = 0; i < 9; i++) { const k = i - 4, a = k * 0.36, sway = sin(s.t * 2 + i) * 1.4, x = sin(a) * 27, y = 18 + cos(a) * 25 + sway; s.emit("glow", "#5a94f0", x, y, -7, 0.5, 14); s.emit("sword", "#a8ccf4", x, y, -6.5, 1, 1.35); }
-    stream(s, 26, 1, (p, age, r) => { const a = (r(1) - 0.5) * 2.9; s.emit("dot", "#d4ecff", sin(a) * 27, 12 + cos(a) * 25 - p * 15, -6, 1 - p, 1, age); });
-    ring(s, "#8fc0ff", 18, 0.5, 0.7, { dash: 4, spin: s.t });
-  },
+  "effect.azure-dragon": (s) => coils(s, "#62dcf0", "#e4ffff"),
+  "effect.golden-dragon": (s) => coils(s, "#ffc850", "#fff8d8"),
+  "effect.spirit-swords": (s) => { s.emit("glow", "#6aa0f0", 0, 24, -10, 0.36, 60); stream(s, 26, 1, (p, age, r) => { const a = r(1) * TAU; s.emit("dot", "#d4ecff", cos(a) * 28, 14 + r(2) * 28 - p * 10, sin(a) * 17, 1 - p, 1, age); }); },
   "effect.siren": (s) => {
     // 1초에 한 번만 번갈아 켜 눈이 부시지 않게 한다.
     const red = 0.5 + 0.5 * sin(s.t * Math.PI), blue = 1 - red;
@@ -301,11 +166,7 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
   },
   "effect.gold-rain": (s) => { s.emit("glow", "#f0b040", 0, 12, -9, 0.36, 54); stream(s, 26, 1.5, (p, age, r, i) => { const x = (r(1) - 0.5) * 50, z = (r(2) - 0.5) * 26, y = p < 0.8 ? 56 * (1 - (p / 0.8) ** 2) : 6 * sin(((p - 0.8) / 0.2) * Math.PI); s.emit(floor(age * 9 + i) % 2 ? "coin" : "coin2", "#f0b83c", x, y + 2, z, min(1, p * 8, (1 - p) * 8), 1, age * 0.3); }); motes(s, 12, ["#fff0a8"], 44, 40, 1, "twinkle"); },
   "effect.butterflies": (s) => { s.emit("glow", "#a08af0", 0, 20, -9, 0.3, 54); for (let i = 0; i < 12; i++) { const a = s.t * (0.7 + (i % 3) * 0.16) + (i / 12) * TAU, d = 17 + (i % 4) * 3; const x = cos(a) * d, y = 9 + ((i * 11) % 34) + sin(s.t * 3 + i) * 3, z = sin(a) * d * 0.7; s.emit("glow", ["#5a94f0", "#c070e0", "#f08ab0"][i % 3]!, x, y, z, 0.42, 11); s.emit(floor(s.t * 8 + i) % 2 ? "butterfly" : "butterfly2", ["#5f9cf0", "#b478e0", "#f090b4"][i % 3]!, x, y, z + 0.4, 1); } stream(s, 28, 1.6, (p, age, r) => s.emit("dot", "#e8dcff", (r(1) - 0.5) * 44, 8 + r(2) * 34 - p * 9, (r(3) - 0.5) * 24, 1 - p, 1, age)); },
-  "effect.water-ring": (s) => {
-    s.emit("glow", "#3f98d8", 0, 16, -8, 0.36, 54);
-    for (let band = 0; band < 2; band++) for (let i = 0; i < 74; i++) { const a = (i / 74) * TAU + s.t * (band ? -1.6 : 1.9), x = cos(a) * (20 + band * 3), z = sin(a) * (15 + band * 2), y = 13 + band * 14 + sin(a * 3 + s.t * 4) * 2.4 + (band ? x : -x) * 0.3; s.emit("dot", i % 7 === 0 ? "#ffffff" : i % 2 ? "#7fd4f4" : "#3f94dc", x, y, z, 0.9, i % 3 ? 2 : 3); }
-    stream(s, 30, 0.9, (p, age, r) => { const a = r(1) * TAU, d = 20 + p * 7; s.emit("dot", "#c4f0ff", cos(a) * d, 16 + r(2) * 14 + p * 11 - p * p * 24, sin(a) * d * 0.7, 1 - p, r(3) > 0.7 ? 2 : 1, age); });
-  },
+  "effect.water-ring": (s) => { s.emit("glow", "#3f98d8", 0, 16, -8, 0.3, 54); stream(s, 34, 0.9, (p, age, r) => { const a = r(1) * TAU, d = 21 + p * 7; s.emit("dot", "#dcf8ff", cos(a) * d, 18 + r(2) * 14 + p * 11 - p * p * 24, sin(a) * d * 0.7, 1 - p, r(3) > 0.7 ? 2 : 1, age); }); },
   "effect.constellation": (s) => {
     s.emit("glow", "#3f58b0", 0, 30, -11, 0.5, 70);
     const p = [[-25, 26], [-18, 41], [-7, 50], [5, 47], [15, 53], [24, 40], [27, 25], [18, 14], [-19, 12]] as const;
@@ -314,24 +175,9 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
     p.forEach((_, i) => { const [x, y, z] = at(i), on = 0.7 + 0.3 * sin(s.t * 3 + i * 2); s.emit("glow", "#8fb0ff", x, y, z, 0.6 * on, 15); s.emit("star", "#fff0c0", x, y, z + 0.4, on, i % 3 ? 1 : 1.5); });
     motes(s, 20, ["#ffffff", "#a8b8ff"], 54, 50, 2.6);
   },
-  "effect.gale": (s) => { s.emit("glow", "#8fd8c0", 0, 16, -9, 0.26, 52); for (let i = 0; i < 6; i++) for (let k = 0; k < 24; k++) { const a = s.t * (3.4 - i * 0.2) + i * 1.9 - k * 0.075, d = 13 + i * 2.3; s.emit("dot", k < 5 ? "#ffffff" : "#a4e8d0", cos(a) * d, 2 + i * 7.4 + sin(a) * 1.4, sin(a) * d * 0.8, 1 - k / 24, k < 8 ? 2 : 1); } whirl(s, 9, ["leaf2"], ["#8fc070", "#5f9c60"], 2.4, 2.6); },
-  "effect.phoenix": (s) => {
-    const beat = sin(s.t * 3.2), c = EMBER, tick = floor(s.t * 10);
-    s.emit("glow", "#f07a2c", 0, 28, -10, 0.55, 78); s.emit("glow", "#ffd060", 0, 40, -10, 0.34, 34);
-    // 꼬리깃이 몸 뒤에서 아래로 흘러내린다.
-    for (const side of [-1, 1]) for (let f = 0; f < 3; f++) for (let k = 0; k < 24; k += 1.4) { const q = k / 24, x = side * (3 + f * 3.4 + q * q * (7 + f * 5)) + sin(s.t * 2.6 - k * 0.24 + f) * 2 * q, y = 24 - k * (1 - f * 0.12); s.emit(q > 0.88 ? "glow" : "dot", q > 0.88 ? "#ffd060" : pickAt(c, 0.95 - q * 0.75), x, max(1, y), -8.6, 0.95, q > 0.88 ? 7 : 2); }
-    // 날개. 위쪽 깃일수록 길고, 끝은 살짝 위로 휜다.
-    for (const side of [-1, 1]) for (let f = 6; f >= 0; f--) { const long = 27 - f * 2.3; for (let k = 2; k < long; k += 1.4) { const q = k / long, a = 0.98 - f * 0.2 + beat * 0.16 * q + q * 0.16; s.emit("dot", pickAt(c, q * 0.92 + chance(tick, f, floor(k)) * 0.14), side * (4 + cos(a) * k * 1.2), 27 + sin(a) * k * 1.05, -8, 1, q < 0.55 ? 3 : q < 0.85 ? 2 : 1); } }
-    picture(s, PHOENIX, { f: "#ffd870", o: "#c8442c", b: "#ff9a3c", k: "#2c1420", y: "#fff0b0" }, 0, 42 + beat * 0.6, -7.6);
-    stream(s, 34, 1.2, (p, age, r) => s.emit("dot", pickAt(c, p), (r(1) - 0.5) * 62, 34 - r(2) * 18 - p * 16, -7, 1 - p, r(3) > 0.6 ? 2 : 1, age));
-  },
-  "effect.black-hole": (s) => {
-    s.emit("glow", "#5a2ca0", 0, 34, -10, 0.75, 76); s.emit("glow", "#f07a4a", 0, 34, -9.6, 0.4, 46);
-    for (let y = -10; y <= 10; y += 2) for (let x = -10; x <= 10; x += 2) if (hypot(x, y) < 10.6) s.emit("dot", "#0e0818", x, 34 + y, -9.4, 1, 3);
-    for (let i = 0; i < 56; i++) { const a = (i / 56) * TAU; s.emit("dot", i % 7 === floor(s.t * 9) % 7 ? "#ffffff" : "#ffd8a0", cos(a) * 12, 34 + sin(a) * 12, -9, 1, 2); }
-    // 기울어 도는 원반이 앞뒤로 지나간다.
-    for (let i = 0; i < 170; i++) { const k = chance(i, 1), d = 15 + ((k * 17 - s.t * 5) % 17 + 17) % 17, a = s.t * (46 / d) + i * 2.4, u = cos(a) * d, v = sin(a) * d * 0.24, front = sin(a) < 0; if (!front && abs(u) < 12) continue; s.emit("dot", d < 18 ? "#fff0d0" : d < 22 ? "#ffb070" : d < 27 ? "#e070b8" : "#8a58e0", u * 0.96 - v * 0.3, 34 + v + u * 0.3, front ? -8.6 : -9.2, 1.15 - (d - 15) / 19, d < 22 ? 2 : 1); }
-  },
+  "effect.gale": (s) => { s.emit("glow", "#8fd8c0", 0, 16, -9, 0.22, 52); whirl(s, 12, ["leaf2"], ["#8fc070", "#5f9c60"], 2.4, 2.6); },
+  "effect.phoenix": (s) => { s.emit("glow", "#f07a2c", 0, 28, -10, 0.4, 70); stream(s, 46, 1.3, (p, age, r) => s.emit("dot", pickAt(EMBER, p), (r(1) - 0.5) * 64, 44 - r(2) * 40 + p * 8, -7, 1 - p, r(3) > 0.6 ? 2 : 1, age)); },
+  "effect.black-hole": (s) => { s.emit("glow", "#5a2ca0", 0, 34, -10, 0.6, 72); stream(s, 40, 1.8, (p, age, r) => { const a = r(1) * TAU + p * 5, d = 36 * (1 - p) + 10; s.emit("dot", pickAt(["#8c5ce0", "#f08ab0", "#ffd090", "#ffffff"], p), cos(a) * d, 34 + sin(a) * d * 0.72, -8, swell(p), r(2) > 0.7 ? 2 : 1, age); }); },
 };
 
 // ---- 아이템에 붙은 효과 ----
@@ -382,7 +228,7 @@ export const ITEM_EFFECTS: Readonly<Record<string, Effect>> = {
   "hand.giant-brush": (s) => { const [x, y] = hand(s, { tilt: 24 }, 0, 24); stream(s, 9, 1.2, (p, age, r) => s.emit("dot", ["#f8a0c8", "#80d4ec", "#c490e8"][floor(r(4) * 3)]!, x + (r(1) - 0.5) * 10, y - p * p * 28, 3, swell(p), 2, age)); },
   "back.snowy-palm": (s) => stream(s, 18, 2.8, (p, age, r) => s.emit("dot", "#f8fbff", 8 + (r(1) - 0.5) * 34 + sin(age * 1.8 + r(2) * 6) * 3, 48 - p * 46, (r(3) - 0.6) * 16, swell(p), r(4) > 0.6 ? 2 : 1, age)),
   "outfit.snowflake-coat": (s) => stream(s, 10, 2.2, (p, age, r) => { const [x, , z] = around(r, 17, 13); s.emit(r(3) > 0.6 ? "twinkle" : "dot", "#ffffff", x + sin(age * 3) * 2, 26 - p * 24, z, swell(p), 1, age); }),
-  "back.solar-eclipse": (s) => { const side = s.facing === "side", k = side ? 0.42 : 1, cx = side ? -7 : 0, z = s.facing === "back" ? 8 : -8, beat = 0.8 + 0.2 * sin(s.t * 2); s.emit("glow", "#ffb040", cx, 30, z, 0.5 * beat, 76); for (let i = 0; i < 40; i++) { const a = (i / 40) * TAU + s.t * 0.35, d = 21 + sin(s.t * 3 + i * 2.4) * 1.6; s.emit("dot", i % 4 ? "#ffd070" : "#fff8dc", cx + cos(a) * d * k, 30 + sin(a) * d * 0.88, z, 0.8 * beat, i % 5 ? 1 : 2); } stream(s, 22, 1.5, (p, age, r) => { const a = r(1) * TAU, d = 21 + p * 12; s.emit("dot", pickAt(["#fff0b0", "#ffc04e", "#f0722c", "#a8323a"], p), cx + cos(a + p * 0.4) * d * k, 30 + sin(a + p * 0.4) * d * 0.88, z, 1 - p, p < 0.5 ? 2 : 1, age); }); },
+  "back.solar-eclipse": (s) => { const side = s.facing === "side", k = side ? 0.42 : 1, cx = side ? -7 : 0, z = -8; stream(s, 24, 1.5, (p, age, r) => { const a = r(1) * TAU, d = 24 + p * 11; s.emit("dot", pickAt(["#fff0b0", "#ffc04e", "#f0722c", "#a8323a"], p), cx + cos(a + p * 0.4) * d * k, 30 + sin(a + p * 0.4) * d, z, 1 - p, p < 0.5 ? 2 : 1, age); }); },
   "accessory.coin-chain": (s) => { if (s.facing === "back") return; stream(s, 4, 1.6, (p, age, r) => s.emit("twinkle", "#fff8d0", (s.facing === "side" ? 4 : 0) + (r(1) - 0.5) * 14, 10 + r(2) * 9, 9, sin(p * Math.PI), 1, age)); },
   "hand.holy-sword": (s) => edge(s, { tilt: 16 }, 6, 34, "#ffffff", "#6fb4f4"),
   "hand.ember-sword": (s) => blaze(s, { tilt: 16 }, 5, 32, EMBER),
@@ -407,14 +253,18 @@ export const ITEM_EFFECTS: Readonly<Record<string, Effect>> = {
   "back.dragon-wings": (s) => shed(s, 18, ["dot"], ["#ffb050", "#f0683a", "#ffe08a"], 1.5, "#d8443a"),
   "back.fairy-wings": (s) => shed(s, 22, ["dot", "twinkle"], ["#d8fff0", "#fff6c0", "#9af0d8"], 1.8, "#6fe0c0"),
   "back.butterfly-wings": (s) => shed(s, 18, ["dot", "twinkle"], ["#b8e4ff", "#ffc8e4", "#fff0c0"], 1.9, "#5a90e8"),
-  "back.fox-tails": (s) => { for (const k of s.facing === "side" ? [-14, -20] : [-20, -10, 10, 20]) s.emit("glow", "#f0a050", k, 22, -4, 0.3, 24); for (let i = 0; i < 4; i++) { const a = s.t * 0.9 + i * 1.57, x = cos(a) * 25, y = 34 + sin(a * 2) * 5, z = sin(a) * 12; s.emit("glow", "#58a8f8", x, y, z, 0.7, 15); s.emit("dot", "#e4f8ff", x, y, z, 1, 3); s.emit("dot", "#8fd0ff", x, y + 3, z, 0.9, 2); } },
-  "back.crescent-moon": (s) => { s.emit("glow", "#f0c860", 0, 26, -6, 0.42, 66); motes(s, 12, ["#fff6d0"], 50, 46, 2, "twinkle"); },
+  "back.fox-tails": (s) => {
+    // 푸른 여우불이 꼬리 사이를 떠다니며 꺼졌다 켜진다.
+    for (let i = 0; i < 5; i++) { const a = s.t * 0.55 + i * 1.257, x = cos(a) * 27, y = 30 + sin(a * 2 + i) * 9, z = sin(a) * 13, on = 0.6 + 0.4 * sin(s.t * 2.2 + i * 1.8); s.emit("glow", "#4c98ff", x, y, z, 0.75 * on, 17); for (let k = 0; k < 6; k++) s.emit("dot", k < 2 ? "#f0fcff" : k < 4 ? "#8fd0ff" : "#5c70f0", x + sin(s.t * 7 + k + i) * k * 0.3, y + k * 1.1, z, on * (1 - k / 7), k < 3 ? 3 - (k >> 1) : 1); }
+    stream(s, 14, 2.4, (p, age, r) => s.emit("dot", r(3) > 0.5 ? "#e87ca8" : "#c0a0ff", (r(1) - 0.5) * 60, 14 + r(2) * 20 + p * 20, -4, swell(p) * 0.8, 1, age));
+  },
+  "back.crescent-moon": (s) => { motes(s, 12, ["#fff6d0"], 50, 46, 2, "twinkle"); },
   "back.crystal-wings": (s) => shed(s, 18, ["twinkle", "dot"], ["#ffffff", "#a8e4ff", "#d8c0ff"], 1.7, "#68b0f8"),
   "back.demon-wings": (s) => shed(s, 22, ["dot"], ["#b040d8", "#e04a78", "#5a2ca0"], 1.6, "#8a2cb8"),
   "back.clockwork-wings": (s) => shed(s, 12, ["spark", "dot"], ["#ffd060", "#fff0b0"], 1.1, "#e0983c"),
-  "back.sun-wheel": (s) => { s.emit("glow", "#f8b040", 0, 28, -7, 0.66, 74); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + s.t * 0.4; for (let d = 21; d < 28; d += 1.6) s.emit("dot", d < 24 ? "#fff4c0" : "#ffc050", cos(a) * d, 28 + sin(a) * d, -6, 1 - (d - 20) / 11, 2); } },
-  "back.lotus-throne": (s) => { s.emit("glow", "#f090b8", 0, 24, -7, 0.45, 60); motes(s, 14, ["#ffe0ec", "#fff4c8"], 50, 42, 2.2); },
-  "back.aurora-ribbon": (s) => { for (let i = 0; i < 70; i++) { const k = i / 69 - 0.5, x = k * 62, y = 28 + sin(k * 7 + s.t * 2) * 5 + abs(k) * 16; for (let h = 0; h < 5; h++) s.emit("dot", ["#d0fff0", "#7ff0d0", "#58b8f0", "#9a80f0", "#d880e0"][h]!, x, y - h * 2, -6, 0.75 - h * 0.12, 2); } },
+  "back.sun-wheel": (s) => { motes(s, 16, ["#fff4c0", "#ffc050"], 58, 50, 1.8, "twinkle"); },
+  "back.lotus-throne": (s) => { motes(s, 14, ["#ffe0ec", "#fff4c8"], 50, 42, 2.2); whirl(s, 6, ["petal", "petal2"], ["#f8a8c4", "#ffd8e4"], 4, 0.8); },
+  "back.aurora-ribbon": (s) => { motes(s, 16, ["#e8fff8", "#d8c8ff"], 62, 40, 2.2, "twinkle"); },
   "back.cursed-chains": (s) => shed(s, 16, ["dot"], ["#8af0b0", "#3fa890"], 1.7, "#3fa880"),
   "pet.wisp": (s) => { petGlow(s, 23, "#4a94f0", "#c0f0ff"); const x = petAt(s, -25); flame(s, 16, AZURE, (r) => [x + (r(1) - 0.5) * 6, 30, 1], 9, 0.7); },
   "pet.fire-chick": (s) => { petGlow(s, 23, "#f0762c", "#ffe08a"); flame(s, 14, EMBER, (r) => [petAt(s, -25) + (r(1) - 0.5) * 8, 28, 1], 9, 0.7); },
@@ -479,12 +329,12 @@ export const ITEM_EFFECTS: Readonly<Record<string, Effect>> = {
   "pet.goblin-fire": (s) => { petGlow(s, 20, "#4a94f0", "#c0f0ff"); flame(s, 16, AZURE, (r) => [petAt(s, -13) + (r(1) - 0.5) * 8, 22, 1], 10, 0.7); },
   "hand.goblin-club": (s) => stream(s, 9, 1.4, (p, age, r) => { const [x, y] = hand(s, { tilt: 14 }, (r(1) - 0.5) * 14, 14 + r(2) * 20); s.emit("star", "#ffe070", x, y + p * 5, 4, sin(p * Math.PI), 1, age); }),
   "hand.petal-blade": (s) => { edge(s, { tilt: 20 }, 6, 36, "#ffffff", "#f498b8"); stream(s, 10, 1.9, (p, age, r, i) => { const [x, y] = hand(s, { tilt: 20 }, 0, 8 + r(1) * 28); s.emit(i % 2 ? "petal" : "petal2", "#ffb8cc", x - p * 14 + sin(age * 3) * 2, y - p * 12, 4, swell(p), 1, age); }); },
-  "back.osmanthus-moon": (s) => { s.emit("glow", "#ffe490", 0, 28, -7, 0.55, 70); motes(s, 14, ["#fff4c0", "#ffd870"], 52, 46, 2.6, "twinkle"); },
+  "back.osmanthus-moon": (s) => { motes(s, 14, ["#fff4c0", "#ffd870"], 52, 46, 2.6, "twinkle"); },
   "back.blood-bat": (s) => shed(s, 16, ["dot"], ["#f04858", "#8c2040"], 1.8, "#c02040"),
   "hand.blood-chalice": (s) => stream(s, 7, 1.3, (p, age, r) => s.emit("dot", "#f05868", petAt(s, 18) + (r(1) - 0.5) * 9, 22 + p * 9, 4, swell(p), 1, age)),
   "outfit.vampire-count": (s) => stream(s, 14, 1.7, (p, age, r) => s.emit("dot", p < 0.4 ? "#c83850" : "#501830", (r(1) - 0.5) * 30, p * 12, (r(2) - 0.5) * 14, (1 - p) * 0.8, 3, age)),
   "back.spider-legs": (s) => shed(s, 14, ["dot"], ["#d070f0", "#f05890"], 1.9, "#8c40c0"),
-  "back.haunted-moon": (s) => { s.emit("glow", "#ffb040", 0, 28, -7, 0.6, 72); },
+  "back.haunted-moon": (s) => { s.emit("glow", "#ffb040", 0, 28, -10, 0.3, 70); },
   "hat.jack-o-lantern": (s) => { s.emit("glow", "#ffa030", 0, 33, 6, 0.5 + 0.12 * sin(s.t * 9), 26); flame(s, 8, EMBER, (r) => [(r(1) - 0.5) * 8, 44, 2], 6, 0.7); },
   "hand.ghost-lantern": (s) => { const x = petAt(s, 19); s.emit("glow", "#ffa838", x, 12, 4, 0.7 + 0.12 * sin(s.t * 8), 26); stream(s, 6, 1.4, (p, age, r) => s.emit("dot", "#ffd888", x + (r(1) - 0.5) * 9, 14 + p * 12, 4, swell(p), 1, age)); },
   "back.tattered-raven": (s) => shed(s, 10, ["feather", "feather2"], ["#3c4460", "#5c6888"], 3, "#4c60a0"),
@@ -499,9 +349,9 @@ export const ITEM_EFFECTS: Readonly<Record<string, Effect>> = {
   "hand.star-mic": (s) => stream(s, 6, 1.8, (p, age, r, i) => s.emit(i % 2 ? "note" : "note2", ["#ffd860", "#ff9cd8", "#9ce8ff"][i % 3]!, petAt(s, 18) + sin(age * 3 + i) * 4, 18 + p * 22, 4, swell(p), 0.8, age)),
   "pet.pixel-heart": (s) => petGlow(s, 24, "#f05890", "#ffd0e4", 8),
   "back.rocket-pack": (s) => { for (const k of s.facing === "side" ? [-9] : [-5, 5]) { s.emit("glow", "#ff8c30", k, 6, -4, 0.5, 18); flame(s, 16, EMBER, (r) => [k + (r(1) - 0.5) * 3, 11, -3], -11, 0.35, 0.6); } },
-  "back.ringed-planet": (s) => { s.emit("glow", "#f0a060", 0, 28, -7, 0.4, 66); motes(s, 14, ["#ffffff", "#c8d8ff", "#ffe8b0"], 58, 48, 2.2, "twinkle"); },
+  "back.ringed-planet": (s) => { motes(s, 14, ["#ffffff", "#c8d8ff", "#ffe8b0"], 58, 48, 2.2, "twinkle"); },
   "hand.magic-lamp": (s) => { const x = petAt(s, 21); stream(s, 18, 1.9, (p, age, r) => s.emit("dot", p < 0.4 ? "#c0f0ff" : "#8c80e8", x + sin(age * 4 + r(1)) * 6 * p, 12 + p * 26, 4, (1 - p) * 0.8, 2 + p * 3, age)); },
-  "back.giant-snowflake": (s) => { s.emit("glow", "#78c8ff", 0, 28, -7, 0.45, 64); stream(s, 14, 2.6, (p, age, r) => s.emit("flake", "#e8f8ff", (r(1) - 0.5) * 56 + sin(age * 2) * 3, 50 - p * 48, r(2) > 0.5 ? 4 : -4, swell(p), 0.9, age)); },
+  "back.giant-snowflake": (s) => { stream(s, 14, 2.6, (p, age, r) => s.emit("flake", "#e8f8ff", (r(1) - 0.5) * 56 + sin(age * 2) * 3, 50 - p * 48, r(2) > 0.5 ? 4 : -4, swell(p), 0.9, age)); },
   "hand.ice-axe": (s) => edge(s, { tilt: 14 }, 22, 38, "#ffffff", "#70c8ff"),
   "back.giant-sunflower": (s) => { s.emit("glow", "#ffd050", 0, 28, -7, 0.45, 62); shed(s, 9, ["petal", "petal2"], ["#ffd850", "#ffb838"], 3); },
   "hand.watering-can": (s) => { const x = petAt(s, 16); stream(s, 16, 0.8, (p, age, r) => s.emit("dot", "#a0e0ff", x + (s.facing === "back" ? -1 : 1) * (p * 6 + r(1) * 3), 15 - p * p * 14, 4, 0.9, 1, age)); },
@@ -531,7 +381,7 @@ export const ITEM_EFFECTS: Readonly<Record<string, Effect>> = {
   "back.peacock-train": (s) => { for (let i = 0; i < 11; i++) { const a = ((90 + (i / 5 - 1) * 100) * Math.PI) / 180, lit = max(0, sin(s.t * 3 - i * 0.6)); if (lit > 0.5 && (s.facing !== "side" || i % 2)) s.emit("twinkle", "#d8fff0", cos(a) * 26 * (s.facing === "side" ? 0.42 : 1) - (s.facing === "side" ? 7 : 0), 25 + sin(a) * 25, s.facing === "back" ? 4 : -2, lit, 1); } motes(s, 10, ["#8ce0b8", "#f4dc88"], 44, 40, 2.2); },
   "hand.court-scepter": (s) => { const x = petAt(s, 17); s.emit("glow", "#58d0a8", x, 31, 3, 0.42, 20); stream(s, 7, 1.4, (p, age, r) => s.emit("dot", "#c8f8dc", x + (r(1) - 0.5) * 16, 28 + p * 14, 4, 1 - p, 1, age)); },
   "back.stained-glass-wings": (s) => { const cs = ["#f07888", "#f8c868", "#88d8a0", "#7cb4f4", "#b890f0"]; stream(s, 20, 2.2, (p, age, r, i) => s.emit(i % 4 ? "dot" : "twinkle", cs[i % 5]!, (i % 2 ? 1 : -1) * (6 + r(1) * 22), 44 - p * 38, i % 2 ? 3 : -5, swell(p), i % 3 ? 1 : 2, age)); const k = (s.t * 0.7) % 1.6; if (k < 1) for (const w of [-1, 1]) line(s, "#ffffff", [w * (6 + k * 20), 14 + k * 14, -2], [w * (10 + k * 18), 20 + k * 22, -2], 0.7 * sin(k * Math.PI), 1); },
-  "back.astrolabe": (s) => { const k = s.facing === "side" ? 0.42 : 1, cx = s.facing === "side" ? -7 : 0; s.emit("glow", "#5c74d0", cx, 28, -7, 0.34, 48); for (const [i, c] of ["#ff9c80", "#7ce0f0", "#ffe890"].entries()) { const a = s.t * (0.8 + i * 0.3) + i * 2.1; for (let j = 0; j < 9; j++) { const b = a - j * 0.09, r = 14 + i * 4.6; s.emit("dot", c, cx + cos(b) * r * k, 28 + sin(b) * r, -3, 1 - j / 9, j < 2 ? 3 : 1); } } motes(s, 10, ["#fff4c8"], 46, 42, 2.4); },
+  "back.astrolabe": (s) => { motes(s, 12, ["#fff4c8", "#a8c0ff"], 54, 48, 2.4, "twinkle"); },
   "back.treasure-hoard": (s) => { stream(s, 10, 1.5, (p, age, r) => { const k = r(1) > 0.5 ? 1 : -1; s.emit(floor(age * 9) % 2 ? "coin" : "coin2", "#f4c848", k * (9 + p * 13) + (r(2) - 0.5) * 5, 30 + sin(p * Math.PI) * 10 - p * 30, 4, min(1, (1 - p) * 4), 0.9, age); }); stream(s, 7, 1.2, (p, age, r) => s.emit("twinkle", "#fff8c8", (r(1) - 0.5) * 32, 26 + r(2) * 14, 3, sin(p * Math.PI), 1, age)); },
   "back.scroll-wings": (s) => stream(s, 9, 2.4, (p, age, r, i) => s.emit((["rune1", "rune2", "rune3", "rune4"] as const)[i % 4]!, i % 2 ? "#ffd890" : "#f08c80", (i % 2 ? 1 : -1) * (10 + r(1) * 18), 10 + r(2) * 18 + p * 18, i % 3 ? 4 : -4, swell(p), 1, age)),
   "back.lantern-branch": (s) => { for (const [x, y] of [[-14, 30], [-6, 24], [14, 31], [8, 25], [1, 41]] as const) s.emit("glow", "#ffb458", (s.facing === "side" ? -8 + x * 0.55 : petAt(s, x)), y, -2, 0.42 + 0.1 * sin(s.t * 3 + x), 14); motes(s, 10, ["#ffe49c", "#ffc070"], 40, 44, 2.4); },
@@ -550,19 +400,19 @@ export const ITEM_EFFECTS: Readonly<Record<string, Effect>> = {
   "back.exhaust-pipes": (s) => { for (const k of s.facing === "side" ? [-10] : [-13, 13]) flame(s, 12, EMBER, (r) => [k + (r(1) - 0.5) * 3, 27, -3], 10, 0.45); },
   "hair.wildfire": (s) => { s.emit("glow", "#f08030", 0, 40, -2, 0.35, 30); stream(s, 12, 1.1, (p, age, r) => s.emit("dot", p < 0.5 ? "#ffd070" : "#f07038", (r(1) - 0.5) * 24, 38 + r(2) * 6 + p * 10, 2, 1 - p, 1, age)); },
   // 강호, 디저트, 표정과 풍경 상자
-  "back.seven-swords": (s) => { s.emit("glow", "#6cb4f8", 0, 24, -7, 0.4, 56); const k = s.facing === "side" ? 0.42 : 1, cx = s.facing === "side" ? -7 : 0; for (let i = 0; i < 7; i++) { const a = ((-4 + i * 31.4) * Math.PI) / 180, run = (s.t * 0.7 + i / 7) % 1, r = 12 + run * 19; s.emit("twinkle", "#ffffff", cx + cos(a) * r * k, 24 + sin(a) * r, -3, sin(run * Math.PI), 1.1); } motes(s, 10, ["#e0f4ff", "#8cc8ff"], 52, 44, 2); },
+  "back.seven-swords": (s) => { motes(s, 14, ["#e0fff4", "#c8d8ff"], 56, 48, 2, "twinkle"); },
   "hand.azure-jian": (s) => { edge(s, { tilt: 16 }, 6, 36, "#ffffff", "#58a8f8"); },
   "outfit.sword-immortal": (s) => stream(s, 14, 2.6, (p, age, r) => s.emit("dot", "#e8f4ff", (r(1) - 0.5) * 34 + sin(age * 1.6 + r(2) * 6) * 4, 1 + r(3) * 4 + p * 4, r(2) > 0.5 ? 5 : -5, swell(p) * 0.6, 3, age)),
   "pet.white-crane": (s) => stream(s, 3, 2.6, (p, age, r, i) => s.emit(i % 2 ? "feather" : "feather2", "#ffffff", petAt(s, -23) + (r(1) - 0.5) * 12 + sin(age * 2) * 3, 26 - p * 22, 3, swell(p), 0.8, age)),
   "back.herb-cabinet": (s) => stream(s, 14, 2, (p, age, r, i) => s.emit("dot", i % 2 ? "#b8f07c" : "#d8a0f8", petAt(s, i % 2 ? -12 : 12) + (r(1) - 0.5) * 8 + sin(age * 2 + i) * 3, 24 + p * 22, i % 3 ? 3 : -3, (1 - p) * 0.8, r(2) > 0.6 ? 2 : 1, age)),
   "hat.veiled-conical": (s) => motes(s, 8, ["#d8b8f8", "#b8f07c"], 34, 34, 2.4),
   "hand.serpent-cane": (s) => { const [x, y] = hand(s, { tilt: 10 }, 5, 34); s.emit("glow", "#8ce858", x, y, 3, 0.35 + 0.1 * sin(s.t * 3), 20); stream(s, 7, 1.5, (p, age, r) => s.emit("dot", "#a8f070", x + (r(1) - 0.5) * 8 + sin(age * 4) * 2, y - p * 18, 4, 1 - p, p < 0.4 ? 2 : 1, age)); },
-  "back.great-shuriken": (s) => { const k = s.facing === "side" ? 0.42 : 1, cx = s.facing === "side" ? -7 : 0; for (let i = 0; i < 4; i++) for (let j = 0; j < 9; j++) { const a = -s.t * 3.4 + (i / 4) * TAU + j * 0.09; s.emit("dot", j < 2 ? "#ffffff" : "#a8b8e8", cx + cos(a) * 29 * k, 24 + sin(a) * 29, -3, 1 - j / 9, 1); } },
+  "back.great-shuriken": (s) => { motes(s, 8, ["#e8f0ff"], 54, 48, 1.6, "twinkle"); },
   "hand.chain-sickle": (s) => edge(s, { tilt: 12 }, 12, 24, "#ffffff", "#8c98d8"),
   "accessory.crimson-muffler": (s) => stream(s, 9, 1.3, (p, age, r) => { const k = s.facing === "back" ? 1 : -1; s.emit("dot", p < 0.5 ? "#ff9088" : "#c03850", k * (12 + p * 20), 18 + (r(1) - 0.5) * 10 + sin(age * 5) * 2, -3, 1 - p, 1, age); }),
-  "back.tiger-spirit": (s) => { s.emit("glow", "#f89838", 0, 26, -7, 0.42 + 0.1 * sin(s.t * 3), 60); for (const k of s.facing === "side" ? [-4] : [-11, 11]) s.emit("glow", "#fff080", k, 34, -2, 0.55 + 0.25 * sin(s.t * 4), 11); flame(s, 30, EMBER, (r) => { const a = r(1) * TAU; return [cos(a) * 23, 28 + sin(a) * 17, -4]; }, 9, 0.8); },
+  "back.tiger-spirit": (s) => { stream(s, 26, 1.7, (p, age, r, i) => { const a = r(1) * TAU, k = s.facing === "side" ? 0.45 : 1; s.emit("dot", i % 3 ? "#1c1622" : "#ffb858", (cos(a) * (24 + p * 7) - (k < 1 ? 14 : 0)) * k, 30 + sin(a) * 23 + p * 9, -4, 1 - p, r(2) > 0.6 ? 2 : 1, age); }); },
   "hand.tiger-claw": (s) => { const x = petAt(s, 14), p = (s.t * 0.8) % 1.6; if (p < 0.7) for (let i = 0; i < 3; i++) for (let j = 0; j < 10; j++) { const q = p / 0.7 - j * 0.05; if (q > 0) s.emit("dot", j < 3 ? "#ffffff" : "#ffb050", x + (petAt(s, 1) * (i * 4 + q * 8 - 4)), 32 - q * 26, 5, (1 - q) * (1 - j / 10), 2); } },
-  "back.eight-trigrams": (s) => { s.emit("glow", "#58d8b8", 0, 24, -7, 0.32 + 0.06 * sin(s.t * 2), 58); const k = s.facing === "side" ? 0.42 : 1, cx = s.facing === "side" ? -7 : 0; for (let i = 0; i < 24; i++) { const a = s.t * 0.8 - i * 0.07; for (const q of [0, Math.PI]) s.emit("dot", i < 4 ? "#ffffff" : "#8cf0d0", cx + cos(a + q) * 25.5 * k, 24 + sin(a + q) * 25.5, -3, 1 - i / 24, 1); } },
+  "back.eight-trigrams": (s) => { stream(s, 20, 1.8, (p, age, r) => { const a = r(1) * TAU, d = 27 + p * 6; s.emit("dot", "#a8ffe0", cos(a) * d * (s.facing === "side" ? 0.42 : 1) - (s.facing === "side" ? 7 : 0), 26 + sin(a) * d, -3, swell(p), 1, age); }); },
   "hand.feather-fan": (s) => stream(s, 14, 1.4, (p, age, r) => { const x = petAt(s, 16), k = x < 0 ? -1 : 1; s.emit(r(3) > 0.8 ? "feather" : "dot", r(3) > 0.8 ? "#ffffff" : "#b8f0e0", x + k * p * 16, 16 + (r(1) - 0.5) * 18 + sin(p * 7 + r(2) * 6) * 3, 4, swell(p), 1, age); }),
   "pet.paper-cranes": (s) => motes(s, 6, ["#fff4d8"], 50, 44, 2.6, "twinkle"),
   "back.strawberry-vine": (s) => shed(s, 9, ["petal", "petal2"], ["#ffffff", "#ffc0cc"], 3),
@@ -577,7 +427,7 @@ export const ITEM_EFFECTS: Readonly<Record<string, Effect>> = {
   "back.street-stall": (s) => { for (const x of s.facing === "side" ? [-9] : [-10, 10]) s.emit("glow", "#ffb050", x, 34, s.facing === "back" ? 3 : -2, 0.55 + 0.08 * sin(s.t * 6 + x), 20); stream(s, 10, 2, (p, age, r) => s.emit("dot", "#fff8ec", (r(1) - 0.5) * 24 + sin(age * 2.4 + r(2) * 6) * 3, 26 + p * 20, -2, (1 - p) * 0.5, 2 + p * 2, age)); },
   "hand.taiyaki-bag": (s) => stream(s, 7, 1.6, (p, age, r) => s.emit("dot", "#ffffff", petAt(s, 14) + sin(age * 3 + r(1) * 6) * 3, 18 + p * 16, 4, (1 - p) * 0.55, 2 + p * 2, age)),
   "pet.roasty-fish": (s) => stream(s, 5, 1.5, (p, age, r) => s.emit("dot", p < 0.5 ? "#fff4d8" : "#f0c880", petAt(s, -23) + (r(1) - 0.5) * 12, 18 + p * 12, 3, (1 - p) * 0.7, 2, age)),
-  "back.milky-swirl": (s) => { s.emit("glow", "#b890f8", 0, 25, -7, 0.34, 58); const k = s.facing === "side" ? 0.42 : 1, cx = s.facing === "side" ? -7 : 0; stream(s, 30, 3, (p, age, r, i) => { const a = p * 5 + (i / 30) * TAU, d = 28 * (1 - p * 0.8); s.emit(i % 4 ? "dot" : "twinkle", ["#ffffff", "#ffe08c", "#ffc0e4", "#a8d0ff"][i % 4]!, cx + cos(a) * d * k, 25 + sin(a) * d, -3, swell(p), 1, age); }); },
+  "back.milky-swirl": (s) => { const k = s.facing === "side" ? 0.42 : 1, cx = s.facing === "side" ? -7 : 0; stream(s, 22, 3, (p, age, r, i) => { const a = i * 2.4 - p * 4, d = 32 * (1 - p * 0.85); s.emit(i % 4 ? "dot" : "twinkle", ["#ffffff", "#ffe08c", "#ffd0ec", "#c8e0ff"][i % 4]!, cx + cos(a) * d * k, 27 + sin(a) * d, -3, swell(p), 1, age); }); },
   "outfit.sundae-dress": (s) => drift(s, ["#ffe08c", "#ffc0e4", "#a8d0ff"], 11, "star"),
   "hand.sugar-cone": (s) => { const [x, y] = hand(s, { tilt: 8 }, 0, 33); s.emit("glow", "#ffe070", x, y, 3, 0.4 + 0.1 * sin(s.t * 3), 16); stream(s, 6, 1.6, (p, age, r, i) => s.emit("star", ["#ffe08c", "#ffb0d8", "#a8d0ff"][i % 3]!, x + (r(1) - 0.5) * 16, y - p * 22, 4, swell(p), 0.8, age)); },
   "face.heart-eyes": (s) => { if (s.facing !== "back") stream(s, 4, 1.7, (p, age, r) => s.emit("heart", r(2) > 0.5 ? "#f0607c" : "#ffa0b4", (r(1) - 0.5) * 24 + sin(age * 3) * 2, 28 + p * 20, 5, swell(p), 0.9, age)); },
@@ -589,5 +439,5 @@ export const ITEM_EFFECTS: Readonly<Record<string, Effect>> = {
 };
 
 /** 이 모습에서 그릴 효과. 효과 칸의 것을 먼저, 입은 아이템의 것을 뒤에 그린다. */
-export const effectsOf = (itemIds: readonly string[]): string[] => itemIds.filter((id) => id in EFFECTS || id in ITEM_EFFECTS).sort((a, b) => Number(b in EFFECTS) - Number(a in EFFECTS));
+export const effectsOf = (itemIds: readonly string[]): string[] => itemIds.filter((id) => id in EFFECTS || id in ITEM_EFFECTS || isPlated(id)).sort((a, b) => Number(b in EFFECTS) - Number(a in EFFECTS));
 export function playEffects(ids: readonly string[], stage: Stage) { for (const id of ids) (EFFECTS[id] ?? ITEM_EFFECTS[id])?.(stage); }

@@ -1,9 +1,9 @@
 import { beast } from "../beasts";
 import { hat, shoes } from "../gear";
-import { held, spikes } from "../held";
+import { held } from "../held";
 import { outfit } from "../outfits";
 import { dressed, each, extra, hemline, mask } from "../splendor";
-import { arc, feather, wheel, wings } from "../wings";
+import { plated, arc, feather, wheel, wings } from "../wings";
 import { band, belt, bloom, both, capelet, cuffs, diamond, dome, ellipse, front, GOLD, heldArt, INK, isBack, isSide, pack, pair, petals, puffs, ruff, vest, Z, type Point, type ThemeSet, stripes } from "./kit";
 
 // 숲속 상자: 꽃의 정령, 버섯 숲, 꿀벌 정원, 사막 여행자, 얼음 나라
@@ -67,11 +67,10 @@ const ice: ThemeSet = { id: "polar-explorer", name: "눈의 나라", pieces: [
   }), "눈꽃 털외투", "rare"],
   [hat("hat.polar-hood", (b) => { cowl2(b); }), "북극곰 털모자", "rare"],
   [dressed(shoes("shoes.snow-skis", "#e8a048", "#5c90d0", 49, "#fffaf4"), (b) => each(b, (leg, x) => { b.shape(leg, "#d84c48", isSide(b) ? [[x - 12, 57.6], [x + 12, 57.6], [x + 14.6, 54], [x + 15.6, 55], [x + 13, 59.4], [x - 12, 59.4]] : [[x - 2.6, 56], [x + 2.6, 56], [x + 2.2, 59.6], [x - 2.2, 59.6]], { z: Z.shoes + 1 }); })), "눈밭 스키", "uncommon"],
-  [wheel("back.giant-snowflake", (put) => { for (let i = 0; i < 6; i++) { const a = i * 60 + 90, r = (a * Math.PI) / 180, at = (t: number, o: number): Point => [Math.cos(r) * t - Math.sin(r) * o, 28 + Math.sin(r) * t + Math.cos(r) * o]; put("#b8e0f8", [at(0, -1.5), at(26, -1.2), at(28, 0), at(26, 1.2), at(0, 1.5)], { lift: 0.15 }); for (const [t, n] of [[10, 7], [17, 7], [22, 4]] as const) for (const k of [-1, 1]) put("#d8f0ff", [at(t, 0), at(t + n * 0.7, k * n), at(t + n * 0.7 + 1.6, k * n), at(t + 2.8, 0)], { lift: 0.15 }); } put("#7cb8e8", spikesAt(0, 28, 6, 8, 4.6), { lift: 0.1 }); put("#ffffff", ellipse(0, 28, 2.4, 2.4), { lift: 0.3 }); }), "거대한 눈송이", "epic"],
+  [plated("back.giant-snowflake"), "거대한 눈송이", "epic"],
   [held("hand.ice-axe", 14, (h) => { h.line("#7a5438", 0, -9, 0, 28, 1.8); h.put("#5c90d0", [[-1.6, -4], [1.6, -4], [1.6, 2], [-1.6, 2]]); h.put("#a8dcf8", [[0, 21], [-5, 20], [-12, 15], [-13, 22], [-12, 30], [-6, 28.6], [0, 28]], { lift: 0.1, fade: { to: "#5c9ce0", from: 27, until: 16 } }); h.put("#f0fcff", [[-12, 15], [-13, 22], [-12, 30], [-10.6, 28], [-11.4, 22], [-10.8, 17]], { cast: false, lift: 0.3 }); h.put("#a8dcf8", [[0, 22], [8, 25], [12, 30], [5, 28.6], [0, 28]], { lift: 0.1 }); h.put("#fffaf4", ellipse(0, 24.6, 2.6, 2.6)); }), "만년설 도끼", "rare"],
   [beast("pet.polar-cub", -15, 26, { w: "#fcfaf6", s: "#c8d0e0", k: INK, p: "#f0b0b0", r: "#d84c48", d: "#a83440" }, ["         w  w  ", "        wwwwww ", "        wwwwwww", "  www   wkwwkww", " wwwwwwwwwwkkww", "wwwwwwwrrrrwww ", "wwwwwwwwwrrr   ", "wwwwwwwwwwr    ", "swwwwwwwwwd    ", " swwsswwww     ", " www  www      ", " ss   ss       "], ["               ", "         w  w  ", "        wwwwww ", "  www   wwwwwww", " wwwwwwwwkwwkww", "wwwwwwwwwwwkkww", "wwwwwwwrrrrwww ", "wwwwwwwwwrrr   ", "swwwwwwwwwr    ", " swwsswwwwd    ", "  www  www     ", "  ss   ss      "]), "목도리 두른 아기 곰", "rare"],
   [mask("glasses.snow-goggles", (b) => { const s = isSide(b); b.dot("head", "#d84c48", s ? 8 : 9, 13, s ? 8 : 14, 2); b.dot("head", "#f8f4ec", s ? 15 : 10, 11, s ? 7 : 12, 6); b.dot("head", "#3c5ca8", s ? 16 : 11, 12, s ? 5 : 10, 4); b.dot("head", "#f0a848", s ? 16 : 11, 12, s ? 5 : 10, 1); b.dot("head", "#f8d890", s ? 17 : 12, 13, 3, 1); b.dot("head", "#ffffff", s ? 17 : 12, 13, 1, 2); }), "눈밭 고글", "uncommon"],
 ] };
 function cowl2(b: Parameters<typeof belt>[0]) { const s = isSide(b), x = s ? 23 : 24; dome(b, "#fcfaf6", { top: 0, wide: 1.6, paint: { grain: "hair" } }); pair(b, "#fcfaf6", ellipse(14, 2, 4, 3.8), { z: Z.hat - 0.1, grain: "hair" }); pair(b, "#f0b0b0", ellipse(14, 2.4, 2, 1.8), { z: Z.hat + 0.1, cast: false }); if (isBack(b)) return; for (const u of s ? [18] : [12, 19]) b.dot("head", INK, u, 4, 1, 2, Z.hat + 0.3); b.shape("head", "#ffffff", ellipse(x + (s ? 7 : 0), 9.4, 4, 2.6), { z: Z.hat + 0.2 }); b.dot("head", INK, s ? 20 : 15, 5, 2, 1, Z.hat + 0.4); pair(b, "#fcfaf6", [[11, 12], [15.6, 13], [15.4, 27], [12, 28.6], [9.6, 24]], { z: Z.hat - 0.2, grain: "hair" }, 8); pair(b, "#5c90d0", ellipse(13, 30, 2.4, 2.4), { z: Z.hat }, 8); }
-function spikesAt(x: number, y: number, n: number, r: number, q: number): Point[] { return spikes(x, y, n, r, q); }
 export const NATURE = [flower, mushroom, bee, desert, ice] as const satisfies readonly ThemeSet[];

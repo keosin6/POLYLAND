@@ -14,6 +14,7 @@ import { mergeStill } from "./merge";
 import { blocked, stepToward, type Vec2 } from "./movement";
 import { facade, flowers, paint, pixelTexture, PPU, roofTiles, speckled, stripes, tree, type WallStyle, type WindowSpec, worldGround } from "./pixels";
 import { createParticles, type Dressed } from "./particles";
+import { createPlates } from "./plateMesh";
 import { createPace, isSoftware, qualityFor, tooSoon, type Quality } from "./quality";
 import { createWalker, type TrailPoint } from "./walker";
 
@@ -383,7 +384,7 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
     }
   };
   for (const who of folk) void loadSheets(who.look).then(() => { who.loaded = true; });
-  const particles = createParticles(scene, UNIT);
+  const particles = createParticles(scene, UNIT), plates = createPlates(scene, UNIT);
   function* everyone() { if (player) yield player.dressed; for (const who of folk) if (who.actor?.mesh.visible && who.actor.dressed.effects.length) yield who.actor.dressed; for (const o of others.values()) yield o.actor.dressed; }
 
   // ---- 후처리 ----
@@ -501,6 +502,7 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
       pose(other.actor, other.heading, step.moving, elapsed + other.phase);
     }
     liveFolk(dt);
+    plates.draw(everyone(), position, reducedMotion ? 1.7 : elapsed);
     particles.draw(everyone(), position, reducedMotion ? 1.7 : elapsed, quality);
     lightLamps(focus.x, focus.z + 1, reducedMotion ? () => 0 : (i) => Math.sin(elapsed * 5 + i * 2) * 0.7);
     if (!reducedMotion) {
@@ -602,6 +604,7 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
         }
       });
       particles.dispose();
+      plates.dispose();
       sun.shadow.map?.dispose();
       composer.dispose();
       renderer.dispose();

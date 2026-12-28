@@ -1,6 +1,7 @@
 import { playEffects, type Stage } from "@/modules/avatar/effects";
 import { CELL, GLYPHS } from "@/modules/avatar/glyphs";
 import type { Facing } from "@/modules/avatar/sprite";
+import { drawPlates } from "./plateCanvas";
 
 /** 앞뒤로 떨어진 거리를 위아래로 얼마나 옮겨 보일지. 살짝 내려다보는 광장의 시점과 비슷하다. */
 const LEAN = 0.42;
@@ -23,8 +24,9 @@ const glowStamp = (color: string) => stamp(`glow${color}`, 64, (ctx) => {
   ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
 });
 
-/** 캐릭터 앞이나 뒤의 효과를 그린다. (cx, floor)는 캔버스에서 발바닥 가운데의 자리다. */
+/** 캐릭터 앞이나 뒤의 그림판과 효과를 그린다. (cx, floor)는 캔버스에서 발바닥 가운데의 자리다. */
 export function drawEffects(ctx: CanvasRenderingContext2D, ids: readonly string[], facing: Facing, t: number, side: "behind" | "before", cx: number, floor: number) {
+  drawPlates(ctx, ids, facing, t, side, cx, floor, LEAN);
   ctx.save();
   const emit: Stage["emit"] = (shape, color, x, y, z, alpha = 1, size = 1) => {
     if (z < 0 !== (side === "behind") || alpha <= 0.02) return;
