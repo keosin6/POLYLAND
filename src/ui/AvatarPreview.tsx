@@ -6,7 +6,7 @@ import { backdropOf, findItem, lookFromItems, slimLook, wearItem, withoutMask } 
 import { composeAvatar, FACINGS, FRAME_H, FRAME_W, GROUND_Y, loadSheets } from "@/modules/avatar/sprite";
 import { play, queue } from "./animator";
 import { drawEffects } from "./effectCanvas";
-import { pictureView, VIEWS, type View } from "./pictureView";
+import { ITEM_SCALE, VIEWS, type View } from "./views";
 
 export type { View };
 
@@ -17,7 +17,7 @@ interface Props {
   view?: View;
   /** 숨 쉬는 동작과 효과를 되풀이한다. */
   animated?: boolean;
-  /** 배경까지 그린다. 배경 아이템이 없으면 저녁 하늘을 그린다. */
+  /** 배경까지 그린다. 배경 아이템이 없으면 저녁 하늘을 그린다. view가 item이면 그 자리 안에 넣는다. */
   scenery?: boolean;
   /** 보여 줄 방향. TURNS의 차례다. */
   turn?: number;
@@ -40,13 +40,13 @@ const STEP_MS = 50, SMALL_STEP_MS = 80, BREATH_S = 0.62, STILL_T = 1.7;
 export function AvatarPreview({ items, scale, view = "body", animated = false, scenery = false, turn = 0 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const key = items.join();
-  const [sx, sy, w, h] = scenery ? [0, GROUND_Y - FLOOR - SKY, BACKDROP_W, BACKDROP_H + SKY] : VIEWS[view];
+  const [sx, sy, w, h] = scenery && view !== "item" ? [0, GROUND_Y - FLOOR - SKY, BACKDROP_W, BACKDROP_H + SKY] : VIEWS[view];
 
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
     const ids = key.split(",");
-    const look = lookFromItems(scenery || view === "wide" || view === "aura" ? ids : slimLook(ids)), effects = look.effects ?? [];
+    const look = lookFromItems(scenery || view === "wide" || view === "item" ? ids : slimLook(ids)), effects = look.effects ?? [];
     const moving = animated && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const large = scale > 3;
     let cancelled = false, stop: (() => void) | undefined, draw: ((t: number) => void) | undefined, shown = false;
@@ -56,7 +56,7 @@ export function AvatarPreview({ items, scale, view = "body", animated = false, s
       const sheet = composeAvatar(look, { facings: turn ? 3 : 1, frames: moving ? 2 : 1 });
       const back = scenery ? document.createElement("canvas") : null;
       if (back) { back.width = BACKDROP_W; back.height = BACKDROP_H; drawBackdrop(back.getContext("2d")!, backdropOf(ids)); }
-      const { row, flip } = TURNS[turn]!, cx = FRAME_W / 2 - sx, floor = GROUND_Y - sy;
+      const { row, flip } = TURNS[turn]!, cx = FRAME_W / 2 - sx, floor = GROUND_Y - sy, sky = floor - FLOOR - SKY;
       let breath = -1;
       draw = (t) => {
         const frame = moving ? Math.floor(t / BREATH_S) % 2 : 0;
@@ -67,8 +67,8 @@ export function AvatarPreview({ items, scale, view = "body", animated = false, s
         ctx.imageSmoothingEnabled = false;
         ctx.clearRect(0, 0, w, h);
         if (back) {
-          ctx.drawImage(back, 0, 0, BACKDROP_W, 1, 0, 0, BACKDROP_W, SKY);
-          ctx.drawImage(back, 0, SKY);
+          ctx.drawImage(back, 0, 0, BACKDROP_W, 1, -sx, sky, BACKDROP_W, SKY);
+          ctx.drawImage(back, -sx, sky + SKY);
           ctx.fillStyle = "rgb(24 14 40 / 0.35)";
           ctx.fillRect(cx - 8, floor - 1, 16, 3);
           ctx.fillRect(cx - 6, floor - 2, 12, 5);
@@ -97,10 +97,8 @@ export function AvatarPreview({ items, scale, view = "body", animated = false, s
   return <canvas ref={ref} width={w * scale} height={h * scale} aria-hidden="true" />;
 }
 
-/** 목록에 놓는 아이템 그림. 광장에서 보는 것처럼 숨 쉬고 효과도 움직인다. 크게 펼쳐지는 것은 넓게, 나머지는 몸에 맞춰 보여 준다. id가 없으면 그 칸을 비운 모습이다. */
+/** 목록에 놓는 아이템 그림. 광장에서 보는 것처럼 숨 쉬고 효과도 움직인다. 모든 아이템에서 캐릭터의 크기와 자리가 같다. id가 없으면 그 칸을 비운 모습이다. */
 export function ItemPicture({ worn, slot, id }: { worn: readonly string[]; slot: string; id?: string }) {
   const open = slot === "hair" || slot === "face" ? withoutMask(worn) : worn, bare = slimLook(slot === "hair" ? open.filter((e) => findItem(e)?.slot !== "hat") : open), items = id ? wearItem(bare, id) : bare.filter((e) => findItem(e)?.slot !== slot);
-  if (slot === "background") return <AvatarPreview items={items} scale={2} scenery animated />;
-  const view = pictureView(slot, id);
-  return <AvatarPreview items={items} scale={view === "wide" || view === "aura" ? 2 : 3} view={view} animated />;
+  return <AvatarPreview items={items} scale={ITEM_SCALE} view="item" scenery={slot === "background"} animated />;
 }

@@ -81,7 +81,7 @@ test("PNG로 그린 파츠도 내려받아 캐릭터에 그린다", async ({ pag
   expect((await sheet).status()).toBe(200);
   const canvas = page.getByRole("button", { name: "마을 고양이" }).locator("canvas");
   // 고양이는 캐릭터의 오른발 옆에 앉는다. 그 자리에 고양이 털색이 있어야 한다.
-  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(41 * 2, 48 * 2, 1, 1).data])).toEqual([217, 142, 74, 255]);
+  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(45 * 2, 60 * 2, 1, 1).data])).toEqual([217, 142, 74, 255]);
 });
 
 test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다", async ({ page }) => {
@@ -205,4 +205,17 @@ test("상점과 뽑기의 작은 그림도 움직이고, 움직임을 줄인 기
   expect(await shots(await open("/gacha", "불꽃놀이"))).toBeGreaterThan(5);
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await shots(await open("/shop?slot=effect", "비눗방울"))).toBe(1);
+});
+
+test("목록의 그림은 어떤 아이템이든 크기가 같다", async ({ page }) => {
+  await enterPlaza(page);
+  const sizes = (list: Locator) => list.evaluateAll((all) => [...new Set(all.map((c) => { const { width, height } = c.getBoundingClientRect(); return `${width.toFixed(1)}x${height.toFixed(1)}`; }))]);
+  await page.goto("/shop");
+  expect(await sizes(page.locator("li canvas"))).toHaveLength(1);
+  await page.goto("/gacha");
+  const boxes = page.locator("details");
+  for (let i = 0; i < (await boxes.count()); i++) await boxes.nth(i).locator("summary").click();
+  expect(await sizes(page.locator("details li canvas"))).toHaveLength(1);
+  await page.goto("/collection");
+  expect(await sizes(page.locator("li canvas"))).toHaveLength(1);
 });

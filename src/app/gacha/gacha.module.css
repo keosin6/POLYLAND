@@ -23,7 +23,7 @@
 .detail summary:hover { background: #4a578a; }
 .detail summary:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
 .detail[open] summary { margin-bottom: 18px; }
-.odds { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px 8px; }
+.odds { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 16px 8px; }
 .odds li { display: grid; justify-items: center; align-content: start; gap: 3px; text-align: center; font-size: 14px; line-height: 1.35; }
 .odds canvas { max-width: 100%; height: auto; image-rendering: pixelated; }
 .odds small { font-size: 13px; color: var(--mist); }
@@ -60,5 +60,5 @@
   .body { padding: 18px 18px 0; }
   .detail summary { margin-inline: 8px; }
   .sets { padding: 0 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .odds { padding: 0 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .odds { padding: 0 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
