@@ -7,7 +7,7 @@ import { loadSheets } from "@/modules/avatar/sprite";
 import Link from "@/ui/Link";
 import { savePlace } from "./lastPlace";
 import { loadChoice, loadFound, saveFound } from "./quality";
-import { ROOMS, type RoomId } from "./rooms";
+import type { Room, SpaceId } from "./rooms";
 import type { World } from "./scene";
 import type { Place } from "./stage";
 import { createNames, createTags, ENTER_DISTANCE } from "./tags";
@@ -19,14 +19,21 @@ import styles from "./room.module.css";
 /** 방 안에서 다가가 볼 수 있는 것 */
 export interface Exhibit { id: string; title: string; note?: string; /** 다가서는 자리 */ at: readonly [x: number, z: number]; /** 이름표가 뜨는 자리 */ tag: readonly [x: number, y: number, z: number] }
 
+const PLAZA = { href: "/", label: "광장으로 나가기" };
 const EXIT = "exit", TAG_DISTANCE = 13, EXIT_TAG = 2.6, REACH = 2.1, WALK_AWAY = 3.4;
 
 /**
  * 건물 안을 걸어 다니는 화면. 캐릭터와 함께 걷기는 광장과 같고, 방의 그림은 loadPlace가 가져온다.
  * loadPlace와 exhibits는 방에 있는 동안 바뀌지 않는다.
  */
-export function RoomWorld({ room: roomId, items, trying, turns = 0, lift, exhibits, loadPlace, open, onOpen, paused = false, fallback, children }: {
-  room: RoomId;
+export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, turns = 0, lift, exhibits, loadPlace, open, onOpen, paused = false, fallback, children }: {
+  room: Room;
+  /** 같은 방에 있는 사람을 서로 보여 준다. 없으면 나만의 방이고 서버에 위치를 보내지 않는다. */
+  shared?: SpaceId;
+  /** 처음 서는 자리. 없으면 방의 문 앞이다. */
+  start?: { x: number; z: number };
+  /** 문으로 나가면 가는 곳 */
+  exit?: { href: string; label: string };
   items: readonly string[];
   /** 걸쳐 보는 모습. 내 화면에서만 보이고, 없으면 입고 있는 모습이다. */
   trying?: readonly string[];
@@ -45,10 +52,10 @@ export function RoomWorld({ room: roomId, items, trying, turns = 0, lift, exhibi
   fallback: { href: string; label: string };
   children?: ReactNode;
 }) {
-  const room = ROOMS[roomId], wornKey = (trying ?? items).join();
+  const roomId = room.id, wornKey = (trying ?? items).join();
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null), namesRef = useRef<HTMLDivElement>(null), tagRefs = useRef<(HTMLElement | null)[]>([]);
-  const worldRef = useRef<World | null>(null), nearRef = useRef<string | null>(null), pointerRef = useRef<{ x: number; y: number } | null>(null), openRef = useRef(open), dressedRef = useRef(""), pausedRef = useRef(paused), lastRef = useRef<{ x: number; z: number } | undefined>(undefined);
+  const worldRef = useRef<World | null>(null), nearRef = useRef<string | null>(null), pointerRef = useRef<{ x: number; y: number } | null>(null), openRef = useRef(open), dressedRef = useRef(""), pausedRef = useRef(paused), lastRef = useRef(start);
   const [near, setNear] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [together, setTogether] = useState<TogetherStatus>({ others: 0, resting: false });
@@ -67,10 +74,10 @@ export function RoomWorld({ room: roomId, items, trying, turns = 0, lift, exhibi
   });
   useEffect(() => { pausedRef.current = paused; worldRef.current?.setPaused(paused); }, [paused]);
 
-  const spots = [...exhibits, { id: EXIT, title: "광장으로 나가기", at: room.exit, tag: [room.exit[0], 0.9, room.exit[1]] as const }];
-  const getWorn = useEffectEvent(() => wornKey), getPlace = useEffectEvent(loadPlace), close = useEffectEvent(() => onOpen(null)), getSpots = useEffectEvent(() => spots);
+  const spots = [...exhibits, { id: EXIT, title: exit.label, at: room.exit, tag: [room.exit[0], 0.9, room.exit[1]] as const }];
+  const getWorn = useEffectEvent(() => wornKey), getPlace = useEffectEvent(loadPlace), close = useEffectEvent(() => onOpen(null)), getSpots = useEffectEvent(() => spots), getOutside = useEffectEvent(() => room.outside);
   useEffect(() => {
-    const canvas = canvasRef.current!, move = createTags(), names = createNames(namesRef.current, move);
+    const outside = getOutside(), canvas = canvasRef.current!, move = createTags(), names = createNames(namesRef.current, move);
     let cancelled = false, observer: ResizeObserver | undefined, group: ReturnType<typeof joinPlaza> | undefined;
     void (async () => {
       try {
@@ -102,7 +109,7 @@ export function RoomWorld({ room: roomId, items, trying, turns = 0, lift, exhibi
         world.setPaused(pausedRef.current);
         dressedRef.current = wornAt;
         void dress(getWorn());
-        group = joinPlaza({ room: roomId, setPeople: (people) => worldRef.current?.setPeople(people), onStatus: setTogether });
+        if (shared) group = joinPlaza({ room: shared, setPeople: (people) => worldRef.current?.setPeople(people), onStatus: setTogether });
         const resize = () => world.resize(canvas.clientWidth, canvas.clientHeight);
         observer = new ResizeObserver(resize);
         observer.observe(canvas);
@@ -118,11 +125,11 @@ export function RoomWorld({ room: roomId, items, trying, turns = 0, lift, exhibi
       group?.stop();
       names.clear();
       // 광장으로 돌아가면 이 건물 문 앞에 선다.
-      savePlace(ROOMS[roomId].outside);
+      savePlace(outside);
       worldRef.current?.dispose();
       worldRef.current = null;
     };
-  }, [roomId]);
+  }, [roomId, shared]);
   // 갈아입어도 방을 다시 짓지 않고 캐릭터만 바꾼다.
   useEffect(() => { void dress(wornKey); }, [wornKey]);
   useEffect(() => { if (turns) worldRef.current?.spin(); }, [turns]);
@@ -137,7 +144,7 @@ export function RoomWorld({ room: roomId, items, trying, turns = 0, lift, exhibi
   useWalkKeys(true, (x, z) => worldRef.current?.setDirection(x, z), () => {
     const near = nearRef.current;
     if (!near || near === openRef.current) return false;
-    if (near === EXIT) router.push("/"); else visit(near);
+    if (near === EXIT) router.push(exit.href); else visit(near);
     return true;
   });
 
@@ -166,13 +173,13 @@ export function RoomWorld({ room: roomId, items, trying, turns = 0, lift, exhibi
               <b>{title}</b>{note && <span>{note}</span>}
             </button>
           ))}
-          <Link href="/" ref={(el) => { tagRefs.current[exhibits.length] = el; }} data-near={near === EXIT} data-exit><b>광장으로 나가기</b></Link>
+          <Link href={exit.href} ref={(el) => { tagRefs.current[exhibits.length] = el; }} data-near={near === EXIT} data-exit><b>{exit.label}</b></Link>
         </nav>
       )}
       <header className={styles.top}>
         <h1>{room.title}</h1>
-        {status === "ready" && <p role="status">{together.resting ? "오늘은 함께 걷기를 쉬어요" : together.others ? `${together.others}명과 함께 있어요` : "지금은 혼자예요"}</p>}
-        <Link href="/">나가기</Link>
+        {status === "ready" && shared && <p role="status">{together.resting ? "오늘은 함께 걷기를 쉬어요" : together.others ? `${together.others}명과 함께 있어요` : "지금은 혼자예요"}</p>}
+        <Link href={exit.href}>나가기</Link>
       </header>
       {children}
       {status === "loading" && <p className={plaza.notice} role="status">{room.title}의 문을 여는 중</p>}

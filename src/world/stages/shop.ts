@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { createRandom } from "@/games/sdk/rng";
 import { lookFromItems, type DressSlot } from "@/modules/avatar/catalog";
 import { paint, pixelTexture, PPU, speckled } from "../pixels";
-import { blockedIn, CABINET, CORNERS, COUNTER, type Corner, DUMMY_Y, dummyAt, KEEPER, ROOMS, SHOP_HALF as HALF, TABLE } from "../rooms";
+import { blockedIn, CABINET, CORNERS, COUNTER, DUMMY_Y, dummyAt, KEEPER, ROOMS, SHOP_HALF as HALF, TABLE } from "../rooms";
 import type { Place, Stage, StageKit, Standing } from "../stage";
 import { GOODS_PPU, goodsPicture, shelve } from "./goods";
+import { signBoard, SIGNS } from "./signs";
 import { arch, GOLD, trim } from "./trim";
 
 export interface ShopCast {
@@ -18,22 +19,6 @@ export interface ShopCast {
 
 const WALL_Z = -7.3, WALL_H = 9.6, FRONT = 6.6;
 type Ctx = CanvasRenderingContext2D;
-
-/** 코너의 간판 문양과 차양 색 */
-export const SIGNS: Readonly<Record<Corner["slot"], { motif: string; cloth: readonly [string, string] }>> = {
-  outfit: { cloth: ["#b5524a", "#f0e0c2"], motif: "..##.##.. .#######. ######### ##.###.## ...###... ...###... ...###... ...###... ........." },
-  hair: { cloth: ["#8a5a78", "#f0e0c2"], motif: ".#######. #.#.#.#.# #.#.#.#.# #.#.#.#.# #.#.#.#.# ######### ######### ......... ........." },
-  face: { cloth: ["#c98a3e", "#f0e0c2"], motif: "..#####.. .#######. ##.###.## ##.###.## ######### ##.###.## ###...### .#######. ..#####.." },
-  back: { cloth: ["#4f6a9a", "#f0e0c2"], motif: "##.....## ###...### ####.#### ####.#### .###.###. ..##.##.. .##...##. ......... ........." },
-  effect: { cloth: ["#5a8a7e", "#f0e0c2"], motif: "....#.... ....#.... ...###... ..#####.. ######### ..#####.. ...###... ....#.... ....#...." },
-  background: { cloth: ["#6f8a4e", "#f0e0c2"], motif: "######### #.......# #.##....# #.##..#.# #....##.# #.#.###.# #.####### ######### ........." },
-  hat: { cloth: ["#c98a3e", "#f0e0c2"], motif: "......... ..#####.. .#######. .#######. .#######. ......... ######### ######### ........." },
-  shoes: { cloth: ["#6f8a4e", "#f0e0c2"], motif: "......... .###..... .###..... .####.... .#######. .######## ......... .######## ........." },
-  glasses: { cloth: ["#4f6a9a", "#f0e0c2"], motif: "......... ......... ######### #..#.#..# #..#.#..# .##...##. ......... ......... ........." },
-  accessory: { cloth: ["#b5524a", "#f0e0c2"], motif: "......... ##.....## ###...### ####.#### .###.###. ####.#### ###...### ##.....## ........." },
-  hand: { cloth: ["#8a5a78", "#f0e0c2"], motif: "...###... ..#...#.. ..#...#.. .#######. .#.###.#. .#.###.#. .#.###.#. .#######. ..#####.." },
-  pet: { cloth: ["#5a8a7e", "#f0e0c2"], motif: "...#.#... ..##.##.. #.##.##.# ##.....## ...###... ..#####.. .#######. .#######. ..##.##.." },
-};
 
 /** 어긋나게 깐 밝은 나무 바닥 */
 const parquet = (w: number, h: number) => paint(w, h, (ctx) => {
@@ -96,12 +81,6 @@ function backWall(windowed: boolean) {
 const awning = ([a, b]: readonly [string, string], units: number) => paint(Math.round(units * PPU), 22, (ctx, w) => {
   for (let x = 0; x < w; x += 8) { const color = (x / 8) % 2 ? b : a; ctx.fillStyle = color; ctx.fillRect(x, 0, 8, 18); ctx.fillRect(x + 1, 18, 6, 2); ctx.fillRect(x + 2, 20, 4, 1); ctx.fillStyle = "rgba(60,20,30,.26)"; ctx.fillRect(x, 13, 8, 1); ctx.fillStyle = "rgba(255,246,214,.3)"; ctx.fillRect(x, 0, 8, 2); }
 });
-const signBoard = (motif: string) => paint(26, 26, (ctx) => {
-  ctx.fillStyle = "#3a2430"; ctx.fillRect(2, 0, 22, 26); ctx.fillRect(0, 2, 26, 22);
-  ctx.fillStyle = GOLD[1]; ctx.fillRect(2, 1, 22, 24); ctx.fillRect(1, 2, 24, 22); ctx.fillStyle = "#5c3a3c"; ctx.fillRect(3, 3, 20, 20); ctx.fillStyle = "#6e484a"; ctx.fillRect(3, 3, 20, 2);
-  motif.split(" ").forEach((row, y) => [...row].forEach((c, x) => { if (c !== "#") return; ctx.fillStyle = "#3a2430"; ctx.fillRect(4 + x * 2, 5 + y * 2, 2, 2); ctx.fillStyle = "#ffe9b4"; ctx.fillRect(4 + x * 2, 4 + y * 2, 2, 2); }));
-});
-
 /** 리본을 묶은 상자 */
 const parcel = (seed: string, ribbon: string) => {
   const r = createRandom(seed), w = 12 + r.int(5), h = 9 + r.int(5), [light, main, low] = ([["#f0e0c2", "#dcc79f", "#a88a66"], ["#c9b0a0", "#ac8a7e", "#7a5a56"], ["#b8c0a0", "#949e7c", "#66705a"]] as const)[r.int(3)]!;

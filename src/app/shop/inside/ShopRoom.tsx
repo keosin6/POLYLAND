@@ -9,9 +9,9 @@ import ui from "@/ui/controls.module.css";
 import { ItemTile } from "@/ui/DressingRoom";
 import { type Exhibit, RoomWorld } from "@/world/RoomWorld";
 import styles from "@/world/inside.module.css";
-import { BEFORE_COUNTER, beforeCorner, CORNERS, COUNTER } from "@/world/rooms";
+import { BEFORE_COUNTER, beforeCorner, CORNERS, COUNTER, ROOMS } from "@/world/rooms";
 import { noteOf, points, useShop } from "../useShop";
-import own from "./shopRoom.module.css";
+import own from "@/world/card.module.css";
 
 const COUNTER_ID = "counter";
 const slotOf = (item: ShopItem) => findItem(item.id)!.slot;
@@ -32,7 +32,7 @@ export function ShopRoom({ items, equipped, balance, today }: { items: readonly 
   const side = (exhibits.find((e) => e.id === open)?.at[0] ?? 0) > 6 ? "left" : "right";
   const title = here?.title ?? "한정 아이템", dummy = dummies.find((d) => d.slot === open);
   return (
-    <RoomWorld room="shop" items={equipped} trying={open ? shop.worn : undefined} turns={turns} lift={0.17} exhibits={exhibits} open={open} onOpen={visit} fallback={{ href: "/shop", label: "상점 목록으로 보기" }}
+    <RoomWorld room={ROOMS.shop} shared="shop" items={equipped} trying={open ? shop.worn : undefined} turns={turns} lift={0.17} exhibits={exhibits} open={open} onOpen={visit} fallback={{ href: "/shop", label: "상점 목록으로 보기" }}
       loadPlace={async () => {
         const [{ shopPlace }] = await Promise.all([import("@/world/stages/shop"), loadSheets({ parts: items.flatMap((i) => findItem(i.id)!.part ?? []), colors: { hair: "", eyes: "", skin: "" } })]);
         return shopPlace({

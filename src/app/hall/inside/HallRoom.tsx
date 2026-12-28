@@ -6,7 +6,7 @@ import ui from "@/ui/controls.module.css";
 import Link from "@/ui/Link";
 import { profileHref } from "@/ui/navigation";
 import { type Exhibit, RoomWorld } from "@/world/RoomWorld";
-import { PODIUM, STAND_SIZE, STANDS } from "@/world/rooms";
+import { PODIUM, ROOMS, STAND_SIZE, STANDS } from "@/world/rooms";
 import styles from "@/world/inside.module.css";
 
 export function HallRoom({ items, me, hall }: { items: readonly string[]; me: string; hall: Hall }) {
@@ -17,7 +17,7 @@ export function HallRoom({ items, me, hall }: { items: readonly string[]; me: st
     ...STANDS.flatMap(({ id, x, z }): Exhibit[] => { const b = boards.get(id); return b ? [{ id, title: b.title, note: b.top[0]?.nickname ?? "첫 주인을 기다려요", at: [x, z + STAND_SIZE.d / 2 + 0.8], tag: [x, b.top.length ? 3.1 : 2.2, z] }] : []; }),
   ];
   return (
-    <RoomWorld room="hall" items={items} exhibits={exhibits} open={open} onOpen={setOpen} fallback={{ href: "/hall", label: "순위표로 보기" }}
+    <RoomWorld room={ROOMS.hall} shared="hall" items={items} exhibits={exhibits} open={open} onOpen={setOpen} fallback={{ href: "/hall", label: "순위표로 보기" }}
       loadPlace={async () => (await import("@/world/stages/hall")).hallPlace(hall)}>
       {board ? (
         <section className={styles.board} data-side={(exhibits.find((e) => e.id === board.id)?.at[0] ?? 0) > 6 ? "left" : "right"} role="dialog" aria-label={board.title}>

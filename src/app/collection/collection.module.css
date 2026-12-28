@@ -1,5 +1,7 @@
-.tabs { display: flex; gap: 4px; margin-bottom: 28px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 28px; }
 .tabs a { padding: 11px 14px; font: 15px/1 var(--font-pixel-15); text-decoration: none; color: var(--mist); background: var(--ink-raised); clip-path: var(--pixel-corner); }
+.tabs a[data-enter] { margin-left: auto; color: #2a1b22; background: var(--lamp); }
+.tabs a[data-enter]:hover { color: #2a1b22; background: #f8cb7c; }
 .tabs a:hover { color: var(--parchment); }
 .tabs a[aria-current] { color: var(--parchment); background: #4a578a; }
 .tabs a:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }

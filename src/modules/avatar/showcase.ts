@@ -16,3 +16,6 @@ export function dummyOf(date: string, slot: DressSlot, goods: readonly string[])
   const day = Math.floor(Date.parse(date) / 86_400_000), id = goods[(day + slot.length) % goods.length]!;
   return { id, look: wearItem(slot.length % 2 ? BASES[0] : BASES[1], id) };
 }
+
+/** 도감 서고의 마네킹. 바탕이 되는 옷 위에 모은 것만 걸친다. */
+export const dressedIn = (pieces: readonly string[], seed: number) => pieces.reduce<string[]>(wearItem, [...BASES[seed % 2]!]);

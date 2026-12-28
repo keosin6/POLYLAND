@@ -7,12 +7,12 @@ import { GOLD } from "./trim";
 /** 캐릭터와 같은 도트 굵기. 진열한 물건도 입었을 때와 같은 크기로 보인다. */
 export const GOODS_PPU = BODY_H / 2.2;
 
-const ONE = { facings: 1, frames: 1 } as const;
+export const ONE = { facings: 1, frames: 1 } as const;
 /** 천으로 만든 머리 모형의 살색 */
-const LINEN = "skin:#d9bf98";
+export const LINEN = "skin:#d9bf98";
 
 /** 빈 곳을 잘라 낸다. */
-function crop(source: HTMLCanvasElement, bottom = source.height) {
+export function crop(source: HTMLCanvasElement, bottom = source.height) {
   const { width } = source, { data } = source.getContext("2d")!.getImageData(0, 0, width, bottom);
   let x0 = width, x1 = -1, y0 = bottom, y1 = -1;
   for (let y = 0; y < bottom; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

@@ -183,7 +183,7 @@ E2E는 디스코드 API만 가짜로 바꾼다(`tests/e2e/support/mock-discord.m
 
 ### 건물 안
 
-`scene.ts`는 캐릭터, 효과, 화질, 카메라를 맡고, 무엇을 짓는지는 `Place`(`stage.ts`)가 정한다. 광장은 `stages/plaza.ts`, 명예의 전당 안은 `stages/hall.ts`, 뽑기방은 `stages/gacha.ts`다. 뽑기방의 기계 자리는 `BOXES`에서 만들어지므로 상자를 더하면 방이 저절로 길어진다. 새 상자는 `avatar/chest.ts`에 색을, `stages/gacha.ts`에 문양을 더한다(빠뜨리면 테스트가 알려 준다). 광장과 방은 한 번에 하나만 그린다. 상점은 `stages/shop.ts`이고 코너 자리는 `rooms.ts`의 `CORNERS`가 정한다. 진열한 물건은 `stages/goods.ts`가 의상실과 같은 파츠 그림에서 오려 내므로 새 아이템을 팔면 저절로 진열된다. 걸쳐 보기는 `RoomWorld`의 `trying`으로 넘긴다. 방을 다시 짓지 않고 캐릭터만 바꾸며, 내 화면에서만 보인다.
+`scene.ts`는 캐릭터, 효과, 화질, 카메라를 맡고, 무엇을 짓는지는 `Place`(`stage.ts`)가 정한다. 광장은 `stages/plaza.ts`, 명예의 전당 안은 `stages/hall.ts`, 뽑기방은 `stages/gacha.ts`다. 뽑기방의 기계 자리는 `BOXES`에서 만들어지므로 상자를 더하면 방이 저절로 길어진다. 새 상자는 `avatar/chest.ts`에 색을, `stages/gacha.ts`에 문양을 더한다(빠뜨리면 테스트가 알려 준다). 광장과 방은 한 번에 하나만 그린다. 상점은 `stages/shop.ts`이고 코너 자리는 `rooms.ts`의 `CORNERS`가 정한다. 진열한 물건은 `stages/goods.ts`가 의상실과 같은 파츠 그림에서 오려 내므로 새 아이템을 팔면 저절로 진열된다. 걸쳐 보기는 `RoomWorld`의 `trying`으로 넘긴다. 방을 다시 짓지 않고 캐릭터만 바꾸며, 내 화면에서만 보인다. 도감 서고는 사람마다 전시가 달라 `ROOMS`에 넣지 않고 `library.ts`에 따로 둔다. `RoomWorld`에 `shared`를 주지 않으므로 위치를 서버에 보내지 않는다. 전시실은 아이템 수에 맞춰 진열장이 늘고, 진열장 하나는 그림 한 장이라 물건이 많아도 가볍다.
 
 방을 더하려면 `rooms.ts`의 `ROOMS`와 `SPACE_IDS`에 바닥, 막힌 자리, 문을 적고, `stages/`에 그림을, `src/app/<건물>/inside`에 `RoomWorld`를 쓰는 화면을 만든 뒤 `navigation.ts`의 `inside`를 채운다. 광장의 간판은 방으로, 아래 메뉴는 목록 화면으로 간다. 3D를 그릴 수 없으면 목록 화면을 안내한다. 낚시나 윷놀이처럼 바깥이 어울리는 놀이는 방으로 옮기지 않는다.
 

@@ -1,0 +1,9 @@
+.label { margin-top: 14px; font: 15px/1.4 var(--font-pixel-15); color: #6b5560; }
+.pieces { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 5px; font-size: 14px; color: #8d7a72; }
+.pieces li { display: block; padding: 0; border: 0; }
+.pieces li[data-owned="true"] { color: #2b2330; }
+.pieces li[data-owned="true"]::before { content: "✓ "; color: #a8642a; }
+.wings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 12px; }
+.wings a { padding: 11px 2px; font: 12px/1 var(--font-pixel); text-align: center; text-decoration: none; color: var(--parchment); background: #4a3a5c; clip-path: var(--pixel-corner); }
+.wings a:hover { background: #64507a; }
+.wings a:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--lamp); }

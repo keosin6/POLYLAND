@@ -9,7 +9,7 @@ import ui from "@/ui/controls.module.css";
 import Link from "@/ui/Link";
 import { type Exhibit, RoomWorld } from "@/world/RoomWorld";
 import styles from "@/world/inside.module.css";
-import { frontOf, GRAND, MACHINES, MODELS } from "@/world/rooms";
+import { frontOf, GRAND, MACHINES, MODELS, ROOMS } from "@/world/rooms";
 import { points, useGacha } from "../useGacha";
 import own from "./gachaRoom.module.css";
 
@@ -27,7 +27,7 @@ export function GachaRoom({ boxes, items, balance, models }: { boxes: readonly B
   ];
   const side = (exhibits.find((e) => e.id === open)?.at[0] ?? 0) > 6 ? "left" : "right";
   return (
-    <RoomWorld room="gacha" items={items} exhibits={exhibits} open={open} onOpen={setOpen} paused={!!gacha.opening} fallback={{ href: "/gacha", label: "상자 목록으로 보기" }}
+    <RoomWorld room={ROOMS.gacha} shared="gacha" items={items} exhibits={exhibits} open={open} onOpen={setOpen} paused={!!gacha.opening} fallback={{ href: "/gacha", label: "상자 목록으로 보기" }}
       loadPlace={async () => (await import("@/world/stages/gacha")).gachaPlace({ models: models.map((m) => m.look) })}>
       {box ? <BoxCard box={box} items={items} balance={balance} side={side} gacha={gacha} featured={model?.title} onClose={() => setOpen(null)} />
         : <p className={styles.hint}><strong>{points(balance)}</strong> 있어요. <span className={styles.keys}>기계 앞에서 Enter를 누르면 뽑을 수 있어요</span><span className={styles.touch}>이름표를 누르면 뽑을 수 있어요</span></p>}

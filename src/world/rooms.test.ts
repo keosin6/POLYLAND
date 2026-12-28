@@ -6,7 +6,7 @@ import { BOXES } from "@/modules/avatar/boxes";
 import { hasWood } from "@/modules/avatar/chest";
 import { beforeCorner, BEFORE_COUNTER, blockedIn, CORNERS, dummyAt, frontOf, MACHINES, MODELS, ROOMS, SPACE_IDS, STAND_SIZE, STANDS } from "./rooms";
 import { MOTIFS } from "./stages/gacha";
-import { SIGNS } from "./stages/shop";
+import { SIGNS } from "./stages/signs";
 import { DRAWN_SLOTS } from "@/modules/avatar/catalog";
 
 const STEP = 0.25;

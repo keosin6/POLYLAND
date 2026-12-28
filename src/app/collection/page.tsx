@@ -135,6 +135,7 @@ export default async function CollectionPage({ searchParams }: { searchParams: P
         <Link href="/collection" aria-current={achievements || sets ? undefined : "true"}>아이템</Link>
         <Link href="/collection?tab=sets" aria-current={sets ? "true" : undefined}>세트</Link>
         <Link href="/collection?tab=achievements" aria-current={achievements ? "true" : undefined}>업적</Link>
+        <Link href="/collection/inside" data-enter>서고 안으로 들어가기</Link>
       </nav>
       {achievements
         ? <AchievementList list={await getAchievements(db, user.id)} />
