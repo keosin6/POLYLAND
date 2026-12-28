@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { LAKE, PIER, PROPS } from "./map";
 import { moves } from "./merge";
-import { boardFace, crateFace, paint, pixelTexture, speckled, stripes } from "./pixels";
+import { boardFace, crateFace, dieFace, paint, pixelTexture, speckled, stripes } from "./pixels";
 
 /** 장면이 빌려주는 연장. 재질을 함께 써서 그리는 횟수와 메모리를 아낀다. */
 export interface Kit {
@@ -137,14 +137,6 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
   for (const dx of [-1.1, 0, 1.1]) { add(new THREE.PlaneGeometry(0.95, 0.95), target, dummies.x + dx, 1.25, dummies.z + 0.06); add(box(0.12, 1.3, 0.1), wood, dummies.x + dx, 0.6, dummies.z); }
 
   // ---- 놀이마당: 여럿이 둘러앉을 정자와 멍석. 함께 하는 놀이가 들어올 자리다. ----
-  // ---- 대결장: 장기판과 오목판이 놓인 긴 탁자, 양쪽의 깃발 ----
-  const { duelTable } = PROPS;
-  for (const s of [-1, 1]) {
-    const x = duelTable.x + s * 1.15;
-    table(x, duelTable.z, 1.9, matte(pixelTexture(s < 0 ? boardFace(48, 9, "#e2b878", "#7a5230", [[4, 1, W], [2, 3, W], [6, 3, W], [4, 7, B], [2, 5, B], [6, 5, B]]) : boardFace(48, 8, "#5d8a50", "#35562f", [[3, 3, W], [4, 4, W], [4, 3, B], [3, 4, B]]))));
-    add(box(0.08, 2.1, 0.08), wood, duelTable.x + s * 2.35, 1.05, duelTable.z - 0.7);
-    block(s < 0 ? "#43639a" : "#c1483c", 0.62, 0.8, 0.05, duelTable.x + s * 2.0, 1.6, duelTable.z - 0.7);
-  }
   const { pavilion, matWest, matEast } = PROPS;
   add(box(pavilion.w, 0.3, pavilion.d), wood, pavilion.x, 0.15, pavilion.z);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(box(0.28, 3, 0.28), paintOf("#a8513a"), pavilion.x + sx * (pavilion.w / 2 - 0.4), 1.7, pavilion.z + sz * (pavilion.d / 2 - 0.4));
@@ -161,45 +153,18 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
     for (let i = 0; i < 4; i++) block(i === 1 ? "#6b4a3c" : "#f0dcb0", 0.12, 0.1, 0.62, m.x - 0.36 + i * 0.24, 0.14, m.z + (i % 2) * 0.12);
   }
 
-  // ---- 도박장: 풍등을 띄우는 대, 카드 탁자 둘, 화투 멍석 ----
-  const { lanternStand, blackjack, seotda, poker, slots, wheel, track } = PROPS;
+  // ---- 도박장 마당: 풍등을 띄우는 대, 경주로, 큰 주사위. 나머지 놀이는 건물 안에 있다. ----
+  const { lanternStand, track, giantDice, yardBenchWest, yardBenchEast } = PROPS;
   add(box(lanternStand.w, 0.4, lanternStand.d), wood, lanternStand.x, 0.2, lanternStand.z);
   for (const s of [-1, 1]) add(box(0.14, 2.6, 0.14), darkWood, lanternStand.x + s * 1.1, 1.6, lanternStand.z);
   add(box(2.5, 0.14, 0.2), darkWood, lanternStand.x, 2.9, lanternStand.z);
   const paper = new THREE.MeshStandardMaterial({ color: "#f3b765", emissive: "#e8863c", emissiveIntensity: 0.9, roughness: 0.8 });
   const lanterns = [[0, 0.9], [-0.7, 1.3], [0.75, 1.5]].map(([dx, y]) => { const m = add(new THREE.CylinderGeometry(0.3, 0.22, 0.6, 8), paper, lanternStand.x + dx!, y!, lanternStand.z); m.castShadow = false; return m; });
-  const felt = paintOf("#45603f"), wine = paintOf("#74384a");
-  table(blackjack.x, blackjack.z, 2.3, felt);
-  [["#f6ead6", -0.6], ["#f6ead6", -0.2], ["#4a5a94", 0.4]].forEach(([c, dx]) => block(c as string, 0.3, 0.03, 0.42, blackjack.x + (dx as number), 0.81, blackjack.z));
-  const top = add(new THREE.CylinderGeometry(1.25, 1.25, 0.12, 14), wood, poker.x, 0.72, poker.z), cloth2 = add(new THREE.CylinderGeometry(1.08, 1.08, 0.03, 14), wine, poker.x, 0.8, poker.z);
-  top.scale.z = cloth2.scale.z = 0.7;
-  add(new THREE.CylinderGeometry(0.3, 0.45, 0.7, 8), darkWood, poker.x, 0.35, poker.z);
-  for (let i = 0; i < 5; i++) block("#f6ead6", 0.22, 0.03, 0.3, poker.x - 0.56 + i * 0.28, 0.83, poker.z);
-  for (const [dx, dz, c, n] of [[-0.7, 0.4, "#c4594f", 3], [0.7, 0.36, "#e9b659", 4], [0.1, 0.5, "#43639a", 2]] as const) add(new THREE.CylinderGeometry(0.1, 0.1, n * 0.05, 8), paintOf(c), poker.x + dx, 0.83 + n * 0.025, poker.z + dz);
-  add(box(seotda.w, 0.08, seotda.d), straw, seotda.x, 0.05, seotda.z);
-  add(box(1.3, 0.1, 0.9), wine, seotda.x, 0.13, seotda.z);
-  for (const [dx, dz] of [[-1.05, -0.4], [1.05, -0.4], [-1.05, 0.45], [1.05, 0.45]] as const) block("#d8a24e", 0.5, 0.14, 0.44, seotda.x + dx, 0.15, seotda.z + dz);
-  for (let i = 0; i < 4; i++) block(i % 2 ? "#c4594f" : "#f0dcb0", 0.18, 0.04, 0.28, seotda.x - 0.4 + i * 0.27, 0.2, seotda.z + (i % 2) * 0.16 - 0.08);
+  const die = (size: number, x: number, y: number, z: number, turn: number, faces: readonly number[], tone: "ivory" | "red") => { add(box(size, size, size), faces.map((n) => matte(pixelTexture(dieFace(n, tone)))), x, y, z).rotation.y = turn; };
+  add(box(giantDice.w, 0.2, giantDice.d), darkWood, giantDice.x, 0.1, giantDice.z);
+  die(1, giantDice.x - 0.55, 0.7, giantDice.z, 0.3, [3, 4, 5, 2, 6, 1], "ivory"); die(0.86, giantDice.x + 0.6, 0.63, giantDice.z + 0.05, -0.35, [2, 5, 1, 6, 5, 3], "red"); die(0.7, giantDice.x - 0.1, 1.5, giantDice.z, 0.7, [6, 1, 3, 4, 2, 5], "ivory");
+  for (const bench of [yardBenchWest, yardBenchEast]) { add(box(1.7, 0.12, 0.55), wood, bench.x, 0.48, bench.z); add(box(1.7, 0.5, 0.1), wood, bench.x, 0.8, bench.z - 0.26); for (const s of [-0.65, 0.65]) add(box(0.12, 0.45, 0.45), iron, bench.x + s, 0.23, bench.z); }
 
-  // 슬롯머신 세 대
-  [["#a24a45", "#ffe3a0"], ["#4f6794", "#f0b95f"], ["#5f7d48", "#f3dca0"]].forEach(([body, lamp], i) => {
-    const x = slots.x - 0.92 + i * 0.92;
-    block(body!, 0.8, 1.7, 0.7, x, 0.85, slots.z);
-    block(lamp!, 0.6, 0.24, 0.5, x, 1.82, slots.z);
-    block("#2c2638", 0.62, 0.4, 0.04, x, 1.25, slots.z + 0.36);
-    for (let k = 0; k < 3; k++) block(["#f6ead6", "#f0b95f", "#c4594f"][(k + i) % 3]!, 0.15, 0.26, 0.04, x - 0.19 + k * 0.19, 1.25, slots.z + 0.38);
-    block("#3a2f3a", 0.5, 0.1, 0.3, x, 0.72, slots.z + 0.42);
-    block("#d9b06a", 0.06, 0.4, 0.06, x + 0.44, 1.2, slots.z); block("#c4594f", 0.14, 0.14, 0.14, x + 0.44, 1.44, slots.z);
-  });
-  // 세워 둔 룰렛 바퀴
-  for (const s of [-1, 1]) add(box(0.14, 1.5, 0.14), darkWood, wheel.x + s * 0.5, 0.75, wheel.z - 0.1);
-  const dial = moves(new THREE.Group());
-  dial.position.set(wheel.x, 1.55, wheel.z + 0.1);
-  scene.add(dial);
-  const rim = add(new THREE.CylinderGeometry(1, 1, 0.12, 20), wood, 0, 0, 0, dial);
-  rim.rotation.x = Math.PI / 2;
-  for (let i = 0; i < 12; i++) { const slice = add(new THREE.CircleGeometry(0.88, 2, (i * Math.PI) / 6, Math.PI / 6), paintOf(i === 0 ? "#5f8a4f" : i % 2 ? "#b3453c" : "#2c2638"), 0, 0, 0.07, dial); slice.castShadow = false; }
-  add(new THREE.CylinderGeometry(0.24, 0.24, 0.1, 10), paintOf("#d9b06a"), 0, 0, 0.1, dial).rotation.x = Math.PI / 2;
   // 경주로의 결승 깃발과 시상대
   for (const s of [-1, 1]) add(box(0.12, 2, 0.12), darkWood, track.x + s * 1, 1, track.z - 0.2);
   for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) block((i + k) % 2 ? "#f6ead6" : "#3a2f3a", 0.24, 0.22, 0.06, track.x - 0.84 + i * 0.24, 1.75 + k * 0.22, track.z - 0.2);
@@ -209,7 +174,6 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
   return (elapsed) => {
     lanterns.slice(1).forEach((m, i) => { const t = (elapsed * 0.07 + i * 0.5) % 1; m.position.set(lanternStand.x + (i ? 0.7 : -0.7) + Math.sin(elapsed * 0.7 + i * 3) * 0.3 * t, 1.2 + t * 7, lanternStand.z - t); m.scale.setScalar(t > 0.94 ? (1 - t) / 0.06 : 1); });
     blades.rotation.z = elapsed * 0.35;
-    dial.rotation.z = Math.floor(elapsed * 6) * 0.05;
     boat.position.y = 0.1 + Math.sin(elapsed * 1.1) * 0.05;
     boat.rotation.z = Math.sin(elapsed * 0.8) * 0.03;
     bubbles.forEach((m, i) => { const t = (elapsed * 0.16 + i / bubbles.length) % 1; m.position.set(tub.x + 0.5 + Math.sin(t * 7 + i * 2) * 0.7 * t, 2 + t * 2.4, tub.z + Math.cos(t * 5 + i) * 0.4 * t); m.scale.setScalar(Math.min(1, t * 6) * (t > 0.92 ? 0.01 : 0.6 + (i % 3) * 0.25)); });

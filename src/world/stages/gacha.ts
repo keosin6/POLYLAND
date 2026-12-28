@@ -87,7 +87,7 @@ const tank = (id: string, w: number, h: number) => paint(w, h, (ctx) => {
   ctx.fillStyle = "rgba(255,255,255,.34)"; ctx.fillRect(4, 3, 2, h - 9); ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(7, 3, 1, h - 12); ctx.fillRect(w - 5, 5, 1, h - 10);
   ctx.fillStyle = GOLD[1]; ctx.fillRect(0, 0, 2, h); ctx.fillStyle = GOLD[2]; ctx.fillRect(w - 2, 0, 2, h);
 });
-const chestCard = (id: string) => paint(24, 24, (ctx) => { for (const [color, x, y, w, h] of chestRects(id, false)) { ctx.fillStyle = color; ctx.fillRect(x, y + 1, w, h); } });
+export const chestCard = (id: string) => paint(24, 24, (ctx) => { for (const [color, x, y, w, h] of chestRects(id, false)) { ctx.fillStyle = color; ctx.fillRect(x, y + 1, w, h); } });
 
 /** 결 따라 깐 나무 마루 */
 const planks = (w: number, h: number) => paint(w, h, (ctx) => {

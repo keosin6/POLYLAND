@@ -36,6 +36,7 @@ export function useWalkKeys(enabled: boolean, onWalk: (x: number, z: number) => 
       removeEventListener("keydown", down);
       removeEventListener("keyup", up);
       removeEventListener("blur", clear);
+      if (held.size) walk(0, 0);
     };
   }, [enabled]);
 }

@@ -3,6 +3,7 @@ import { BOXES } from "@/modules/avatar/boxes";
 import type { DressSlot } from "@/modules/avatar/catalog";
 import { GROUND } from "./map";
 import type { Obstacle, Vec2 } from "./movement";
+import { PARLORS } from "./parlors";
 
 /** 건물 안의 방. 자리는 모두 여기서 정하고, 그림은 stages/가 같은 자리에 그린다. */
 export interface Room {
@@ -102,10 +103,10 @@ const SHOP: Room = {
 export const beforeCorner = ({ kind, x, z }: Corner) => [x, kind === "wall" ? -4.5 : z + TABLE.d / 2 + 0.85] as const;
 export const BEFORE_COUNTER = [0, -2.9] as const;
 
-export const ROOMS = { hall: HALL, gacha: GACHA, shop: SHOP } as const satisfies Record<string, Room>;
+export const ROOMS = { hall: HALL, gacha: GACHA, shop: SHOP, ...PARLORS } as const satisfies Record<string, Room>;
 export type RoomId = keyof typeof ROOMS;
 /** 함께 있는 사람을 나누는 단위: 광장과 방들 */
-export const SPACE_IDS = ["plaza", "hall", "gacha", "shop"] as const satisfies readonly ("plaza" | RoomId)[];
+export const SPACE_IDS = ["plaza", "hall", "gacha", "shop", "arcade", "casino", "duel"] as const satisfies readonly ("plaza" | RoomId)[];
 export type SpaceId = (typeof SPACE_IDS)[number];
 export const groundOf = (space: SpaceId) => (space === "plaza" ? GROUND : ROOMS[space].floor);
 

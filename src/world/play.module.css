@@ -1,0 +1,39 @@
+/* 방 안에서 그대로 노는 화면. 뒤로 방이 비친다. */
+.play { position: absolute; inset: 0; z-index: 5; overflow: auto; padding: 22px max(24px, calc(50% - 560px)) 40px; background: rgb(20 18 36 / 0.97); }
+.play > header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+.play h2 { font: 700 36px/1.2 var(--font-pixel); }
+.ground { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: start; }
+.me { order: 2; display: grid; gap: 8px; width: 230px; }
+.me canvas { display: block; clip-path: var(--pixel-corner); }
+.me p { overflow-wrap: anywhere; font: 700 24px/1.3 var(--font-pixel); }
+@media (max-width: 900px) {
+  .play { padding: 14px 14px calc(24px + env(safe-area-inset-bottom)); }
+  .play h2 { font-size: 24px; }
+  .play > header { margin-bottom: 12px; }
+  .ground { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .me { order: 0; width: auto; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
+  .me canvas { width: 104px; }
+}
+/* 방 안 카드의 목록 */
+.facts { display: grid; gap: 6px; margin: 12px 0 0; font-size: 14px; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; border-top: 1px solid #d3bf9c; }
+.facts dt { color: #6b5560; }
+.facts dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.links { list-style: none; display: grid; gap: 6px; margin: 12px 0 0; padding: 0; }
+.links li a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 12px; text-decoration: none; color: var(--parchment); background: #4a3a5c; clip-path: var(--pixel-corner); }
+.links a:hover { background: #64507a; }
+.links a:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--lamp); }
+.links b { font: 15px/1.2 var(--font-pixel-15); }
+.links span { font-size: 13px; text-align: right; color: #ffd994; }
+.text { margin-top: 10px; font-size: 14px; line-height: 1.5; }
+.stakes { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.stakes button { appearance: none; border: 0; padding: 11px 12px; font: 15px/1 var(--font-pixel-15); color: var(--parchment); background: #4a3a5c; clip-path: var(--pixel-corner); cursor: pointer; }
+.stakes button[aria-pressed="true"] { color: #2a1b22; background: var(--lamp); }
+.stakes button:disabled { opacity: 0.45; cursor: default; }
+.stakes button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #7a3429; }
+.match > div { justify-content: flex-start; margin-top: 12px; }
+.match a { color: var(--parchment); }
+.match label { color: #2b2330; }
+@media (max-width: 720px) { .text { margin-top: 6px; } .facts, .links, .stakes { margin-top: 8px; } }
+.closable { position: relative; padding-right: 74px; }
+.closable > button { position: absolute; top: 0; right: 0; }

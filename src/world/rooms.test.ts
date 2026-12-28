@@ -5,11 +5,33 @@ import { blocked } from "./movement";
 import { BOXES } from "@/modules/avatar/boxes";
 import { hasWood } from "@/modules/avatar/chest";
 import { beforeCorner, BEFORE_COUNTER, blockedIn, CORNERS, dummyAt, frontOf, MACHINES, MODELS, ROOMS, SPACE_IDS, STAND_SIZE, STANDS } from "./rooms";
+import { CASINO_GAMES, TABLE_GROUPS } from "@/modules/casino/config";
+import { DUEL_GAMES } from "@/modules/duel/games";
+import { ARCADE_YARD, beforeStation, CABINETS, CASINO_STATIONS, DUEL_TABLES, OUTDOOR_GAMES, type Station, YARD } from "./parlors";
+import { standAt } from "./standAt";
+import { DUEL_MOTIFS } from "./stages/parlor";
 import { MOTIFS } from "./stages/gacha";
 import { SIGNS } from "./stages/signs";
 import { DRAWN_SLOTS } from "@/modules/avatar/catalog";
 
 const STEP = 0.25;
+describe("놀이 건물", () => {
+  it("게임을 하나도 빠뜨리거나 겹치지 않는다", () => {
+    const live = GAME_CATALOG.filter((g) => g.status === "live").map((g) => g.id).sort();
+    expect([...CABINETS.map((c) => c.id), ...OUTDOOR_GAMES].sort()).toEqual(live);
+    // 크래시와 동물 경주는 마당에 있고, 게시판으로 안내한다.
+    expect(CASINO_STATIONS.map((s) => s.id).sort()).toEqual([...CASINO_GAMES.filter((g) => g.kind !== "table" && g.id !== "crash" && g.id !== "race").map((g) => g.id), ...TABLE_GROUPS.map((g) => g.id), YARD].sort());
+    expect(DUEL_TABLES.map((t) => t.id).sort()).toEqual(DUEL_GAMES.map((g) => g.id).sort());
+    for (const { id } of DUEL_TABLES) expect(DUEL_MOTIFS[id]?.split(" ").map((r) => r.length), id).toEqual(Array(9).fill(9));
+  });
+  it("돌아온 사람은 떠난 자리에 서고, 모르는 자리면 문 앞에 선다", () => {
+    const [x, z] = beforeStation(CASINO_STATIONS[0]!);
+    expect(standAt(CASINO_STATIONS, CASINO_STATIONS[0]!.id)).toEqual({ x, z });
+    for (const at of [undefined, "nowhere", ["dice", "slots"]]) expect(standAt(CASINO_STATIONS, at)).toBeUndefined();
+  });
+});
+
+const STATIONS: Record<string, readonly Station[]> = { arcade: [...CABINETS, ARCADE_YARD], casino: CASINO_STATIONS, duel: DUEL_TABLES };
 describe.each(Object.values(ROOMS))("$title 안", (room) => {
   const seen = new Set<string>(), queue: [number, number][] = [[room.start.x, room.start.z]];
   for (let at = queue.pop(); at; at = queue.pop()) {
@@ -44,6 +66,13 @@ describe.each(Object.values(ROOMS))("$title 안", (room) => {
       expect(MOTIFS[m.id]?.split(" ").map((r) => r.length), m.id).toEqual(Array(9).fill(9));
     }
     for (const [x, z] of MODELS) expect(reaches(x, z + 1.5, 0.3)).toBe(true);
+  });
+
+  it.runIf(room.id in STATIONS)("모든 놀이 앞에 설 수 있다", () => {
+    for (const s of STATIONS[room.id]!) {
+      expect(blockedIn(room, ...beforeStation(s)), s.id).toBe(false);
+      expect(reaches(...beforeStation(s), 0.3), s.id).toBe(true);
+    }
   });
 
   it.runIf(room.id === "shop")("모든 종류의 코너가 저마다의 간판으로 있고, 그 앞에 설 수 있다", () => {

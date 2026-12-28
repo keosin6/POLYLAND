@@ -22,6 +22,7 @@ export default async function DuelPage() {
   return (
     <SectionPage href="/duel" title="대결장" summary="조직원과 한 판, 아니면 AI와 한 판" icon="duel">
       {!open && <p className={styles.note}>조직원과의 대결은 지금 쉬는 중이에요. AI와는 둘 수 있어요.</p>}
+      <p className={styles.enter}><Link href="/duel/inside">대결장 안으로 들어가기</Link></p>
       {mine && <p className={styles.mine}><Link href={`/duel/${mine.id}`}>{mine.playing ? "두던" : "기다리던"} {mine.title} 방으로 돌아가기</Link></p>}
       <Lobby rooms={rooms} tallies={tallies} balance={balance} left={day.left} />
       {playing.length > 0 && <section className={styles.list}><h2>지금 구경할 수 있는 대결</h2><ul>{playing.map((r) => <li key={r.id}><Link href={`/duel/${r.id}`}>{r.title}, {r.names.join(" 대 ")}{r.stake ? `, ${stakeText(r.stake)}` : ""}</Link></li>)}</ul></section>}

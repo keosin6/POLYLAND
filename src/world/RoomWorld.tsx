@@ -141,7 +141,7 @@ export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, tu
     if (nearRef.current !== id) worldRef.current?.travel(spot.at[0], spot.at[1]);
     onOpen(id);
   };
-  useWalkKeys(true, (x, z) => worldRef.current?.setDirection(x, z), () => {
+  useWalkKeys(!paused, (x, z) => worldRef.current?.setDirection(x, z), () => {
     const near = nearRef.current;
     if (!near || near === openRef.current) return false;
     if (near === EXIT) router.push(exit.href); else visit(near);

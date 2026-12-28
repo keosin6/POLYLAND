@@ -48,19 +48,19 @@ test("바닥을 눌러 오락실 문 앞까지 걸어가 Enter로 들어간다",
   await expect(sign).toHaveAttribute("data-near", "true", { timeout: 40_000 });
   await page.keyboard.press("Enter");
   // 3D를 소프트웨어로 그리는 동안에는 화면이 바뀌는 데에도 시간이 걸린다.
-  await expect(page).toHaveURL(/\/arcade$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/arcade\/inside$/, { timeout: 15_000 });
 });
 
 test("지도에서 고른 지역의 간판으로 게임에 들어가고, 돌아오면 그 자리에서 이어 걷는다", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('[data-status="ready"]')).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "지도", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "놀이 정원" }).click();
-  await expect(page.getByText(/^놀이 정원,/)).toBeVisible();
-  await page.getByLabel("둘러볼 곳").getByRole("link", { name: "틱택토" }).click();
-  await expect(page).toHaveURL(/\/arcade\/tic-tac-toe$/, { timeout: 15_000 });
+  await page.getByRole("dialog").getByRole("button", { name: "순찰 훈련장" }).click();
+  await expect(page.getByText(/^순찰 훈련장,/)).toBeVisible();
+  await page.getByLabel("둘러볼 곳").getByRole("link", { name: "반응속도 테스트" }).click();
+  await expect(page).toHaveURL(/\/arcade\/reaction$/, { timeout: 15_000 });
   await page.getByLabel("주 메뉴").getByRole("link", { name: "광장" }).click();
-  await expect(page.getByText(/^놀이 정원,/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^순찰 훈련장,/)).toBeVisible({ timeout: 30_000 });
 });
 
 test("함께 접속한 조직원이 서로 보이고, 나가면 사라진다", async ({ page, browser, isMobile }) => {

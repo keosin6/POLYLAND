@@ -17,6 +17,7 @@ export default async function ArcadePage() {
   const planned = GAME_CATALOG.filter((g) => g.status === "planned");
   return (
     <SectionPage href="/arcade">
+      <p className={styles.enter}><Link href="/arcade/inside">오락실 안으로 들어가기</Link></p>
       <Link href="/yut" className={styles.banner}>
         <PixelIcon name="yut" size={48} />
         <span><strong>윷놀이</strong>편을 갈라 다 함께 던져요. 혼자 와도 컴퓨터와 할 수 있어요.</span>

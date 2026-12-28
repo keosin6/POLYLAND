@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "@/ui/Link";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/session";
 import { getCasinoDay } from "@/modules/casino/bank";
@@ -9,12 +8,13 @@ import { isQuick, quickGame, SYMBOLS, type QuickId } from "@/modules/casino/quic
 import { getStep } from "@/modules/casino/solo";
 import { isStep, STEP_MAX, type StepId } from "@/modules/casino/steps";
 import { getBalance } from "@/modules/points/ledger";
+import { BackLink, type From } from "@/ui/BackLink";
 import { SectionPage } from "@/ui/SectionPage";
 import styles from "../casino.module.css";
 import { Quick } from "./Quick";
 import { Steps } from "./Steps";
 
-interface Props { params: Promise<{ game: string }> }
+interface Props { params: Promise<{ game: string }>; searchParams: From }
 export async function generateMetadata({ params }: Props): Promise<Metadata> { return { title: casinoGame((await params).game)?.title ?? "도박장" }; }
 
 const RULES: Record<QuickId | StepId, string[]> = {
@@ -27,14 +27,14 @@ const RULES: Record<QuickId | StepId, string[]> = {
   chests: ["상자 25개 가운데 함정이 숨어 있어요. 함정이 많을수록 배수가 빨리 커져요.", "하나 열 때마다 배수가 쌓이고, 언제든 받고 끝낼 수 있어요. 함정을 열면 건 포인트를 잃어요.", `${STEP_MAX}배에 닿으면 저절로 받아요.`],
 };
 
-export default async function CasinoGamePage({ params }: Props) {
+export default async function CasinoGamePage({ params, searchParams }: Props) {
   const { game } = await params, about = casinoGame(game);
   if (!about || !(isQuick(game) || isStep(game))) notFound();
   const user = await requireUser(), db = getDb();
   const [round, balance, day] = await Promise.all([isStep(game) ? getStep(db, user.id, game) : null, getBalance(db, user.id), getCasinoDay(db, user.id)]);
   return (
     <SectionPage href="/casino" title={about.title} summary={about.tagline} icon={about.id}>
-      <Link href="/casino" className={styles.back}>도박장으로</Link>
+      <BackLink from={searchParams} home="/casino" at={about.id === "race" ? "yard" : about.id} title="도박장" className={styles.back} />
       {isStep(game) ? <Steps game={game} start={round} balance={balance} left={day.left} /> : <Quick game={game} balance={balance} left={day.left} />}
       <details className={styles.rules}>
         <summary>규칙</summary>

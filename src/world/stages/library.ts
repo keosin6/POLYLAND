@@ -9,7 +9,7 @@ import { signBoard, SIGNS } from "./signs";
 import { specimen } from "./specimen";
 import { arch, GOLD, trim } from "./trim";
 
-const WALL_Z = -7.3, WALL_H = 9.6, FRONT = 6.6, DEPTH = FRONT - WALL_Z, MIDDLE = (FRONT + WALL_Z) / 2;
+export const WALL_Z = -7.3, WALL_H = 9.6, FRONT = 6.6, DEPTH = FRONT - WALL_Z, MIDDLE = (FRONT + WALL_Z) / 2;
 type Ctx = CanvasRenderingContext2D;
 const BOOKS = [["#8a4046", "#b0605a"], ["#4f6a5a", "#74907a"], ["#4a5a86", "#7084b0"], ["#a8743c", "#d09c58"], ["#6a4a70", "#8e6c94"], ["#c0a880", "#e0cca4"], ["#3e4a5c", "#5e6c80"]] as const;
 
@@ -25,7 +25,8 @@ function books(ctx: Ctx, x: number, y: number, w: number, h: number, r: ReturnTy
     at += tw;
   }
 }
-const shell = (w: number, h: number, paper: readonly [string, string, string], seed: string) => paint(w, h, (ctx) => {
+/** 벽지와 몰딩, 아래쪽 판자 */
+export const shell = (w: number, h: number, paper: readonly [string, string, string], seed: string) => paint(w, h, (ctx) => {
   const r = createRandom(seed);
   ctx.fillStyle = paper[0]; ctx.fillRect(0, 0, w, h);
   for (let y = 26, row = 0; y < h - 50; y += 12, row++) for (let x = (row % 2) * 10; x < w; x += 20) { ctx.fillStyle = paper[1]; for (const [dx, dy, k] of [[4, 0, 2], [3, 1, 4], [2, 3, 2], [6, 3, 2], [4, 4, 2]] as const) ctx.fillRect(x + dx, y + dy, k, 1); }
@@ -72,20 +73,20 @@ function bookWall() {
   });
   return { wall, glow };
 }
-const herringbone = (w: number, h: number) => paint(w, h, (ctx) => {
-  const r = createRandom("library-floor"), tones = ["#7c5444", "#70493d", "#885e4a", "#66423a"];
+export const herringbone = (w: number, h: number, tones: readonly string[] = ["#7c5444", "#70493d", "#885e4a", "#66423a"]) => paint(w, h, (ctx) => {
+  const r = createRandom("library-floor");
   for (let y = 0; y < h; y += 8) for (let x = -((y / 8) % 4) * 8; x < w; x += 32) { ctx.fillStyle = tones[r.int(4)]!; ctx.fillRect(x, y, 32, 8); ctx.fillStyle = "rgba(255,220,170,.16)"; ctx.fillRect(x, y, 31, 1); ctx.fillStyle = "rgba(30,12,24,.4)"; ctx.fillRect(x, y + 7, 32, 1); ctx.fillRect(x + 31, y, 1, 8); ctx.fillStyle = "rgba(40,18,26,.22)"; ctx.fillRect(x + 3 + r.int(12), y + 3, 6 + r.int(9), 1); }
 });
 
-/** 서고의 방들이 함께 쓰는 재료, 바닥, 옆벽, 등 */
-function shellOf({ add, box, matte }: StageKit, half: number, wall: HTMLCanvasElement, glow: HTMLCanvasElement | null, side: HTMLCanvasElement, door = 0) {
+/** 서고와 놀이 건물이 함께 쓰는 재료, 바닥, 옆벽, 등 */
+export function shellOf({ add, box, matte }: StageKit, half: number, wall: HTMLCanvasElement, glow: HTMLCanvasElement | null, side: HTMLCanvasElement, door = 0, own: { floor?: HTMLCanvasElement; shade?: readonly string[] } = {}) {
   const gold = new THREE.MeshStandardMaterial({ color: "#e2ad50", roughness: 0.35, metalness: 0.55, emissive: "#7a4a18", emissiveIntensity: 0.4 });
   const grain = (colors: readonly string[], n = 5) => matte(pixelTexture(speckled(colors, 48, n)));
-  const wood = grain(["#7a5244", "#6c463b", "#875d4b"]), dark = grain(["#4a3034", "#3f282e", "#573a3b"]), cream = grain(["#e6d3ae", "#dcc79f", "#eedcba"], 3), moss = grain(["#4a6454", "#415a4b", "#55705f"], 3);
+  const wood = grain(["#7a5244", "#6c463b", "#875d4b"]), dark = grain(["#4a3034", "#3f282e", "#573a3b"]), cream = grain(["#e6d3ae", "#dcc79f", "#eedcba"], 3), moss = grain(own.shade ?? ["#4a6454", "#415a4b", "#55705f"], 3);
   const still = <T extends THREE.Mesh>(mesh: T) => { mesh.castShadow = false; return mesh; };
   const plane = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
   const cutout = (canvas: HTMLCanvasElement, strength: number) => { const map = pixelTexture(canvas); return matte(map, { alphaTest: 0.5, side: THREE.DoubleSide, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: strength }); };
-  still(add(plane(half * 2, DEPTH), matte(pixelTexture(herringbone(Math.round(half * 2 * PPU), Math.round(DEPTH * PPU))), { roughness: 0.6 }), 0, 0, MIDDLE)).rotation.x = -Math.PI / 2;
+  still(add(plane(half * 2, DEPTH), matte(pixelTexture(own.floor ?? herringbone(Math.round(half * 2 * PPU), Math.round(DEPTH * PPU))), { roughness: 0.6 }), 0, 0, MIDDLE)).rotation.x = -Math.PI / 2;
   still(add(box(half * 2 + 0.8, 0.5, 0.5), dark, 0, -0.26, FRONT + 0.25));
   still(add(plane(half * 2, WALL_H), matte(pixelTexture(wall), glow ? { emissiveMap: pixelTexture(glow), emissive: new THREE.Color("#ffffff"), emissiveIntensity: 0.75 } : {}), 0, WALL_H / 2, WALL_Z));
   for (const s of [-1, 1]) { still(add(plane(DEPTH, WALL_H), matte(pixelTexture(side)), s * half, WALL_H / 2, MIDDLE)).rotation.y = (-s * Math.PI) / 2; still(add(box(0.6, WALL_H + 0.3, 0.6), dark, s * (half + 0.3), WALL_H / 2, FRONT)); }
@@ -98,7 +99,7 @@ function shellOf({ add, box, matte }: StageKit, half: number, wall: HTMLCanvasEl
   return { gold, wood, dark, cream, moss, grain, still, plane, cutout, rug, lamps, shade, pendant, pile };
 }
 const AIR = { background: "#1f1826", fog: ["#3a2c38", 36, 74], sky: ["#cdbccc", "#80584c", 1.6], sun: ["#ffd29a", 2], lamp: ["#ffb469", 8, 9], facingIn: true } as const;
-const placeOf = (room: Room, half: number, start: Place["start"], build: Place["build"]): Place => ({ ...AIR, start, room: { x0: -half - 0.4, x1: half + 0.4, z0: -4.4, z1: 0.9 }, blocked: (x, z) => blockedIn(room, x, z), build });
+export const placeOf = (room: Room, half: number, start: Place["start"], build: Place["build"]): Place => ({ ...AIR, start, room: { x0: -half - 0.4, x1: half + 0.4, z0: -4.4, z1: 0.9 }, blocked: (x, z) => blockedIn(room, x, z), build });
 
 // ---- 가운데 홀 ----
 export interface LobbyCast { /** 받침마다 선 마네킹. 없으면 책과 지구본을 놓는다. */ sets: readonly (readonly string[] | null)[]; percent: number }

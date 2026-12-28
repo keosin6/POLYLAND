@@ -1,28 +1,28 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "@/ui/Link";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/session";
 import { BUY_IN, findTable, STAKE, tableGroup } from "@/modules/casino/config";
 import { PICK_MS } from "@/modules/casino/table";
 import { playTable } from "@/modules/casino/tables";
+import { BackLink, type From } from "@/ui/BackLink";
 import { SectionPage } from "@/ui/SectionPage";
 import styles from "../../casino.module.css";
 import { Table } from "./Table";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: From };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: findTable((await params).id)?.title ?? "도박장" };
 }
 
-export default async function TablePage({ params }: Props) {
+export default async function TablePage({ params, searchParams }: Props) {
   const table = findTable((await params).id);
   if (!table) notFound();
   const user = await requireUser();
   const view = await playTable(getDb(), { id: user.id, nickname: user.nickname! }, table.id, { kind: "look" });
   return (
     <SectionPage href="/casino" title={table.title} summary={tableGroup(table.group).tagline} icon={table.group}>
-      <Link href={`/casino#${table.group}`} className={styles.back}>도박장으로</Link>
+      <BackLink from={searchParams} home="/casino" list={`/casino#${table.group}`} at={table.group} title="도박장" className={styles.back} />
       <Table id={table.id} real={table.real} start={view} />
       <details className={styles.rules}>
         <summary>규칙과 족보</summary>

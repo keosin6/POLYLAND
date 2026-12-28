@@ -349,3 +349,13 @@ export function boardFace(size: number, cells: number, base: string, line: strin
     for (const [r, c, color] of marks) { ctx.fillStyle = color; const s = Math.max(2, Math.round(step * 0.62)); ctx.fillRect(Math.round(2 + (c + 0.5) * step - s / 2), Math.round(2 + (r + 0.5) * step - s / 2), s, s); }
   });
 }
+/** 주사위의 한 면. 1은 붉은 점이다. */
+export function dieFace(n: number, tone: "ivory" | "red" = "ivory") {
+  const [base, light, shade, dot] = tone === "ivory" ? ["#f1e4c8", "#fff8e2", "#c9b48f", "#3a2838"] : ["#b5463e", "#d9705a", "#7c2c34", "#fbeccb"];
+  return paint(24, 24, (ctx) => {
+    ctx.fillStyle = base!; ctx.fillRect(0, 0, 24, 24); ctx.fillStyle = light!; ctx.fillRect(0, 0, 24, 2); ctx.fillRect(0, 0, 2, 24); ctx.fillStyle = shade!; ctx.fillRect(0, 22, 24, 2); ctx.fillRect(22, 0, 2, 24);
+    const at = [n % 2 ? [[1, 1]] : [], n > 1 ? [[0, 0], [2, 2]] : [], n > 3 ? [[2, 0], [0, 2]] : [], n === 6 ? [[0, 1], [2, 1]] : []].flat() as [number, number][];
+    ctx.fillStyle = n === 1 && tone === "ivory" ? "#b5463e" : dot!;
+    for (const [x, y] of at) { const px = 4 + x * 6, py = 4 + y * 6; ctx.fillRect(px + 1, py, 2, 4); ctx.fillRect(px, py + 1, 4, 2); }
+  });
+}

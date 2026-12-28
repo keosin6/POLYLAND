@@ -11,6 +11,9 @@
 .board header p { margin-top: 4px; font-size: 14px; color: #6b5560; }
 .board ol { list-style: none; margin: 12px 0 0; padding: 0; }
 .board li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 6px; border-top: 1px solid #d3bf9c; }
+.board li.free { display: block; padding: 0; border: 0; }
+.board li.free a { white-space: normal; }
+.board li.free b { font: 15px/1.2 var(--font-pixel-15); text-align: left; color: inherit; }
 .board li[data-me] { background: #ecd29a; }
 .board li b { font: 700 15px/1 var(--font-pixel-15); text-align: center; color: #6b5560; }
 .board li[data-rank="1"] b { color: #a8642a; }

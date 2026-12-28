@@ -37,6 +37,7 @@
 ├─ /hall           명예의 전당: 종합, 게임별, 업적 / 전체, 주간, 월간
 │  └─ /hall/inside   걸어 다니며 보는 전당 안
 ├─ /collection     도감 서고: 아이템, 업적, 칭호
+│  ├─ /arcade/inside, /casino/inside, /duel/inside  걸어 다니며 고르는 오락실, 도박장, 대결장 안
 │  └─ /collection/inside  내가 모은 것이 전시된 서고 안. 종류마다 /collection/inside/[slot] 전시실
 ├─ /u/[nickname]   프로필: 캐릭터, 최고 기록, 칭호, 최근 업적
 ├─ /gacha          뽑기: 랜덤 상자의 확률 보기, 여는 연출

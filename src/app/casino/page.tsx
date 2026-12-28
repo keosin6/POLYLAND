@@ -24,6 +24,7 @@ export default async function CasinoPage() {
   return (
     <SectionPage href="/casino" title="도박장" summary="배짱과 셈으로 겨루는 곳. 모든 판은 연습으로도 할 수 있어요" icon="casino">
       {!open && <p className={styles.note}>도박장은 지금 쉬는 중이에요. 이미 시작한 판은 끝까지 할 수 있어요.</p>}
+      <p className={styles.enter}><Link href="/casino/inside">도박장 안으로 들어가기</Link></p>
       <Purse balance={balance} left={day.left} />
       <ul className={styles.games}>
         {[...CASINO_GAMES.filter((g) => g.kind !== "table"), ...TABLE_GROUPS.map((g) => ({ ...g, href: `/casino#${g.id}` }))].map((g) => <li key={g.id}><Link href={g.href}><PixelIcon name={g.id} size={60} /><div><h2>{g.title}</h2><p>{g.tagline}</p></div></Link></li>)}

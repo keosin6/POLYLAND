@@ -78,6 +78,7 @@ export const PLOTS = [
   { id: "typing", x: -38.4, z: -6.2, w: 4, h: 3, d: 3 },
   { id: "number-guess", x: -25.6, z: -6.2, w: 4, h: 3, d: 3 },
   { id: "casino", x: 36, z: 38.4, w: 6.4, h: 3.6, d: 3.6 },
+  { id: "duel", x: 15, z: 19.4, w: 5.8, h: 3.2, d: 3.4 },
   { id: "reaction", x: 45, z: 19.4, w: 5.4, h: 3.2, d: 3.4 },
 ] as const satisfies readonly Plot[];
 
@@ -105,13 +106,12 @@ export const PROPS = {
   snakeGrass: { x: -10, z: 25, w: 4.4, d: 2.2 },
   windmill: { x: -15, z: 20, w: 3.4, d: 3 },
   gomoku: { x: 9, z: 25.6, w: 2, d: 1.5 },
-  ticTacToe: { x: 15, z: 23, w: 2.6, d: 0.8 },
+  ticTacToe: { x: 9.4, z: 23, w: 2.6, d: 0.8 },
   solitaire: { x: 21, z: 25.6, w: 2, d: 1.5 },
   hurdles: { x: 51, z: 25, w: 4, d: 1.4 },
-  duelTable: { x: 15, z: 31.7, w: 4.4, d: 1.8 },
   pavilion: { x: 0, z: 43, w: 6, d: 2.6 }, matWest: { x: -7.6, z: 46.4, w: 3.4, d: 2 }, matEast: { x: 7.6, z: 46.4, w: 3.4, d: 2 },
-  lanternStand: { x: 29.4, z: 44, w: 2.6, d: 1.4 }, blackjack: { x: 42.6, z: 44, w: 2.4, d: 1.3 }, seotda: { x: 31.4, z: 50.2, w: 3, d: 1.8 }, poker: { x: 40.6, z: 50.2, w: 2.8, d: 1.8 },
-  slots: { x: 36, z: 50.8, w: 2.8, d: 0.9 }, wheel: { x: 26.8, z: 47.2, w: 1.8, d: 0.8 }, track: { x: 45.2, z: 47.6, w: 2.2, d: 0.9 },
+  lanternStand: { x: 29.4, z: 44, w: 2.6, d: 1.4 }, track: { x: 42.6, z: 44, w: 2.2, d: 0.9 },
+  giantDice: { x: 36, z: 50.8, w: 2.4, d: 1.3 }, yardBenchWest: { x: 31.4, z: 50, w: 1.9, d: 0.8 }, yardBenchEast: { x: 40.6, z: 50, w: 1.9, d: 0.8 },
   dummies: { x: 39, z: 25, w: 3.4, d: 0.9 },
 } as const satisfies Record<string, Obstacle>;
 
@@ -131,7 +131,7 @@ const GAMES: Readonly<Record<string, readonly [x: number, z: number, signY: numb
   fishing: [30, -8.4, 2.9, "lake"], "bubble-shooter": [37, -2.7, 2.9, "lake"],
   minesweeper: [-45, 22.6, 3.6, "mine"], "2048": [-51, 26.6, 2.9, "mine"], "block-stack": [-39, 26.3, 3.2, "mine"],
   "whack-a-mole": [-20, 26.9, 2.2, "farm"], snake: [-10, 26.8, 2.2, "farm"],
-  gomoku: [9, 27, 2.2, "garden"], "tic-tac-toe": [15, 24.1, 3, "garden"], solitaire: [21, 27, 2.2, "garden"],
+  gomoku: [9, 27, 2.2, "garden"], "tic-tac-toe": [9.4, 24, 3, "garden"], solitaire: [21, 27, 2.2, "garden"],
   reaction: [45, 22, 3.5, "training"], "endless-run": [51, 26.4, 2.2, "training"],
 };
 export const zoneOfGame = (gameId: string) => ZONES.find((o) => o.id === GAMES[gameId]?.[3]);
@@ -141,17 +141,12 @@ export const gamesIn = (zone: ZoneId) => Object.entries(GAMES).filter(([, at]) =
 export const SPOTS: readonly Spot[] = [
   ...DESTINATIONS.map(({ href, inside, title, icon, door, signY }) => ({ href: inside ?? href, title, icon, door, signY })),
   { href: "/gacha/inside", title: "뽑기", icon: "box", door: [14.6, -1.5], signY: 3.4 },
-  { href: "/duel", title: "대결장", icon: "duel", door: [15, 33.4], signY: 2.4 },
+  { href: "/duel/inside", title: "대결장", icon: "duel", door: [15, 22], signY: 3.5 },
   { href: "/yut/big", title: "윷놀이 큰마당", icon: "yut", door: [0, 45.2], signY: 3.6 },
   { href: "/yut/plum", title: "매화마당", icon: "yut", door: [-7.6, 48], signY: 1.6 },
   { href: "/yut/chrysanthemum", title: "국화마당", icon: "yut", door: [7.6, 48], signY: 1.6 },
-  { href: "/casino", title: "도박장", icon: "casino", door: [36, 41], signY: 4 },
+  { href: "/casino/inside", title: "도박장", icon: "casino", door: [36, 41], signY: 4 },
   { href: "/casino/crash", title: "크래시", icon: "crash", door: [29.4, 45.6], signY: 3.4 },
-  { href: "/casino/blackjack", title: "블랙잭", icon: "blackjack", door: [42.6, 45.4], signY: 2 },
-  { href: "/casino/slots", title: "슬롯머신", icon: "slots", door: [36, 52.1], signY: 2.8 },
-  { href: "/casino/roulette", title: "룰렛", icon: "roulette", door: [26.8, 48.5], signY: 3 },
-  { href: "/casino/race", title: "동물 경주", icon: "race", door: [45.2, 48.9], signY: 2.3 },
-  { href: "/casino#seotda", title: "섯다", icon: "seotda", door: [31.4, 51.8], signY: 1.6 },
-  { href: "/casino#poker", title: "포커", icon: "poker", door: [40.6, 51.8], signY: 1.9 },
+  { href: "/casino/race", title: "동물 경주", icon: "race", door: [42.6, 45.3], signY: 2.3 },
   ...Object.entries(GAMES).map(([id, [x, z, signY]]): Spot => ({ href: `/arcade/${id}`, title: findGame(id)!.title, icon: isIconName(id) ? id : "arcade", door: [x, z], signY })),
 ];
