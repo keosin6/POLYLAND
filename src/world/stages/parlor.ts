@@ -7,13 +7,13 @@ import { ARCADE_HALF, ARCADE_YARD, CABINETS, CASINO_HALF, CASINO_STATIONS, DEALE
 import { boardFace, dieFace, paint, pixelTexture, PPU } from "../pixels";
 import type { Place, StageKit, Standing } from "../stage";
 import { chestCard } from "./gacha";
+import { card, dancheong, disc, wheelFace } from "./gaming";
 import { DEPTH, herringbone, placeOf, shell, shellOf, WALL_H, WALL_Z } from "./library";
 import { arch, GOLD, trim } from "./trim";
 
 type Ctx = CanvasRenderingContext2D;
 const px = (n: number) => Math.round(n * PPU);
 const icon = (ctx: Ctx, name: IconName, x: number, y: number, k: number, ink: string, accent: string) => ICONS[name].forEach((row, r) => [...row].forEach((c, i) => { if (c !== ".") { ctx.fillStyle = c === "o" ? accent : ink; ctx.fillRect(x + i * k, y + r * k, k, k); } }));
-const disc = (ctx: Ctx, cx: number, cy: number, r: number, color: string) => { ctx.fillStyle = color; for (let y = -r; y < r; y++) { const half = Math.round(Math.sqrt(r * r - (y + 0.5) ** 2)); ctx.fillRect(cx - half, cy + y, half * 2, 1); } };
 
 /** 벽 한 면. draw가 벽지 위에 창과 액자를 그리고, 빛나는 곳은 두 번째 붓으로 한 번 더 그린다. */
 function wallOf(half: number, paper: readonly [string, string, string], seed: string, draw: (ctx: Ctx, glow: Ctx, at: (x: number) => number, h: number) => void) {
@@ -127,13 +127,6 @@ export const arcadePlace = (): Place => ({ ...placeOf(PARLORS.arcade, ARCADE_HAL
 // ---- 도박장 ----
 /** 천을 깐 놀이대의 윗면 */
 const felt = (w: number, h: number, base: string, line: string, draw: (ctx: Ctx) => void) => paint(w, h, (ctx) => { const r = createRandom(base); ctx.fillStyle = base; ctx.fillRect(0, 0, w, h); for (let i = 0; i < w * 2; i++) { ctx.fillStyle = i % 2 ? "rgba(255,240,210,.06)" : "rgba(20,8,24,.1)"; ctx.fillRect(r.int(w), r.int(h), 2, 1); } ctx.fillStyle = line; ctx.fillRect(3, 3, w - 6, 1); ctx.fillRect(3, h - 4, w - 6, 1); ctx.fillRect(3, 3, 1, h - 6); ctx.fillRect(w - 4, 3, 1, h - 6); draw(ctx); });
-const RED = "#b8443c", INK = "#2c2432";
-/** 트럼프 한 장. pip은 0이면 뒷면 */
-function card(ctx: Ctx, x: number, y: number, pip: number, w = 9, h = 13) {
-  ctx.fillStyle = "rgba(20,8,24,.4)"; ctx.fillRect(x + 1, y + 1, w, h); ctx.fillStyle = pip ? "#f8efda" : "#4a5a94"; ctx.fillRect(x, y, w, h);
-  if (!pip) { ctx.fillStyle = "#e0b055"; for (let i = 2; i < h - 2; i += 3) for (let j = 2 + (i % 2); j < w - 2; j += 3) ctx.fillRect(x + j, y + i, 1, 1); return; }
-  const c = pip % 2 ? RED : INK, mx = x + Math.floor(w / 2), my = y + Math.floor(h / 2), s = Math.max(1, Math.round(w / 9)); ctx.fillStyle = c; ctx.fillRect(mx - s, my - s, s * 3, s * 2); ctx.fillRect(mx, my - s * 2, s, s * 5); ctx.fillRect(x + 1, y + 1, s * 2, s * 2); ctx.fillRect(x + w - 1 - s * 2, y + h - 1 - s * 2, s * 2, s * 2);
-}
 /** 화투 한 장. 붉은 테두리 안에 달마다 다른 그림 */
 function flowerCard(ctx: Ctx, x: number, y: number, kind: number) {
   ctx.fillStyle = "rgba(20,8,24,.4)"; ctx.fillRect(x + 1, y + 1, 9, 14); ctx.fillStyle = "#b03a36"; ctx.fillRect(x, y, 9, 14); if (kind < 0) { ctx.fillStyle = "#c9584c"; ctx.fillRect(x + 1, y + 1, 7, 1); return; }
@@ -173,11 +166,7 @@ export const casinoPlace = (): Place => ({ ...placeOf(PARLORS.casino, CASINO_HAL
   const { roulette, slots, blackjack, dice, plinko, chests, hilo, seotda, seotda3, poker, yard } = at as Record<string, Station>;
   add(box(4.6, 0.2, 2.3), wood, 0, 0.1, roulette!.z); k.still(add(box(4.68, 0.06, 2.38), k.gold, 0, 0.2, roulette!.z)); for (const s of [-1, 1]) { const leg = add(box(0.26, 2.9, 0.26), wood, s * 0.95, 1.5, roulette!.z - 0.35); leg.rotation.z = s * 0.24; }
   const wheel = moves(new THREE.Group()); wheel.position.set(0, 2.75, roulette!.z); kit.scene.add(wheel);
-  const face = paint(96, 96, (ctx) => {
-    disc(ctx, 48, 48, 48, GOLD[3]); disc(ctx, 48, 48, 46, GOLD[1]); disc(ctx, 48, 48, 43, "#4a2830");
-    for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) { const dx = x - 47.5, dy = y - 47.5, r = Math.hypot(dx, dy); if (r > 41 || r < 17) continue; const turn = ((Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1) * 24, i = Math.floor(turn); ctx.fillStyle = turn - i < 0.09 || (r > 29 && r < 30.4) ? GOLD[1] : i === 0 ? "#5f8a4f" : i % 2 ? (r > 30 ? "#b8443c" : "#9c363a") : r > 30 ? "#322a3a" : "#28212f"; ctx.fillRect(x, y, 1, 1); if (r > 34 && r < 38 && Math.abs(turn - i - 0.54) < 0.18) { ctx.fillStyle = "#f8efda"; ctx.fillRect(x, y, 1, 1); } }
-    disc(ctx, 48, 48, 17, GOLD[2]); disc(ctx, 48, 48, 15, "#8a4a3c"); disc(ctx, 48, 48, 7, GOLD[1]); disc(ctx, 47, 46, 3, GOLD[0]); ctx.fillStyle = GOLD[1]; ctx.fillRect(34, 47, 28, 2); ctx.fillRect(47, 34, 2, 28);
-  });
+  const face = wheelFace();
   const map = pixelTexture(face), rim = add(new THREE.CylinderGeometry(1.68, 1.68, 0.2, 28), wood, 0, 0, -0.12, wheel); rim.rotation.x = Math.PI / 2;
   k.still(add(k.plane(3.5, 3.5), kit.matte(map, { alphaTest: 0.5, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.22 }), 0, 0, 0.02, wheel));
   const pointer = add(box(0.26, 0.42, 0.14), k.gold, 0, 4.6, roulette!.z + 0.08); pointer.rotation.z = Math.PI / 4;
@@ -273,7 +262,7 @@ export const duelPlace = (): Place => ({ ...placeOf(PARLORS.duel, DUEL_HALF, PAR
   k.rug(redCloth, 0, 1.9, 2.8, 7.4);
   for (const x of [5.6, 11.2]) for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.24, 0.27, 8.6, 12), red, s * x, 4.3, WALL_Z + 0.4); add(new THREE.CylinderGeometry(0.4, 0.46, 0.34, 10), k.cream, s * x, 0.17, WALL_Z + 0.45); }
   // 단청을 두른 들보
-  const beam = paint(96, 14, (ctx) => { ctx.fillStyle = "#3f6a62"; ctx.fillRect(0, 0, 96, 14); ctx.fillStyle = "#a8493f"; ctx.fillRect(0, 0, 96, 2); ctx.fillRect(0, 12, 96, 2); for (let x = 0; x < 96; x += 24) { disc(ctx, x + 12, 7, 4, "#e6c88a"); disc(ctx, x + 12, 7, 3, "#a8493f"); ctx.fillStyle = "#e6c88a"; ctx.fillRect(x + 11, 6, 2, 2); ctx.fillStyle = "#6f9a86"; ctx.fillRect(x + 1, 4, 4, 6); ctx.fillStyle = "#4a628e"; ctx.fillRect(x + 19, 4, 4, 6); } });
+  const beam = dancheong();
   add(box(DUEL_HALF * 2, 0.62, 0.5), kit.matte(pixelTexture(beam, [DUEL_HALF / 2, 1])), 0, 6.9, WALL_Z + 0.45); add(box(DUEL_HALF * 2, 0.24, 0.66), red, 0, 7.34, WALL_Z + 0.45);
 
   // 가운데 큰북

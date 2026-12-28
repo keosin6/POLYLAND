@@ -38,7 +38,8 @@ export interface WallStyle {
   timber?: string;
 }
 
-function drawWall(ctx: Ctx, w: number, h: number, style: WallStyle, r: Random) {
+/** 회벽, 벽돌, 돌로 쌓은 벽. 아래에는 주춧돌이 깔린다. */
+export function drawWall(ctx: Ctx, w: number, h: number, style: WallStyle, r: Random) {
   const [light, main, shade, seam] = style.colors;
   ctx.fillStyle = style.kind === "plaster" ? main : seam;
   ctx.fillRect(0, 0, w, h);
@@ -91,66 +92,6 @@ function drawWall(ctx: Ctx, w: number, h: number, style: WallStyle, r: Random) {
     ctx.fillStyle = "#4c4856";
     ctx.fillRect(x + 10, h - 7, 1, 7);
   }
-}
-
-export interface WindowSpec { x: number; y: number; w: number; h: number; arch?: boolean }
-
-export function facade(w: number, h: number, style: WallStyle, seed: string, windows: WindowSpec[], door?: { x: number; w: number; h: number; color: string }) {
-  const r = createRandom(seed);
-  const glow = document.createElement("canvas");
-  glow.width = w;
-  glow.height = h;
-  const g = glow.getContext("2d")!;
-  g.fillStyle = "#000";
-  g.fillRect(0, 0, w, h);
-  const wall = paint(w, h, (ctx) => {
-    drawWall(ctx, w, h, style, r);
-    const pane = ({ x, y, w: ww, h: wh, arch }: WindowSpec) => {
-      ctx.fillStyle = "#3d2830";
-      ctx.fillRect(x - 2, y - 2, ww + 4, wh + 4);
-      ctx.fillStyle = "#8a5c42";
-      ctx.fillRect(x - 2, y - 2, ww + 4, 1);
-      for (const [c, tones] of [[ctx, ["#ffcf7a", "#f3a955", "#d9803f"]], [g, ["#ffc26a", "#ef9440", "#b9602a"]]] as const) {
-        for (let py = 0; py < wh; py++) {
-          c.fillStyle = tones[py < wh * 0.35 ? 0 : py < wh * 0.75 ? 1 : 2]!;
-          c.fillRect(x, y + py, ww, 1);
-        }
-        c.fillStyle = "#4d3034";
-        c.fillRect(x + Math.floor(ww / 2), y, 1, wh);
-        c.fillRect(x, y + Math.floor(wh / 2), ww, 1);
-        if (arch) {
-          c.fillStyle = c === g ? "#000" : "#3d2830";
-          c.fillRect(x, y, 2, 1); c.fillRect(x + ww - 2, y, 2, 1);
-          c.fillRect(x, y + 1, 1, 1); c.fillRect(x + ww - 1, y + 1, 1, 1);
-        }
-      }
-      ctx.fillStyle = "rgba(255,246,214,.75)";
-      ctx.fillRect(x + 1, y + 2, 2, 1);
-      ctx.fillRect(x + 1, y + 3, 1, 2);
-      ctx.fillStyle = "#b9b0a6";
-      ctx.fillRect(x - 3, y + wh + 2, ww + 6, 2);
-      ctx.fillStyle = "#6c6470";
-      ctx.fillRect(x - 3, y + wh + 4, ww + 6, 1);
-    };
-    windows.forEach(pane);
-    if (door) {
-      const y = h - door.h;
-      ctx.fillStyle = "#38242f";
-      ctx.fillRect(door.x - 3, y - 3, door.w + 6, door.h + 3);
-      ctx.fillStyle = door.color;
-      ctx.fillRect(door.x, y, door.w, door.h);
-      for (let x = door.x; x < door.x + door.w; x += 4) {
-        ctx.fillStyle = "rgba(20,8,30,.35)";
-        ctx.fillRect(x, y, 1, door.h);
-        ctx.fillStyle = "rgba(255,226,170,.18)";
-        ctx.fillRect(x + 1, y, 1, door.h);
-      }
-      pane({ x: door.x + Math.floor(door.w / 2) - 4, y: y + 5, w: 8, h: 8 });
-      ctx.fillStyle = "#f0c164";
-      ctx.fillRect(door.x + door.w - 4, y + Math.floor(door.h * 0.58), 2, 3);
-    }
-  });
-  return { wall, glow };
 }
 
 export function roofTiles(colors: readonly [string, string, string]) {

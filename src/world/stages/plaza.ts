@@ -4,8 +4,9 @@ import { RESIDENTS } from "@/modules/folk/catalog";
 import { buildLandmarks } from "../landmarks";
 import { GROUND, HEDGES, inLake, LAMPS, OBSTACLES, paving, PLOTS, PROPS, reach, ZONES } from "../map";
 import { blocked } from "../movement";
-import { facade, flowers, paint, pixelTexture, PPU, roofTiles, speckled, stripes, tree, type WallStyle, type WindowSpec, worldGround } from "../pixels";
+import { flowers, paint, pixelTexture, speckled, tree, worldGround } from "../pixels";
 import type { Place, Stage, StageKit } from "../stage";
+import { buildHouses } from "./buildings";
 
 /** 저녁 햇살이 드는 바깥 세계. 자리는 map.ts가 정한다. */
 export const plazaPlace: Place = {
@@ -15,7 +16,8 @@ export const plazaPlace: Place = {
   build: buildPlaza,
 };
 
-function buildPlaza({ add, box, matte, flat, scene, random }: StageKit): Stage {
+function buildPlaza(kit: StageKit): Stage {
+  const { add, box, matte, flat, scene, random } = kit;
   // ---- 바닥 ----
   const mine = ZONES.find((o) => o.id === "mine")!;
   const ground = worldGround(GROUND, paving, (x, z) => (Math.hypot(x - mine.x, (z - mine.z) * 1.3) < 15 + random.next() * 2 ? "scrub" : "grass"));
@@ -29,87 +31,7 @@ function buildPlaza({ add, box, matte, flat, scene, random }: StageKit): Stage {
   const darkWood = matte(pixelTexture(speckled(["#4d3436", "#3f2a30", "#5e403b"], 24, 6)));
   const stone = matte(pixelTexture(speckled(["#958d92", "#7d767f", "#aaa19e"], 32, 4)));
 
-  interface House { roof: readonly [string, string, string]; roofH: number; style: WallStyle; door: string; awning?: readonly [string, string]; arch?: boolean }
-  const house = (id: (typeof PLOTS)[number]["id"], { roof, roofH, style, door, awning, arch }: House) => {
-    const { x, z, w, h, d } = PLOTS.find((p) => p.id === id)!;
-    const group = new THREE.Group();
-    group.position.set(x, 0, z);
-    scene.add(group);
-    const pw = Math.round(w * PPU), ph = Math.round(h * PPU);
-    const upper = Math.round(ph * 0.17), lower = Math.round(ph * 0.58);
-    const columns = [0.17, 0.5, 0.83].map((f) => Math.round(pw * f));
-    const windows: WindowSpec[] = columns.map((c) => ({ x: c - 6, y: upper, w: 12, h: 15, arch }));
-    for (const c of [columns[0]!, columns[2]!]) windows.push({ x: c - 8, y: lower, w: 16, h: 16, arch });
-    const front = facade(pw, ph, style, `${x}:${z}`, windows, { x: Math.round(pw / 2) - 9, w: 18, h: 33, color: door });
-    const side = facade(Math.round(d * PPU), ph, style, `${x}s`, [{ x: Math.round((d * PPU) / 2) - 6, y: upper, w: 12, h: 15, arch }]);
-    const wall = (f: typeof front) => matte(pixelTexture(f.wall), { emissiveMap: pixelTexture(f.glow), emissive: new THREE.Color("#ffb060"), emissiveIntensity: 1.25 });
-    const sideMat = wall(side);
-    add(box(w, h, d), [sideMat, sideMat, stone, stone, wall(front), stone], 0, h / 2, 0, group);
-
-    // 박공지붕: 앞뒤 경사면과 양옆 삼각형
-    const over = 0.35, half = d / 2 + over, len = Math.hypot(half, roofH);
-    const tiles = pixelTexture(roofTiles(roof), [(w + over * 2) / 2, len / 2]);
-    for (const s of [1, -1]) {
-      const slope = add(box(w + over * 2, 0.16, len), [darkWood, darkWood, matte(tiles), darkWood, darkWood, darkWood], 0, h + roofH / 2, (s * half) / 2, group);
-      slope.rotation.x = s * Math.atan2(roofH, half);
-    }
-    const gable = new THREE.Shape([new THREE.Vector2(-d / 2, 0), new THREE.Vector2(d / 2, 0), new THREE.Vector2(0, roofH * 0.94)]);
-    for (const s of [1, -1]) {
-      const mesh = add(new THREE.ShapeGeometry(gable), flat(style.colors[1]), (s * w) / 2, h, 0, group);
-      mesh.rotation.y = (s * Math.PI) / 2;
-    }
-    add(box(w + over * 2 + 0.1, 0.18, 0.24), darkWood, 0, h + roofH, 0, group);
-    add(box(0.5, 1.1, 0.5), stone, w * 0.3, h + roofH * 0.8, -d * 0.12, group);
-    add(box(0.62, 0.14, 0.62), darkWood, w * 0.3, h + roofH * 0.8 + 0.6, -d * 0.12, group);
-
-    // 실제로 튀어나온 창턱과 화단이 벽에 그림자를 만든다.
-    for (const c of [columns[0]!, columns[2]!]) {
-      const wx = c / PPU - w / 2;
-      add(box(0.95, 0.24, 0.26), wood, wx, h - (lower + 16) / PPU - 0.2, d / 2 + 0.13, group);
-      const bloom = add(new THREE.PlaneGeometry(1, 0.6), matte(pixelTexture(flowers(`${x}${c}`, ["#e8856c", "#f3c9a0", "#d8647a"])), { alphaTest: 0.5, side: THREE.DoubleSide }), wx, h - (lower + 16) / PPU + 0.14, d / 2 + 0.2, group);
-      bloom.castShadow = false;
-    }
-    if (awning) {
-      const cloth = add(box(1.9, 0.08, 1), matte(pixelTexture(stripes(awning[0], awning[1], 48))), 0, 1.75, d / 2 + 0.42, group);
-      cloth.rotation.x = 0.42;
-    }
-    add(box(1.5, 0.12, 0.6), stone, 0, 0.06, d / 2 + 0.3, group);
-    return group;
-  };
-
-  const plaster = (light: string, main: string, shade: string): WallStyle => ({ kind: "plaster", colors: [light, main, shade, shade], timber: "#5b3a37" });
-  house("arcade", { roofH: 1.7, roof: ["#6d86ad", "#4c6690", "#33466d"], style: { kind: "brick", colors: ["#c07a5c", "#a65f4a", "#874a42", "#6b3b3c"] }, door: "#35527f", awning: ["#e9dcc0", "#43639a"] });
-  house("avatar", { roofH: 1.8, roof: ["#c98a68", "#a8634d", "#7c4341"], style: plaster("#f3e2c0", "#e2c99f", "#c9aa82"), door: "#8a4b47", arch: true });
-  house("collection", { roofH: 1.8, roof: ["#8b9c6b", "#66794f", "#46573f"], style: plaster("#e8dcc6", "#d3c3a6", "#b7a389"), door: "#4d6a4a", arch: true });
-  house("shop", { roofH: 1.7, roof: ["#cd8262", "#ab5a49", "#7c3d40"], style: plaster("#f5e3bd", "#e6cb98", "#cbab78"), door: "#7c4a35", awning: ["#f1e2c0", "#b9574b"] });
-  const hall = house("hall", { roofH: 1.5, roof: ["#7f8fb4", "#56688f", "#39466c"], style: { kind: "stone", colors: ["#cfc3b2", "#b5a89d", "#958a8a", "#776d74"] }, door: "#33466f", arch: true });
-
-  house("boxes", { roofH: 1.8, roof: ["#b98fc4", "#8d68a4", "#5f4678"], style: plaster("#f7e6cf", "#e8cfae", "#cdae8c"), door: "#6a4b8c", awning: ["#f3e2c0", "#8d68a4"] });
-  house("sudoku", { roofH: 1.7, roof: ["#9a7a5c", "#7c5d48", "#573f38"], style: { kind: "brick", colors: ["#b98a6a", "#9d6f56", "#7f5548", "#604340"] }, door: "#4d3a5c", arch: true });
-  house("typing", { roofH: 1.6, roof: ["#7f9fa8", "#587a86", "#3c5562"], style: plaster("#ece4d2", "#d8ccb2", "#bcae93"), door: "#35606b", awning: ["#ece4d2", "#587a86"] });
-  house("number-guess", { roofH: 1.6, roof: ["#c98a68", "#a8634d", "#7c4341"], style: { kind: "stone", colors: ["#c9bdb0", "#aa9f98", "#8c8285", "#6c646e"] }, door: "#7a4a3a", arch: true });
-  house("casino", { roofH: 1.9, roof: ["#a65f6c", "#84434f", "#5a2f3e"], style: { kind: "brick", colors: ["#8d6a72", "#735360", "#5b414f", "#463340"] }, door: "#c4843f", awning: ["#f0cf8a", "#84434f"], arch: true });
-  house("duel", { roofH: 1.9, roof: ["#6f8a86", "#4b6767", "#30474c"], style: { kind: "plaster", colors: ["#f3e6cb", "#e2cfa8", "#c8b089", "#c8b089"], timber: "#6b4334" }, door: "#8a3f38", awning: ["#f1e2c0", "#43639a"] });
-  house("reaction", { roofH: 1.5, roof: ["#7d92bd", "#4c6690", "#33466d"], style: { kind: "stone", colors: ["#d5cabb", "#b9aea2", "#99908f", "#787079"] }, door: "#34508a", awning: ["#f1e2c0", "#34508a"] });
-
-  // 명예의 전당 시계탑
-  const towerWall = facade(48, 60, { kind: "stone", colors: ["#cfc3b2", "#b5a89d", "#958a8a", "#776d74"] }, "tower", []);
-  const clock = paint(48, 60, (ctx) => {
-    ctx.drawImage(towerWall.wall, 0, 0);
-    for (const [r, c] of [[15, "#4a3438"], [13, "#d7a552"], [11, "#fff0c8"]] as const) {
-      ctx.fillStyle = c;
-      for (let y = -r; y <= r; y++) { const half = Math.round(Math.sqrt(r * r - y * y)); ctx.fillRect(24 - half, 24 + y, half * 2, 1); }
-    }
-    ctx.fillStyle = "#4a3438";
-    ctx.fillRect(23, 16, 2, 9);
-    ctx.fillRect(24, 24, 6, 2);
-    for (const [x, y] of [[23, 14], [23, 33], [14, 23], [32, 23]] as const) ctx.fillRect(x, y, 2, 2);
-  });
-  const towerSide = matte(pixelTexture(towerWall.wall));
-  add(box(2, 2.6, 2), [towerSide, towerSide, stone, stone, matte(pixelTexture(clock)), towerSide], 0, 5.9, 0.6, hall);
-  add(box(2.3, 0.2, 2.3), darkWood, 0, 7.2, 0.6, hall);
-  const spire = add(new THREE.ConeGeometry(1.65, 2.1, 4), matte(pixelTexture(roofTiles(["#7f8fb4", "#56688f", "#39466c"]), [4, 1])), 0, 8.3, 0.6, hall);
-  spire.rotation.y = Math.PI / 4;
+  const turn = buildHouses(kit, { wood, darkWood, stone });
 
   // ---- 나무와 꽃 ----
   const palettes = [["#b5c06a", "#7f9a50", "#567543", "#38543b"], ["#e8b45f", "#c98544", "#9a5b3c", "#683f39"], ["#94b06c", "#668a52", "#476b47", "#30503f"], ["#f3c3cc", "#dc94a6", "#b06a84", "#74486a"]] as const;
@@ -211,6 +133,7 @@ function buildPlaza({ add, box, matte, flat, scene, random }: StageKit): Stage {
         swayTrees[Math.floor(elapsed * 30) % swayTrees.length]!((i) => Math.sin(elapsed * 0.9 + i) * 0.012);
       }
       animate(elapsed);
+      turn(elapsed);
       dropSeeds.forEach(([phase, angle, spread], i) => {
         const t = (phase + (still ? 0 : elapsed * 0.75)) % 1;
         const r = 0.1 + t * (0.75 + spread * 0.6);

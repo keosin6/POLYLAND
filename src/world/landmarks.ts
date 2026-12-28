@@ -59,15 +59,8 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
   for (let i = 0; i < 8; i++) block(["#f6ead6", "#c4594f", "#43639a", "#e9b659"][(i * 3) % 4]!, 0.3, 0.03, 0.34, cards.x - 0.75 + (i % 4) * 0.5, 0.81, cards.z - 0.2 + Math.floor(i / 4) * 0.44);
   for (const [x, h] of [[-29.4, 0.9], [-29.1, 0.5], [-34.7, 0.7]] as const) for (let y = 0; y < h; y += 0.14) block(["#8a4b47", "#4d6a4a", "#35527f", "#c9973f"][Math.round(y * 50 + x * -2) % 4]!, 0.5, 0.12, 0.36, x, y + 0.06, -5.2);
 
-  // ---- 옛 광산: 굴, 숫자 광차, 벽돌 더미 ----
-  const rock = matte(pixelTexture(speckled(["#7f7680", "#6b636f", "#938a90", "#5b5464"], 48, 6), [2, 2]));
+  // ---- 옛 광산: 철길, 숫자 광차, 벽돌 더미 ----
   const cave = PROPS.cave;
-  for (const [dx, y, dz, w, h, d] of [[-3.3, 1.3, 0, 3.6, 2.6, 4], [3.4, 1.5, -0.2, 3.4, 3, 4.2], [0, 3.1, -0.5, 6.4, 1.8, 3.4], [-1.6, 4.3, -1, 3, 1.2, 2.4], [1.9, 4, -1.2, 2.2, 1, 2.2], [-4.6, 0.6, 1.4, 1.2, 1.2, 1.2], [4.7, 0.5, 1.5, 1, 1, 1]] as const) {
-    add(box(w, h, d), rock, cave.x + dx, y, cave.z + dz).rotation.y = dx * 0.03;
-  }
-  add(box(3.2, 2.4, 0.2), flat("#17121f"), cave.x, 1.2, cave.z + 0.7);
-  for (const s of [-1, 1]) add(box(0.3, 2.4, 0.3), wood, cave.x + s * 1.45, 1.2, cave.z + 2);
-  add(box(3.5, 0.34, 0.36), wood, cave.x, 2.45, cave.z + 2);
   for (const s of [-0.5, 0.5]) add(box(0.09, 0.06, 5), iron, cave.x + s, 0.04, cave.z + 3.6);
   for (let i = 0; i < 6; i++) add(box(1.5, 0.05, 0.2), darkWood, cave.x, 0.03, cave.z + 1.6 + i * 0.8);
   // 깃발 꽂은 지뢰 표시
@@ -81,8 +74,8 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
   const wall = ["1100022", "1130222", "4133255", "4443655", "6666655"], tone: Record<string, string> = { "1": "#c4694f", "2": "#5b7fae", "3": "#e0a94a", "4": "#6f9a5a", "5": "#8f6fae", "6": "#4f9490" };
   wall.forEach((row, r) => [...row].forEach((c, i) => { if (c !== "0") block(tone[c]!, 0.42, 0.42, 0.5, bricks.x - 1.32 + i * 0.44, 0.22 + (wall.length - 1 - r) * 0.44, bricks.z); }));
 
-  // ---- 텃밭 들판: 두더지 밭, 뱀 덤불, 풍차 ----
-  const { molePlot, snakeGrass, windmill } = PROPS;
+  // ---- 텃밭 들판: 두더지 밭, 뱀 덤불. 풍차는 buildings.ts에 있다. ----
+  const { molePlot, snakeGrass } = PROPS;
   const soil = matte(pixelTexture(speckled(["#6d4a38", "#5a3c30", "#7d5741"], 48, 4), [2, 1]));
   add(box(molePlot.w, 0.16, molePlot.d), soil, molePlot.x, 0.08, molePlot.z);
   const moles: THREE.Object3D[] = [];
@@ -101,20 +94,6 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
   add(box(snakeGrass.w, 0.3, snakeGrass.d), hedge, snakeGrass.x, 0.15, snakeGrass.z);
   const snake = Array.from({ length: 9 }, (_, i) => block(i ? (i % 2 ? "#e0a94a" : "#c98a3a") : "#f0c468", 0.4, 0.4, 0.4, snakeGrass.x, 0.5, snakeGrass.z));
   block("#c4513f", 0.34, 0.34, 0.34, snakeGrass.x + 1.6, 0.5, snakeGrass.z + 0.6);
-  add(new THREE.CylinderGeometry(1, 1.5, 4.4, 8), matte(pixelTexture(speckled(["#e8dcc6", "#d3c3a6", "#f3ead6"], 48, 5), [3, 2])), windmill.x, 2.2, windmill.z);
-  add(new THREE.ConeGeometry(1.35, 1.3, 8), paintOf("#a8634d"), windmill.x, 5.05, windmill.z);
-  add(box(0.9, 1.5, 0.1), darkWood, windmill.x, 0.75, windmill.z + 1.42);
-  const blades = new THREE.Group();
-  blades.position.set(windmill.x, 4.1, windmill.z + 1.35);
-  scene.add(blades);
-  const cloth = matte(pixelTexture(stripes("#f3e2c0", "#e2c99f", 24)), { side: THREE.DoubleSide });
-  for (let i = 0; i < 4; i++) {
-    const arm = new THREE.Group();
-    arm.rotation.z = (i * Math.PI) / 2;
-    blades.add(arm);
-    add(box(0.12, 2.5, 0.08), darkWood, 0, 1.25, 0, arm);
-    add(box(0.62, 1.7, 0.04), cloth, 0.32, 1.6, 0, arm);
-  }
   for (const [x, z] of [[-23.6, 25.6], [-6.4, 25.4], [-22.9, 26.4]] as const) add(new THREE.CylinderGeometry(0.5, 0.5, 0.9, 10), paintOf("#d9b056"), x, 0.5, z).rotation.z = Math.PI / 2;
 
   // ---- 놀이 정원: 오목, 틱택토, 카드 탁자 ----
@@ -136,16 +115,8 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
   })), { alphaTest: 0.5, side: THREE.DoubleSide });
   for (const dx of [-1.1, 0, 1.1]) { add(new THREE.PlaneGeometry(0.95, 0.95), target, dummies.x + dx, 1.25, dummies.z + 0.06); add(box(0.12, 1.3, 0.1), wood, dummies.x + dx, 0.6, dummies.z); }
 
-  // ---- 놀이마당: 여럿이 둘러앉을 정자와 멍석. 함께 하는 놀이가 들어올 자리다. ----
-  const { pavilion, matWest, matEast } = PROPS;
-  add(box(pavilion.w, 0.3, pavilion.d), wood, pavilion.x, 0.15, pavilion.z);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(box(0.28, 3, 0.28), paintOf("#a8513a"), pavilion.x + sx * (pavilion.w / 2 - 0.4), 1.7, pavilion.z + sz * (pavilion.d / 2 - 0.4));
-  const roof = add(new THREE.ConeGeometry(5.2, 1.9, 4, 1), new THREE.MeshStandardMaterial({ color: "#5d7d7c", roughness: 0.9, flatShading: true }), pavilion.x, 4.1, pavilion.z);
-  roof.rotation.y = Math.PI / 4;
-  roof.scale.z = 0.72;
-  add(new THREE.CylinderGeometry(1, 1, 0.12, 16), wood, pavilion.x, 0.85, pavilion.z);
-  add(new THREE.CylinderGeometry(0.3, 0.4, 0.5, 8), darkWood, pavilion.x, 0.55, pavilion.z);
-  for (const s of [-1, 1]) block("#e8624a", 0.36, 0.46, 0.36, pavilion.x + s * (pavilion.w / 2 - 0.4), 2.75, pavilion.z + pavilion.d / 2 - 0.05);
+  // ---- 놀이마당: 정자 옆에서 윷을 노는 멍석 ----
+  const { matWest, matEast } = PROPS;
   const straw = matte(pixelTexture(stripes("#d8bd84", "#c4a468", 48), [2, 1]));
   for (const m of [matWest, matEast]) {
     add(box(m.w, 0.08, m.d), straw, m.x, 0.05, m.z);
@@ -170,10 +141,9 @@ export function buildLandmarks({ add, box, matte, flat, scene, wood, darkWood, i
   for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) block((i + k) % 2 ? "#f6ead6" : "#3a2f3a", 0.24, 0.22, 0.06, track.x - 0.84 + i * 0.24, 1.75 + k * 0.22, track.z - 0.2);
   [["#d9b06a", 0.5, 0], ["#b9bfd2", 0.34, -0.6], ["#b07a52", 0.24, 0.6]].forEach(([c, h, dx]) => block(c as string, 0.56, h as number, 0.5, track.x + (dx as number), (h as number) / 2, track.z + 0.1));
 
-  for (const object of [boat, blades, ...bubbles, ...moles, ...snake, ...lanterns]) moves(object);
+  for (const object of [boat, ...bubbles, ...moles, ...snake, ...lanterns]) moves(object);
   return (elapsed) => {
     lanterns.slice(1).forEach((m, i) => { const t = (elapsed * 0.07 + i * 0.5) % 1; m.position.set(lanternStand.x + (i ? 0.7 : -0.7) + Math.sin(elapsed * 0.7 + i * 3) * 0.3 * t, 1.2 + t * 7, lanternStand.z - t); m.scale.setScalar(t > 0.94 ? (1 - t) / 0.06 : 1); });
-    blades.rotation.z = elapsed * 0.35;
     boat.position.y = 0.1 + Math.sin(elapsed * 1.1) * 0.05;
     boat.rotation.z = Math.sin(elapsed * 0.8) * 0.03;
     bubbles.forEach((m, i) => { const t = (elapsed * 0.16 + i / bubbles.length) % 1; m.position.set(tub.x + 0.5 + Math.sin(t * 7 + i * 2) * 0.7 * t, 2 + t * 2.4, tub.z + Math.cos(t * 5 + i) * 0.4 * t); m.scale.setScalar(Math.min(1, t * 6) * (t > 0.92 ? 0.01 : 0.6 + (i % 3) * 0.25)); });
