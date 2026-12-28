@@ -32,3 +32,10 @@
 .player { flex: none; }
 .today li { max-width: min(46ch, 100%); overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 720px) { .today li { max-width: 50vw; } }
+/* 처음 안내가 가리키는 곳이 반짝인다. 지도 단추는 plaza.module.css에 있다. */
+.menu { max-width: 100%; }
+@media (max-width: 880px) { .menu { width: 100%; } }
+.plaza:has([data-spot="attendance"]) [data-guide="attendance"], .plaza:has([data-spot="menu"]) [data-guide="menu"] nav { animation: beckon 1s steps(2) infinite; }
+@keyframes beckon { 50% { box-shadow: inset 0 0 0 3px var(--brick); } }
+.plaza:has([data-coach]) .hint { display: none; }
+@media (prefers-reduced-motion: reduce) { .plaza:has([data-spot="attendance"]) [data-guide="attendance"], .plaza:has([data-spot="menu"]) [data-guide="menu"] nav { animation: none; box-shadow: inset 0 0 0 3px var(--brick); } }

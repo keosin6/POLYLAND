@@ -9,3 +9,4 @@ export * from "./duel";
 export * from "./folk";
 export * from "./events";
 export * from "./notices";
+export * from "./suggestions";

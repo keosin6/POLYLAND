@@ -44,3 +44,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .canvas, .signs, .folk { transition: none; } }
 .world[data-backdrop="true"] .canvas { cursor: default; }
+/* 처음 안내가 지도를 가리킬 때 반짝인다. */
+:global(body):has([data-spot="map"]) .tools [data-guide="map"] { animation: beckon 1s steps(2) infinite; }
+@keyframes beckon { 50% { box-shadow: inset 0 0 0 4px var(--brick); } }
+@media (prefers-reduced-motion: reduce) { :global(body):has([data-spot="map"]) .tools [data-guide="map"] { animation: none; box-shadow: inset 0 0 0 4px var(--brick); } }

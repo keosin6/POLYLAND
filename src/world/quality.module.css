@@ -13,3 +13,5 @@
 .software { position: absolute; left: 50%; bottom: 150px; translate: -50% 0; width: min(520px, calc(100% - 28px)); display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--ink-raised); clip-path: var(--pixel-corner); font-size: 14px; }
 .software strong { display: block; font: 15px/1.5 var(--font-pixel-15); color: var(--lamp); }
 .software button { flex: none; }
+/* 처음 안내와 겹치지 않게, 안내를 닫은 뒤에 보인다. */
+:global(body):has([data-coach]) .software { display: none; }

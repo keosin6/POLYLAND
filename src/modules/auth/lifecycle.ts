@@ -1,6 +1,6 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { accounts, auditLogs, sessions, users } from "@/db/schema";
+import { accounts, auditLogs, sessions, suggestions, users } from "@/db/schema";
 
 interface Audit { actorId: string | null; reason: string }
 
@@ -48,6 +48,8 @@ export async function withdrawUser(db: Db, userId: string, { actorId, reason }: 
     if (!changed.length) throw new Error("탈퇴할 회원을 찾을 수 없습니다");
     await tx.delete(sessions).where(eq(sessions.userId, userId));
     await tx.delete(accounts).where(eq(accounts.userId, userId));
+    // 건의에는 스스로 적은 개인정보가 있을 수 있다.
+    await tx.delete(suggestions).where(eq(suggestions.userId, userId));
     await tx.insert(auditLogs).values({ actorId, action: "user.withdraw", targetType: "user", targetId: userId, detail: { reason } });
   });
 }

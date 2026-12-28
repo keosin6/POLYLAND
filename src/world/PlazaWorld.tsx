@@ -292,7 +292,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
         <div className={styles.whereabouts}>
           <div className={styles.tools}>
             <button type="button" className={styles.quiet} onClick={() => { pointerRef.current = null; setPanel(worldRef.current!.report()); }}>화질</button>
-            <button type="button" onClick={openMap}>지도</button>
+            <button type="button" data-guide="map" onClick={openMap}>지도</button>
           </div>
           <p role="status">{zone}, {together.resting ? "오늘은 함께 걷기를 쉬어요" : together.others ? `${together.others}명과 함께 있어요` : "지금은 혼자예요"}</p>
           {folk && <Errands folk={folk} />}

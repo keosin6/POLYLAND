@@ -28,6 +28,8 @@ export const users = pgTable(
     /** 디스코드에서 조직원임을 마지막으로 확인한 시각과 확인을 시도한 시각. */
     membershipVerifiedAt: at("membership_verified_at"),
     membershipAttemptedAt: at("membership_attempted_at"),
+    /** 광장의 처음 안내를 마쳤거나 닫은 때. 비어 있으면 안내를 보인다. */
+    guidedAt: at("guided_at"),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),
   },

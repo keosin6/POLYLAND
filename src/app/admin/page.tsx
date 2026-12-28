@@ -15,18 +15,19 @@ import { eventDates, PHASES } from "../events/labels";
 import { BODY_MAX, getNotices, NOTICE_DAYS, TITLE_MAX } from "@/modules/notices/notices";
 import { getBalance } from "@/modules/points/ledger";
 import { getClosedGames, getRecentRuns } from "@/modules/runs/runs";
+import { getSuggestions, KINDS, REPLY_MAX } from "@/modules/suggestions/suggestions";
 import { SectionPage } from "@/ui/SectionPage";
 import ui from "@/ui/controls.module.css";
 import styles from "./admin.module.css";
-import { GrantForm, NoticeForm } from "./SendForms";
+import { GrantForm, NoticeForm, ReplyForm } from "./SendForms";
 import { ReasonForm } from "./ReasonForm";
 
 export const metadata: Metadata = { title: "운영실" };
 
-const TABS = [["", "살펴볼 기록"], ["members", "회원"], ["games", "게임"], ["events", "이벤트"], ["notices", "공지"], ["log", "운영 기록"]] as const;
+const TABS = [["", "살펴볼 기록"], ["members", "회원"], ["games", "게임"], ["events", "이벤트"], ["notices", "공지"], ["suggestions", "건의"], ["log", "운영 기록"]] as const;
 const ROLES = { member: "조직원", moderator: "운영자", admin: "관리자" } as const;
 const STATUS = { active: "활동 중", pending: "닉네임 정하기 전", suspended: "정지됨", deleted: "탈퇴" } as const;
-const ACTIONS: Record<string, string> = { "user.suspend": "회원 정지", "user.restore": "정지 해제", "user.withdraw": "탈퇴 처리", "user.role": "역할 변경", "run.revoke": "기록 취소", "game.open": "게임 열기", "game.close": "게임 닫기", "event.pause": "이벤트 멈추기", "event.resume": "이벤트 다시 열기", "event.opening": "개장일 바꾸기", "notice.post": "공지 올리기", "notice.remove": "공지 내리기", "points.grant": "포인트 보내기", "points.mismatch": "포인트 검사 경고" };
+const ACTIONS: Record<string, string> = { "user.suspend": "회원 정지", "user.restore": "정지 해제", "user.withdraw": "탈퇴 처리", "user.role": "역할 변경", "run.revoke": "기록 취소", "game.open": "게임 열기", "game.close": "게임 닫기", "event.pause": "이벤트 멈추기", "event.resume": "이벤트 다시 열기", "event.opening": "개장일 바꾸기", "notice.post": "공지 올리기", "notice.remove": "공지 내리기", "suggestion.reply": "건의 답장", "points.grant": "포인트 보내기", "points.mismatch": "포인트 검사 경고" };
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const DAY = 86_400_000;
 const REVOKE_NOTE = "순위를 다시 계산하고 이 판의 보상을 회수해요. 되돌릴 수 없어요.";
@@ -52,7 +53,7 @@ function AuditList({ rows }: { rows: Awaited<ReturnType<typeof getAuditLogs>>["r
           <li key={r.id}>
             <time dateTime={r.createdAt.toISOString()}>{formatKst(r.createdAt)}</time>
             <div>
-              <strong>{ACTIONS[r.action] ?? r.action}</strong> {r.targetType === "system" || r.targetType === "notice" ? "" : r.targetType === "everyone" ? `모든 회원 ${detail.people}명` : r.targetType === "event" ? (findEvent(r.targetId)?.title ?? r.targetId) : r.targetType === "game" ? gameLabel(r.targetId) : (r.subject ?? "탈퇴한 회원")}
+              <strong>{ACTIONS[r.action] ?? r.action}</strong> {r.targetType === "system" || r.targetType === "notice" || r.targetType === "suggestion" ? "" : r.targetType === "everyone" ? `모든 회원 ${detail.people}명` : r.targetType === "event" ? (findEvent(r.targetId)?.title ?? r.targetId) : r.targetType === "game" ? gameLabel(r.targetId) : (r.subject ?? "탈퇴한 회원")}
               {r.gameId && ` · ${gameLabel(r.gameId)} ${scoreLabel(r.gameId, r.score ?? 0)}`}
               {detail.from && detail.to && ` · ${ROLES[detail.from]}에서 ${ROLES[detail.to]}으로`}
               {!!detail.reward && ` · ${detail.reward}포인트 중 ${detail.collected}포인트 회수`}
@@ -216,6 +217,32 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   };
 
+  const suggestionList = async () => {
+    const { waiting, done } = await getSuggestions(db);
+    const list = (rows: typeof waiting) => (
+      <ul className={styles.letters}>
+        {rows.map((s) => {
+          const name = s.nickname ?? "탈퇴한 회원";
+          return (
+            <li key={s.id}>
+              <div><strong><Link href={memberHref(s.userId)}>{name}</Link></strong> <b>{KINDS[s.kind]}</b> <time dateTime={s.createdAt.toISOString()}>{formatKst(s.createdAt)}</time></div>
+              <p>{s.body}</p>
+              {s.reply && <blockquote>{s.reply}</blockquote>}
+              <ReplyForm target={s.id} name={name} max={REPLY_MAX} before={s.reply} />
+            </li>
+          );
+        })}
+      </ul>
+    );
+    return (
+      <>
+        <p className={styles.note}>조직원이 건의함에 보낸 글이에요. 운영자만 볼 수 있어요. 답장하면 보낸 사람의 광장에 알림이 떠요.</p>
+        {waiting.length ? list(waiting) : <p className={styles.empty}>답장을 기다리는 건의가 없어요.</p>}
+        {done.length > 0 && <><h2 className={styles.flows}>답장한 건의</h2>{list(done)}</>}
+      </>
+    );
+  };
+
   const log = async () => {
     const page = Math.min(10_000, Math.max(0, Math.floor(Number(text("page"))) || 0));
     const { rows, pages } = await getAuditLogs(db, { page });
@@ -232,7 +259,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <nav className={styles.tabs} aria-label="운영 메뉴">
         {TABS.map(([id, title]) => <Link key={id} href={id ? `/admin?tab=${id}` : "/admin"} aria-current={id === tab ? "page" : undefined}>{title}</Link>)}
       </nav>
-      {await { "": review, members, games: gameList, events: eventList, notices: noticeList, log }[tab]()}
+      {await { "": review, members, games: gameList, events: eventList, notices: noticeList, suggestions: suggestionList, log }[tab]()}
     </SectionPage>
   );
 }

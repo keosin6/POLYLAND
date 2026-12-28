@@ -14,6 +14,9 @@ test("광장 화질을 고르면 바로 바뀌고, 다시 들어와도 그대로
   await expect(ready).toBeVisible({ timeout: 30_000 });
   // 시험용 브라우저는 그래픽 카드가 없어 안내가 나오고, 가장 가벼운 화질로 시작한다.
   const notice = page.getByRole("status").filter({ hasText: "그래픽 카드를 쓰지 않고" });
+  // 처음 온 사람에게는 처음 안내부터 보이고, 닫으면 나온다.
+  await expect(notice).toBeHidden();
+  await page.getByRole("region", { name: "처음 안내" }).getByRole("button", { name: "그만 보기" }).click();
   await expect(notice).toBeVisible();
   await page.screenshot({ path: info.outputPath("notice.png") });
   await notice.getByRole("button", { name: "닫기" }).click();

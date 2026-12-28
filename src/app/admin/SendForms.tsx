@@ -6,7 +6,7 @@ import { manage } from "./actions";
 import styles from "./admin.module.css";
 
 /** 펼칠 때마다 새 id를 만들어 보낸다. 같은 화면에서 두 번 눌러도 한 번만 처리된다. */
-function Sheet({ action, target, submit: label, note, children, onDone, onClose }: { action: "notice" | "grant"; target: string; submit: string; note?: string; children: ReactNode; onDone: (message: string) => void; onClose: () => void }) {
+function Sheet({ action, target, submit: label, note, children, onDone, onClose }: { action: "notice" | "grant" | "reply"; target: string; submit: string; note?: string; children: ReactNode; onDone: (message: string) => void; onClose: () => void }) {
   const [id] = useState(() => crypto.randomUUID());
   const [error, send, pending] = useActionState(async (_: string | null, form: FormData) => {
     const result = await manage(null, form);
@@ -15,7 +15,7 @@ function Sheet({ action, target, submit: label, note, children, onDone, onClose 
   }, null);
   return (
     // 거절되어도 적은 내용이 지워지지 않게 직접 보낸다.
-    <form className={styles.reason} data-wide={action === "notice" || undefined} onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.currentTarget); startTransition(() => send(form)); }}>
+    <form className={styles.reason} data-wide={action !== "grant" || undefined} onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.currentTarget); startTransition(() => send(form)); }}>
       <input type="hidden" name="action" value={action} />
       <input type="hidden" name="target" value={target} />
       <input type="hidden" name="id" value={id} />
@@ -49,6 +49,17 @@ export function GrantForm({ target, title, max, note }: { target: string; title:
     <Sheet action="grant" target={target} submit="보내기" note={note} onDone={sheet.finish} onClose={sheet.close}>
       <label><span>보낼 포인트 (최대 {max.toLocaleString("ko-KR")})</span><input type="number" name="amount" required min={1} max={max} step={1} inputMode="numeric" autoFocus /></label>
       <label><span>함께 보낼 말</span><input type="text" name="reason" required minLength={2} maxLength={200} autoComplete="off" placeholder="예: 점검으로 불편을 드려 죄송해요" /></label>
+    </Sheet>
+  );
+}
+
+/** 건의에 답장한다. 이미 보낸 답장이 있으면 고쳐 보낸다. */
+export function ReplyForm({ target, name, max, before }: { target: string; name: string; max: number; before: string | null }) {
+  const sheet = useSheet();
+  if (!sheet.open) return <Opener label={before ? "답장 고치기" : `${name}에게 답장하기`} done={sheet.done} onOpen={sheet.start} />;
+  return (
+    <Sheet action="reply" target={target} submit="보내기" note="보내면 상대의 광장에 바로 알려요." onDone={sheet.finish} onClose={sheet.close}>
+      <label><span>{name}에게 보낼 답장</span><textarea name="reply" required minLength={2} maxLength={max} rows={4} defaultValue={before ?? ""} autoFocus /></label>
     </Sheet>
   );
 }

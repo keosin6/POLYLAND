@@ -2,14 +2,16 @@ import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql } from "drizzle
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { queryRows } from "@/db/rows";
-import { auditLogs, gameRuns, games, notices, pointGrants, users } from "@/db/schema";
+import { auditLogs, gameRuns, games, notices, pointGrants, suggestions, users } from "@/db/schema";
 import { findEvent, schedule } from "@/modules/events/catalog";
 import { getEventSettings, saveEventSettings } from "@/modules/events/events";
+import { cleanBody } from "@/lib/text";
 import { kstDate } from "@/lib/time";
 import { restoreUser, suspendUser } from "@/modules/auth/lifecycle";
 import { hasRole, ROLE_RANK, type User } from "@/modules/auth/roles";
 import { BODY_MAX, NOTICE_DAYS, TITLE_MAX } from "@/modules/notices/notices";
 import { applyPoints } from "@/modules/points/ledger";
+import { REPLY_MAX } from "@/modules/suggestions/suggestions";
 import { revokeRun } from "@/modules/runs/revoke";
 
 /** 화면에 그대로 보여 줄 수 있는 거절 사유. */
@@ -166,9 +168,6 @@ export async function setOpeningDay(db: Db, actor: Actor, day: unknown, rawReaso
   });
 }
 
-/** 줄바꿈은 살리고 빈 줄은 하나까지만 남긴다. */
-const cleanBody = (raw: unknown) => (typeof raw === "string" ? raw.normalize("NFC").replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim() : "");
-
 export async function postNotice(db: Db, actor: Actor, id: string, input: { title: unknown; body: unknown; days: unknown }, now = new Date()) {
   if (!hasRole(actor, "moderator")) throw new AdminError("운영자만 공지를 올릴 수 있어요.");
   const title = cleanBody(input.title).replace(/\n+/g, " "), body = cleanBody(input.body), days = NOTICE_DAYS.find((d) => d === Number(input.days));
@@ -189,6 +188,18 @@ export async function removeNotice(db: Db, actor: Actor, id: string, rawReason: 
     const [gone] = await tx.update(notices).set({ removedAt: now }).where(and(eq(notices.id, id), isNull(notices.removedAt))).returning({ title: notices.title });
     if (!gone) throw new AdminError("이미 내린 공지예요.");
     await tx.insert(auditLogs).values({ actorId: actor.id, action: "notice.remove", targetType: "notice", targetId: id, detail: { reason: `${gone.title}: ${reason}` } });
+  });
+}
+
+/** 건의에 답장한다. 다시 보내면 앞의 답장을 바꾸고, 보낸 사람에게 새로 알린다. */
+export async function replySuggestion(db: Db, actor: Actor, id: string, raw: unknown, now = new Date()) {
+  if (!hasRole(actor, "moderator")) throw new AdminError("운영자만 답장할 수 있어요.");
+  const reply = cleanBody(raw);
+  if (reply.length < 2 || reply.length > REPLY_MAX) throw new AdminError(`답장을 2자에서 ${REPLY_MAX}자 사이로 적어 주세요.`);
+  await db.transaction(async (tx) => {
+    const changed = await tx.update(suggestions).set({ reply, repliedBy: actor.id, repliedAt: now, readAt: null }).where(eq(suggestions.id, id)).returning({ id: suggestions.id });
+    if (!changed.length) throw new AdminError("건의를 찾을 수 없어요.");
+    await tx.insert(auditLogs).values({ actorId: actor.id, action: "suggestion.reply", targetType: "suggestion", targetId: id, detail: { reason: reply.length > 200 ? `${reply.slice(0, 199)}…` : reply } });
   });
 }
 

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
-import { AdminError, changeSuspension, grantPoints, postNotice, removeNotice, revokeRecord, setEventPaused, setGameEnabled, setOpeningDay } from "@/modules/admin/admin";
+import { AdminError, changeSuspension, grantPoints, postNotice, removeNotice, replySuggestion, revokeRecord, setEventPaused, setGameEnabled, setOpeningDay } from "@/modules/admin/admin";
 import { requireRole, type Member } from "@/modules/auth/session";
 
 export type AdminResult = { ok: boolean; message: string } | null;
@@ -50,6 +50,10 @@ export async function manage(_: AdminResult, form: FormData): Promise<AdminResul
       return target === "everyone" ? `${people}명에게 ${amount.toLocaleString("ko-KR")}포인트씩 보냈어요.` : `${amount.toLocaleString("ko-KR")}포인트를 보냈어요.`;
     }
     if (!UUID.test(target)) throw new AdminError("대상을 찾을 수 없어요.");
+    if (action === "reply") {
+      await replySuggestion(db, actor, target, form.get("reply"));
+      return "답장을 보냈어요.";
+    }
     if (action === "unpost") {
       await removeNotice(db, actor, target, reason);
       return "공지를 내렸어요.";
