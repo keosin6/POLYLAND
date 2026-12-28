@@ -5,6 +5,7 @@ import { DESSERT } from "./dessert";
 import { FABLE } from "./fable";
 import { FOLKLORE } from "./folklore";
 import { HANGOUT_SETS, HANGOUTS } from "./hangout";
+import { STROLL_SETS } from "./stroll";
 import { KEEPSAKES } from "./keepsakes";
 import type { ThemeSet } from "./kit";
 import { MACHINE } from "./machine";
@@ -40,7 +41,7 @@ export const MIXED_BOXES = {
   gala: { id: "gala", name: "예복 상자", summary: "백조 무도회와 공작 대례 세트, 드레스와 갑옷과 왕관이 들어 있어요", sets: BALL },
   police: { id: "police", name: "출동 상자", summary: "기마 순찰대와 항공 구조대, 비밀 수사관 세트에 특공대 장비와 순찰견을 더했어요", sets: PATROL },
   mascot: { id: "mascot", name: "인형탈 상자", summary: "루돌프와 마법소녀, 곰과 말과 비둘기까지 머리에 통째로 쓰는 탈이에요. 탈 위에 모자도 쓸 수 있어요", sets: MASCOT_SETS },
-  hangout: { id: "hangout", name: "번화가 상자", summary: "하키 저지와 후드티, 홀치기 셔츠, 금화 목걸이처럼 거리에서 입는 차림이에요", sets: HANGOUT_SETS },
+  hangout: { id: "hangout", name: "번화가 상자", summary: "하키 저지와 후드티, 눈꽃 카디건, 새하얀 집업처럼 거리에서 입는 차림이에요", sets: [...HANGOUT_SETS, ...STROLL_SETS] },
 } as const satisfies Record<string, SetBox>;
 /** 세트가 들어 있는 모든 상자 */
 export const BOXES_WITH_SETS: readonly SetBox[] = [...Object.values(MIXED_BOXES), ...SET_BOXES];
