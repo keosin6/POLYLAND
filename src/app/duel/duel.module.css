@@ -46,8 +46,8 @@
 .player i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px #8f96b5; }
 .player b { font: 700 24px/1 var(--font-pixel); color: var(--lamp); }
 .player b[data-hurry] { color: #ff9c86; }
-.face { flex: none; display: grid; place-items: center; width: 60px; height: 60px; overflow: hidden; background: #111628; }
-.face canvas { place-self: start; display: block; margin: -20px 0 0 -18px; }
+.face { flex: none; display: grid; place-items: center; width: 128px; aspect-ratio: 1; background: #111628; clip-path: var(--pixel-corner); }
+.face canvas { display: block; width: 100%; }
 .status { padding: 2px 4px; font: 15px/1.5 var(--font-pixel-15); }
 .status[data-mine] { color: var(--lamp); }
 .offer { padding: 12px 16px; background: #5a4a2c; clip-path: var(--pixel-corner); font-size: 15px; }
@@ -57,11 +57,14 @@
   .games li { grid-template-columns: 56px 1fr; gap: 14px; padding: 16px; }
   .games li > svg { width: 56px; height: auto; }
   .match { grid-column: 1 / -1; justify-content: flex-start; }
-  .duel { grid-template-columns: 1fr; gap: 14px; }
-  .side { gap: 8px; }
-  .player { padding: 6px 12px 6px 6px; }
-  .face { width: 46px; height: 46px; }
-  .face canvas { margin: -24px 0 0 -25px; }
+  /* 휴대폰에서는 판 바로 위에 두 사람이 나란히 선다. */
+  .duel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .duel > *, .side > * { grid-column: 1 / -1; }
+  .side { display: contents; }
+  .side > .pot { order: -2; }
+  .side > .player { order: -1; grid-column: auto; align-self: stretch; flex-wrap: wrap; gap: 6px 10px; padding: 8px; }
+  .player > p { flex-basis: 100%; order: 1; }
+  .face { width: 112px; }
 }
 .waiting { margin-bottom: 24px; }
 .waiting h2 { font: 15px/1.6 var(--font-pixel-15); margin-bottom: 8px; }

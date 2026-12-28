@@ -87,7 +87,7 @@ function describe(o: Option, board: readonly (readonly number[])[], team: number
   return `${waiting ? "새 말 내기" : o.pieces.length > 1 ? `업은 말 ${o.pieces.length}개 옮기기` : "말 옮기기"}${end === DONE ? ", 나기!" : o.caught.length ? ", 잡기!" : o.joins ? ", 업기" : end === 5 || end === 10 || end === 23 ? ", 지름길" : ""}`;
 }
 
-export function Yard({ id, me, leads, start }: { id: string; me: string; leads: boolean; start: RoomNews }) {
+export function Yard({ id, me, items, leads, start }: { id: string; me: string; /** 내 모습 */ items: string[]; leads: boolean; start: RoomNews }) {
   const [view, setView] = useState(start.view!);
   const [members, setMembers] = useState(start.members!);
   const [left, setLeft] = useState(Math.ceil(start.left / 1000));
@@ -152,6 +152,7 @@ export function Yard({ id, me, leads, start }: { id: string; me: string; leads: 
   // 장면을 보여 주는 동안에는 다음 차례가 아니라 그 장면의 편과 사람을 보인다.
   const lit = playing && scene ? scene.team : view.phase === "over" ? view.winner! : inPlay ? view.turn : null;
   const face = playing && scene?.name !== view.actorName ? [] : view.face;
+  const mineNow = playing && scene ? scene.name === mine?.name : view.actor === me;
   const shown = board.length === view.teams ? board : view.board;
 
   const yard = useRef<HTMLDivElement>(null);
@@ -195,8 +196,10 @@ export function Yard({ id, me, leads, start }: { id: string; me: string; leads: 
         <Board board={shown} options={locked ? [] : options} team={view.turn} onPick={move} />
         <div className={styles.side}>
           <div className={styles.now} style={{ "--team": lit === null ? "#4a578a" : TEAMS[lit]!.color } as React.CSSProperties}>
-            {face.length > 0 && <span className={styles.face}><AvatarPreview items={face} scale={3} /></span>}
+            <span className={styles.face}><AvatarPreview items={items} scale={2} scenery animated /></span>
             <p role="status" data-mine={myTurn || undefined}>{status}</p>
+            {/* 다른 사람의 차례에는 그 사람도 함께 보인다. */}
+            {face.length > 0 && !mineNow && <span className={styles.face}><AvatarPreview items={face} scale={2} scenery animated /></span>}
           </div>
           {inPlay && <Sticks sticks={sticks.four} value={sticks.value} rolling={sticks.rolling} />}
           {view.phase === "over" && !playing && <div className={styles.won}>{Array.from({ length: view.size }, (_, i) => <Pixels key={i} rows={HORSE} size={56} colors={horseColors(TEAMS[view.winner!]!)} />)}</div>}

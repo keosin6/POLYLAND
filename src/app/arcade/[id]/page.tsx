@@ -8,8 +8,10 @@ import type { GameManifest } from "@/games/sdk/types";
 import { formatKst } from "@/lib/time";
 import { requireUser } from "@/modules/auth/session";
 import { getEquippedItems } from "@/modules/profile/profile";
+import { titleOf } from "@/modules/avatar/catalog";
 import { getBoards } from "@/modules/ranking/ranking";
 import { getBests, getRecentRuns, getRewardToday } from "@/modules/runs/runs";
+import { AvatarPreview } from "@/ui/AvatarPreview";
 import { profileHref } from "@/ui/navigation";
 import { SectionPage } from "@/ui/SectionPage";
 import styles from "./game.module.css";
@@ -52,6 +54,11 @@ export default async function GamePage({ params }: Props) {
   return (
     <SectionPage href="/arcade" title={game.title} summary={game.tagline} icon={game.id}>
       <div className={styles.layout}>
+        <section className={styles.me} aria-label="내 캐릭터">
+          {/* 반응속도는 재는 동안 화면이 조용해야 해서 멈춘 모습을 보인다. */}
+          <AvatarPreview items={equipped} scale={3} scenery animated={game.id !== "reaction"} />
+          <p><strong>{user.nickname}</strong>{titleOf(equipped)}</p>
+        </section>
         <GameShell gameId={game.id} howTo={HOW_TO[game.id] ?? []} avatar={equipped} />
         <aside className={styles.records} aria-label="내 기록">
           <h2>내 최고 기록</h2>

@@ -6,7 +6,7 @@ const DOTS: Readonly<Record<string, string>> = { 백: "#f3ead8", 흑: "#0e0c14",
 interface Props { name: string; items?: string[]; color?: string; tally?: string; active: boolean; left?: number }
 export const Player = ({ name, items, color, tally, active, left }: Props) => (
   <div className={styles.player} data-active={active || undefined}>
-    <span className={styles.face}>{items ? <AvatarPreview items={items} scale={3} /> : <PixelIcon name="duel" size={36} />}</span>
+    <span className={styles.face}>{items ? <AvatarPreview items={items} scale={2} scenery animated /> : <PixelIcon name="duel" size={48} />}</span>
     <p><strong>{name}</strong><span>{color && <i style={{ background: DOTS[color] }} />}{[color, tally].filter(Boolean).join(", ")}</span></p>
     {active && left !== undefined && <b data-hurry={left <= 10 || undefined}>{left}초</b>}
   </div>

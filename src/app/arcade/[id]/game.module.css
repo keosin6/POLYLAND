@@ -1,4 +1,7 @@
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 40px; align-items: start; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 28px 40px; grid-template-rows: auto 1fr; align-items: start; }
+.layout > * { grid-column: 1; }
+.layout > :nth-child(2) { grid-row: 1 / 3; }
+.layout > .me, .layout > .records { grid-column: 2; }
 .records { display: grid; gap: 12px; }
 .records h2 { font: 15px/1.4 var(--font-pixel-15); color: var(--lamp); }
 .records dl { display: grid; gap: 4px; margin-bottom: 14px; }
@@ -7,4 +10,14 @@
 .records ol { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
 .records li { display: grid; line-height: 1.4; }
 .records small { font-size: 13px; color: var(--mist); }
-@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
+.me { display: grid; gap: 10px; }
+.me canvas { display: block; clip-path: var(--pixel-corner); }
+.me p { color: var(--mist); overflow-wrap: anywhere; }
+.me strong { display: block; font: 700 24px/1.3 var(--font-pixel); color: var(--parchment); }
+@media (max-width: 900px) { 
+  .layout { grid-template: none / minmax(0, 1fr); gap: 16px; }
+  .layout > .me, .layout > .records, .layout > :nth-child(2) { grid-area: auto; }
+  .records { margin-top: 16px; }
+  .me { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; }
+  .me canvas { width: 128px; }
+ }
