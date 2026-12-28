@@ -9,6 +9,7 @@ import { useChange } from "@/ui/useChange";
 import { ask, messageOf } from "../api";
 import { Bets, Purse, usePurse } from "../Bets";
 import { Card } from "../Cards";
+import { Me } from "../Me";
 import styles from "../casino.module.css";
 import { showSpoils } from "../spoils";
 
@@ -47,6 +48,7 @@ export function Blackjack({ start, ...purse }: { start: BlackjackView | null; ba
     <>
       <Purse {...money} />
       <div className={styles.solo} data-playing>
+        <Me />
         <div ref={felt} className={styles.felt}>
           <section className={styles.hand} aria-label="딜러의 카드"><h2>딜러{round && <b>{round.dealerTotal}</b>}</h2><div>{round?.dealer.map((c, i) => <Card key={`${round.id}${i}${c}`} card={c} />)}</div></section>
           <section className={styles.hand} aria-label="내 카드"><h2>나{round && <b data-testid="total">{round.total}</b>}</h2><div>{round?.player.map((c, i) => <Card key={`${round.id}${i}`} card={c} />)}</div></section>

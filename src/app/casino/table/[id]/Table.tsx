@@ -10,6 +10,7 @@ import { useChange } from "@/ui/useChange";
 import { ask, messageOf } from "../../api";
 import { Card, Hwatu } from "../../Cards";
 import common from "../../casino.module.css";
+import { Me } from "../../Me";
 import styles from "./table.module.css";
 
 /** 판이 돌 때와 쉴 때 소식을 묻는 간격. 무료 서버의 요청 한도를 아끼려고 다르게 둔다. */
@@ -123,6 +124,7 @@ export function Table({ id, real, start }: { id: string; real: boolean; start: T
         ) : !seated && <button type="button" className={ui.primary} disabled={busy} onClick={() => run({ kind: "sit" })}>{real ? `${BUY_IN}포인트로 앉기` : "연습으로 앉기"}</button>}
         {seated && <button type="button" className={`${ui.secondary} ${styles.leave}`} disabled={busy} onClick={() => run({ kind: "leave" })}>{inHand ? "죽고 일어나기" : "일어나기"}</button>}
       </div>
+      {!seated && <Me />}
       {error && <p className={ui.error} role="alert">{error}</p>}
       {seated && <p className={common.note}>{real ? `지금 일어나면 ${me?.stack ?? 0}포인트를 돌려받아요.` : "연습 칩이라 포인트는 바뀌지 않아요."} 다른 화면으로 가면 1분 뒤에 저절로 일어나요.</p>}
     </div>
@@ -133,9 +135,9 @@ function Seat({ place, seat, cards, label, gain, mine, Piece, button }: { place:
   if (!seat) return <div className={styles.seat} data-place={place} data-empty><span>빈자리</span></div>;
   return (
     <div className={styles.seat} data-place={place} data-turn={seat.turn || undefined} data-folded={seat.folded || undefined} data-mine={mine || undefined} data-gain={gain || undefined} role="group" aria-label={seat.name}>
+      <span className={styles.face}><AvatarPreview items={seat.look} scale={2} scenery animated /></span>
       <div className={styles.cards} data-count={cards.length}>{cards.map((c, i) => <span key={i} data-off={(seat.keep && c !== null && !seat.keep.includes(c)) || undefined}><Piece card={c} /></span>)}</div>
       <div className={styles.who}>
-        <span className={styles.face}><AvatarPreview items={seat.look} scale={2} /></span>
         <div>
           <strong>{seat.name}{seat.bot && <small>컴퓨터</small>}</strong>
           <span>칩 <b data-testid={mine ? "chips" : undefined}>{seat.stack}</b>{button && " · 선"}</span>

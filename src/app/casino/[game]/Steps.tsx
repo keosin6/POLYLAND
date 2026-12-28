@@ -10,6 +10,7 @@ import { Pixels } from "@/ui/Pixels";
 import { ask, messageOf } from "../api";
 import { Bets, Purse, usePurse } from "../Bets";
 import { Card } from "../Cards";
+import { Me } from "../Me";
 import styles from "../casino.module.css";
 import { showSpoils } from "../spoils";
 import { CHEST_ART, GEM_ART, TRAP_ART } from "./art";
@@ -57,6 +58,7 @@ export function Steps({ game, start, ...purse }: { game: StepId; start: StepView
     <>
       <Purse {...money} />
       <div className={styles.solo} data-playing>
+        <Me />
         {game === "hilo" ? (
           <div ref={stage} className={own.stage}>
             <div className={own.hilo}>

@@ -8,6 +8,7 @@ import { fx, HUES, pointIn } from "@/ui/fx";
 import { useChange } from "@/ui/useChange";
 import { ask, messageOf } from "../api";
 import { Bets, Purse, usePurse } from "../Bets";
+import { Me } from "../Me";
 import styles from "../casino.module.css";
 import { showSpoils } from "../spoils";
 import { drawSky, SKY_H, SKY_W, type SkyState } from "./sky";
@@ -111,6 +112,7 @@ export function Crash({ start, ...purse }: { start: { current: CrashView | null;
     <>
       <Purse {...money} />
       <div className={styles.solo} data-playing>
+        <Me />
         <div>
           <div ref={sky} className={styles.sky}>
             <canvas ref={canvas} width={SKY_W} height={SKY_H} aria-hidden="true" />

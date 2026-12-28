@@ -8,6 +8,7 @@ import { fx } from "@/ui/fx";
 import { useChange } from "@/ui/useChange";
 import { ask, messageOf } from "../api";
 import { Bets, Purse, usePurse } from "../Bets";
+import { Me } from "../Me";
 import styles from "../casino.module.css";
 import { showSpoils } from "../spoils";
 import { DiceStage, PlinkoStage, RaceStage, RouletteStage, SlotsStage, type StageProps } from "./stages";
@@ -52,6 +53,7 @@ export function Quick({ game, ...start }: { game: QuickId; balance: number; left
     <>
       <Purse {...money} />
       <div className={styles.solo} data-playing>
+        <Me />
         <div ref={stage} className={own.stage} data-animating={round?.moving || undefined}><Stage view={view ?? null} run={round?.run ?? 0} ms={ms} moving={round?.moving ?? false} /></div>
         <div className={styles.panel}>
           <div className={styles.status} role="status">
