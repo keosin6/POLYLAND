@@ -42,8 +42,12 @@ export interface World {
   travel(x: number, z: number): void;
   /** 함께 있는 사람들. 목록에 없는 사람은 사라진다. */
   setPeople(people: readonly WorldPerson[]): void;
-  /** 말을 나누는 주민이나 보고 있는 전시. 멈춰 서서 나를 보고, 아래쪽 창에 가리지 않게 화면이 올라간다. null이면 돌아간다. */
-  talkTo(residentId: string | null): void;
+  /** 말을 나누는 주민이나 보고 있는 전시. 멈춰 서서 나를 보고, 아래쪽 창에 가리지 않게 화면이 올라간다. null이면 돌아간다. lift는 화면을 더 올리는 정도로, 화면 높이의 비율이다. */
+  talkTo(residentId: string | null, lift?: number): void;
+  /** 내 캐릭터의 모습을 그 자리에서 바꾸고 앞을 보게 한다. PNG 파츠는 먼저 내려받아 둔다. */
+  wear(look: AvatarLook): void;
+  /** 제자리에서 옆, 뒤, 옆, 앞으로 돌아선다. */
+  spin(): void;
   /** 화면을 덮는 연출이 나오는 동안 그리기를 쉰다. */
   setPaused(paused: boolean): void;
   setQuality(quality: Quality, adaptive: boolean): void;
@@ -169,7 +173,7 @@ export function createWorld({ canvas, place, look, reducedMotion, start, quality
     who.show(facing, frames[Math.floor(clock * (moving ? 8 : 1.6)) % frames.length]!, flip);
   };
   const position: Vec2 = start && !place.blocked(start.x, start.z) ? { ...start } : { ...place.start };
-  const player = look && actor(look, position.x, position.z);
+  let player = look && actor(look, position.x, position.z);
   interface Other { nickname: string; key: string; actor: ReturnType<typeof actor>; walker: ReturnType<typeof createWalker>; heading: ReturnType<typeof turn>; x: number; z: number; phase: number }
   const others = new Map<string, Other>();
   /** 아직 그리지 않은 사람. 여럿이 한꺼번에 보여도 화면이 멈추지 않게 한 장면에 한 명씩 그린다. */
@@ -180,7 +184,7 @@ export function createWorld({ canvas, place, look, reducedMotion, start, quality
     id, path, y, look, loaded: false, actor: null as ReturnType<typeof actor> | null,
     x: path[0]![0] as number, z: path[0]![1] as number, goal: 0, rest: random.next() * 4, phase: random.next() * 9, heading: { facing: "front", flip: false } as ReturnType<typeof turn>,
   }));
-  let talking: string | null = null;
+  let talking: string | null = null, raised = 0, shift = 0;
   const liveFolk = (dt: number) => {
     let drawn = false;
     for (const who of folk) {
@@ -293,6 +297,11 @@ export function createWorld({ canvas, place, look, reducedMotion, start, quality
     const dist = 1 + portrait * 0.35;
     camera.position.set(focus.x, 8.6 * dist, focus.z + 17.6 * dist);
     camera.lookAt(focus.x, 1.55, focus.z - 1.6);
+    const up = talking ? raised : 0;
+    if (up || shift) {
+      shift = Math.abs(up - shift) < 0.002 ? up : shift + (up - shift) * ease;
+      if (shift) camera.setViewOffset(width, height, 0, shift * height, width, height); else camera.clearViewOffset();
+    }
   };
 
   const welcome = (p: WorldPerson) => {
@@ -400,7 +409,17 @@ export function createWorld({ canvas, place, look, reducedMotion, start, quality
         if (known?.key === p.key) known.walker.push(p.trail); else coming.set(p.nickname, p);
       }
     },
-    talkTo(id) { talking = id; },
+    talkTo(id, lift = 0) { talking = id; raised = lift; },
+    wear(next) {
+      if (!player) return;
+      player.remove();
+      player = actor(next, position.x, position.z);
+      heading = { facing: "front", flip: false };
+    },
+    spin() {
+      const { facing, flip } = heading;
+      heading = facing === "front" ? { facing: "side", flip: false } : facing === "back" ? { facing: "side", flip: true } : { facing: flip ? "front" : "back", flip: false };
+    },
     setPaused(next) { paused = next; },
     setQuality(next, auto) {
       adaptive = auto;

@@ -1,5 +1,6 @@
 import { GAME_CATALOG } from "@/games/catalog";
 import { BOXES } from "@/modules/avatar/boxes";
+import type { DressSlot } from "@/modules/avatar/catalog";
 import { GROUND } from "./map";
 import type { Obstacle, Vec2 } from "./movement";
 
@@ -68,10 +69,43 @@ const GACHA: Room = {
 /** 기계를 살피려고 서는 자리 */
 export const frontOf = ({ id, x, z }: { id: string; x: number; z: number }) => [x, z + (id === GRAND.id ? 2.1 : MACHINE_SIZE.d / 2 + 0.85)] as const;
 
-export const ROOMS = { hall: HALL, gacha: GACHA } as const satisfies Record<string, Room>;
+// ---- 상점 ----
+/** 가운데 계산대. 주인이 뒤에 서고, 한정 물건을 올려 둔다. */
+export const COUNTER = { x: 0, z: -4.5, w: 4.6, d: 1 } as const;
+export const KEEPER = [0.72, -5.45] as const;
+/** 물건 종류마다 하나씩 있는 코너. 벽에는 진열장과 마네킹이, 앞줄에는 낮은 탁자가 있다. */
+export interface Corner { slot: Exclude<DressSlot, "title">; kind: "wall" | "table"; x: number; z: number }
+const wall = (slot: Corner["slot"], x: number): Corner => ({ slot, kind: "wall", x, z: -6.6 });
+const table = (slot: Corner["slot"], x: number): Corner => ({ slot, kind: "table", x, z: 0.9 });
+export const CORNERS: readonly Corner[] = [
+  wall("outfit", -6.4), wall("hair", -12), wall("face", -17.6), wall("back", 6.4), wall("effect", 12), wall("background", 17.6),
+  table("hat", -7.4), table("shoes", -12.6), table("glasses", -17.8), table("accessory", 7.4), table("hand", 12.6), table("pet", 17.8),
+];
+export const CABINET = { w: 3.9, h: 2.95, d: 0.9 } as const;
+export const TABLE = { w: 3.5, h: 0.72, d: 1.3 } as const;
+export const DUMMY_Y = 0.3;
+/** 벽 코너의 마네킹은 진열장 옆, 방의 가운데 쪽에 선다. */
+export const dummyAt = ({ x }: Corner) => [x + Math.sign(x) * -2.75, -5.9] as const;
+export const SHOP_HALF = 21;
+
+const SHOP: Room = {
+  id: "shop", title: "상점",
+  floor: { x0: -SHOP_HALF + 1, x1: SHOP_HALF - 1, z0: -6.6, z1: 5.7 }, start: { x: 0, z: 2.4 }, exit: [0, 5.3], outside: { x: 8.4, z: -0.3 },
+  obstacles: [
+    { x: COUNTER.x, z: -5.4, w: COUNTER.w + 0.5, d: 3.2 },
+    ...CORNERS.map(({ kind, x, z }) => (kind === "wall" ? { x, z, w: CABINET.w + 0.4, d: CABINET.d + 0.9 } : { x, z, w: TABLE.w + 0.5, d: TABLE.d + 0.4 })),
+    ...CORNERS.filter((c) => c.kind === "wall").map((c) => { const [x, z] = dummyAt(c); return { x, z, w: 1.5, d: 1.5 }; }),
+    { x: -4.1, z: 4.9, w: 1.1, d: 0.9 }, { x: 4.1, z: 4.9, w: 1.1, d: 0.9 },
+  ],
+};
+/** 물건을 살피려고 서는 자리 */
+export const beforeCorner = ({ kind, x, z }: Corner) => [x, kind === "wall" ? -4.5 : z + TABLE.d / 2 + 0.85] as const;
+export const BEFORE_COUNTER = [0, -2.9] as const;
+
+export const ROOMS = { hall: HALL, gacha: GACHA, shop: SHOP } as const satisfies Record<string, Room>;
 export type RoomId = keyof typeof ROOMS;
 /** 함께 있는 사람을 나누는 단위: 광장과 방들 */
-export const SPACE_IDS = ["plaza", "hall", "gacha"] as const satisfies readonly ("plaza" | RoomId)[];
+export const SPACE_IDS = ["plaza", "hall", "gacha", "shop"] as const satisfies readonly ("plaza" | RoomId)[];
 export type SpaceId = (typeof SPACE_IDS)[number];
 export const groundOf = (space: SpaceId) => (space === "plaza" ? GROUND : ROOMS[space].floor);
 

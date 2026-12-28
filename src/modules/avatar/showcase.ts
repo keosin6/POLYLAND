@@ -1,4 +1,4 @@
-import { wearItem } from "./catalog";
+import { type DressSlot, wearItem } from "./catalog";
 import { BOXES_WITH_SETS, setLook, type ThemeSet } from "./sets";
 
 const ALL = BOXES_WITH_SETS.flatMap((box) => box.sets.map((set) => ({ boxId: box.id, set })));
@@ -9,4 +9,10 @@ export interface Showcase { boxId: string; set: ThemeSet; look: string[] }
 export function showcaseOf(date: string): Showcase[] {
   const day = Math.floor(Date.parse(date) / 86_400_000), half = Math.floor(ALL.length / 2);
   return BASES.map((base, i) => { const pick = ALL[(day * 5 + i * half) % ALL.length]!; return { ...pick, look: setLook(pick.set).reduce<string[]>(wearItem, [...base]) }; });
+}
+
+/** 상점 마네킹의 차림. 파는 물건 하나를 날마다 바꿔 입고, 코너마다 바탕이 되는 옷이 다르다. */
+export function dummyOf(date: string, slot: DressSlot, goods: readonly string[]): { id: string; look: string[] } {
+  const day = Math.floor(Date.parse(date) / 86_400_000), id = goods[(day + slot.length) % goods.length]!;
+  return { id, look: wearItem(slot.length % 2 ? BASES[0] : BASES[1], id) };
 }

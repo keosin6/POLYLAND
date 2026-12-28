@@ -4,8 +4,10 @@ import { OBSTACLES } from "./map";
 import { blocked } from "./movement";
 import { BOXES } from "@/modules/avatar/boxes";
 import { hasWood } from "@/modules/avatar/chest";
-import { blockedIn, frontOf, MACHINES, MODELS, ROOMS, SPACE_IDS, STAND_SIZE, STANDS } from "./rooms";
+import { beforeCorner, BEFORE_COUNTER, blockedIn, CORNERS, dummyAt, frontOf, MACHINES, MODELS, ROOMS, SPACE_IDS, STAND_SIZE, STANDS } from "./rooms";
 import { MOTIFS } from "./stages/gacha";
+import { SIGNS } from "./stages/shop";
+import { DRAWN_SLOTS } from "@/modules/avatar/catalog";
 
 const STEP = 0.25;
 describe.each(Object.values(ROOMS))("$title 안", (room) => {
@@ -42,5 +44,15 @@ describe.each(Object.values(ROOMS))("$title 안", (room) => {
       expect(MOTIFS[m.id]?.split(" ").map((r) => r.length), m.id).toEqual(Array(9).fill(9));
     }
     for (const [x, z] of MODELS) expect(reaches(x, z + 1.5, 0.3)).toBe(true);
+  });
+
+  it.runIf(room.id === "shop")("모든 종류의 코너가 저마다의 간판으로 있고, 그 앞에 설 수 있다", () => {
+    expect(CORNERS.map((c) => c.slot).sort()).toEqual(DRAWN_SLOTS.map(([id]) => id).sort());
+    expect(reaches(...BEFORE_COUNTER, 0.3) && !blockedIn(room, ...BEFORE_COUNTER)).toBe(true);
+    for (const c of CORNERS) {
+      expect(reaches(...beforeCorner(c), 0.3) && !blockedIn(room, ...beforeCorner(c)), c.slot).toBe(true);
+      expect(SIGNS[c.slot].motif.split(" ").map((r) => r.length), c.slot).toEqual(Array(9).fill(9));
+      if (c.kind === "wall") expect(blockedIn(room, ...dummyAt(c)), c.slot).toBe(true);
+    }
   });
 });
