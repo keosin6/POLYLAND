@@ -7,6 +7,16 @@ export const QUALITY_NAMES: Readonly<Record<QualityChoice, string>> = { auto: "�
 /** 들어올 때 높은 화질로 한 장면을 그려 본 시간(ms)으로 고른다. */
 export const qualityFor = (frameMs: number): Quality => (frameMs <= 11 ? "high" : frameMs <= 30 ? "medium" : "low");
 
+/**
+ * 화면 1px을 몇 칸으로 그릴지. 기기의 실제 픽셀보다 성기게 그리면 늘어나며 흐려지므로 되도록 맞추고, 아주 큰 화면만 전체 칸 수로 막는다.
+ * eased는 버거워해서 한 단계 낮춘 것이다.
+ */
+export function resolutionFor(quality: Quality, device: number, area: number, eased: boolean): number {
+  if (quality === "low") return eased ? 0.5 : 0.75;
+  const [least, most, cells] = quality === "high" ? [1.5, 2, 5e6] : [1, 1.5, 2.1e6];
+  return eased ? Math.min(device, least) : Math.max(Math.min(device, least), Math.min(device, most, Math.sqrt(cells / area)));
+}
+
 const SLOW_MS = 26, WINDOW_MS = 1500, REST_MS = 1200;
 /**
  * 걷는 동안 버거워하면 알린다. 잠깐 멈칫한 한 장면에 흔들리지 않게 1.5초 동안의 가운데 값을 본다.

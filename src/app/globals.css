@@ -8,3 +8,11 @@ h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
 ul { list-style: none; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+
+/* 캐릭터 그림. 캔버스는 실제 픽셀 수만큼 그려지고, 크기는 부르는 쪽이 --w로 정한다. */
+:where(canvas[data-avatar]) { width: var(--w); height: auto; }
+:where(canvas[data-avatar="item"]) { width: var(--item-picture); }
+/* 목록의 아이템 그림은 72점이다. 점 하나가 실제 픽셀 정수 개가 되는 너비로 둔다. */
+:root { --item-picture: 144px; }
+@media (min-resolution: 1.2dppx) and (max-resolution: 1.3dppx) { :root { --item-picture: 172.8px; } }
+@media (min-resolution: 1.7dppx) and (max-resolution: 1.8dppx) { :root { --item-picture: 164.58px; } }

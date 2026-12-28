@@ -81,7 +81,7 @@ test("PNG로 그린 파츠도 내려받아 캐릭터에 그린다", async ({ pag
   expect((await sheet).status()).toBe(200);
   const canvas = page.getByRole("button", { name: "마을 고양이" }).locator("canvas");
   // 고양이는 캐릭터의 오른발 옆에 앉는다. 그 자리에 고양이 털색이 있어야 한다.
-  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(45 * 2, 60 * 2, 1, 1).data])).toEqual([217, 142, 74, 255]);
+  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => [...c.getContext("2d")!.getImageData(c.width / 2 + 9 * Number(c.dataset.dot ?? 1), c.height - 12 * Number(c.dataset.dot ?? 1), 1, 1).data])).toEqual([217, 142, 74, 255]);
 });
 
 test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다", async ({ page }) => {
@@ -219,3 +219,19 @@ test("목록의 그림은 어떤 아이템이든 크기가 같다", async ({ pag
   await page.goto("/collection");
   expect(await sizes(page.locator("li canvas"))).toHaveLength(1);
 });
+
+for (const device of [1, 1.25, 1.5, 2]) {
+  test(`화면 배율 ${device}배에서 도트가 고르게 찍힌다`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: device }), page = await context.newPage();
+    await enterPlaza(page);
+    await page.goto("/shop?slot=hat");
+    for (const canvas of [page.getByLabel("내 모습").locator("canvas"), page.locator("li canvas").first()]) {
+      await expect(canvas).toHaveAttribute("data-ready", "true");
+      // 캔버스의 한 칸이 화면의 실제 픽셀 정수 개여야 늘어나거나 줄며 흐려지지 않는다.
+      const [drawn, shown, dot] = await canvas.evaluate((c: HTMLCanvasElement) => [c.width, c.getBoundingClientRect().width * devicePixelRatio, Number(c.dataset.dot)]);
+      expect(Math.abs(drawn! * Math.round(shown! / drawn!) - shown!)).toBeLessThanOrEqual(1);
+      expect(Number.isInteger(dot) && dot! > 0).toBe(true);
+    }
+    await context.close();
+  });
+}

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ART_NAMES, paintArt, type ArtName } from "@/modules/avatar/plateArt";
-import { onPlate, playPlates, SOLID, TONES, type V3 } from "@/modules/avatar/plates";
+import { onPlate, FAINT, playPlates, SOLID, TONES, type V3 } from "@/modules/avatar/plates";
 import type { Dressed } from "./particles";
 
 const CELL = 128, COLUMNS = 8, PAD = 2, MOST = 2600;
@@ -19,7 +19,7 @@ void main() {
   vec2 low = vShade.zw, high = low + uCell;
   if (any(lessThan(at, low)) || any(greaterThan(at, high))) discard;
   vec4 art = texture2D(uArt, at);
-  float a = vShade.y > 0.5 ? floor(art.a * 5.0 + 0.5) / 5.0 : art.a >= ${SOLID.toFixed(2)} ? 1.0 : floor(art.a * 8.0) / 8.0;
+  float a = vShade.y > 0.5 ? floor(art.a * 5.0 + 0.5) / 5.0 : art.a >= ${SOLID.toFixed(2)} ? 1.0 : art.a < ${FAINT.toFixed(2)} ? 0.0 : floor(art.a * 4.0 + 0.5) / 4.0;
   a *= vShade.x;
   if (a < 0.02) discard;
   vec3 color = art.rgb / max(art.a, 0.004);

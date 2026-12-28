@@ -1,6 +1,6 @@
 .layout { display: grid; grid-template-columns: 384px minmax(0, 1fr); gap: 40px; align-items: start; }
 .portrait { display: grid; justify-items: start; gap: 12px; }
-.portrait canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; clip-path: var(--pixel-corner); }
+.portrait canvas { display: block; width: 100%; clip-path: var(--pixel-corner); }
 .title { margin-bottom: 14px; font: 700 24px/1.35 var(--font-pixel); color: #e0b3dc; }
 .summary { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 8px 40px; margin: 0 0 32px; }
 .summary dt { font-size: 14px; color: var(--mist); }

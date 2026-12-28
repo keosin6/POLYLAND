@@ -1,4 +1,4 @@
-import { onPlate, playPlates, settle, SOLID, TONES, type Plate, type V3 } from "@/modules/avatar/plates";
+import { onPlate, playPlates, settle, SOLID, FAINT, TONES, type Plate, type V3 } from "@/modules/avatar/plates";
 import { paintArt, type ArtName } from "@/modules/avatar/plateArt";
 import type { Facing } from "@/modules/avatar/sprite";
 
@@ -26,7 +26,7 @@ function pixelate(c: CanvasRenderingContext2D, light: boolean) {
     if (!a) continue;
     const top = Math.max(d[i]!, d[i + 1]!, d[i + 2]!, 1), k = Math.max(255 / TONES / 2, Math.round((top / 255) * TONES) * (255 / TONES)) / top;
     for (let n = 0; n < 3; n++) d[i + n] = d[i + n]! * k;
-    d[i + 3] = (light ? Math.round(a * 5) / 5 : a >= SOLID ? 1 : Math.floor(a * 8) / 8) * 255;
+    d[i + 3] = (light ? Math.round(a * 5) / 5 : a >= SOLID ? 1 : a < FAINT ? 0 : Math.round(a * 4) / 4) * 255;
   }
   c.putImageData(image, 0, 0);
 }
@@ -44,7 +44,7 @@ function warp(ctx: CanvasRenderingContext2D, [ax, ay]: P2, [bx, by]: P2, [cx, cy
 /** 캐릭터 앞이나 뒤의 그림판을 그린다. lean은 앞뒤 거리를 위아래로 옮겨 보이는 정도다. */
 export function drawPlates(target: CanvasRenderingContext2D, ids: readonly string[], facing: Facing, t: number, side: "behind" | "before", cx: number, floor: number, lean: number) {
   const now = side === "before" ? BEFORE : BEHIND, flat = ([x, y, z]: V3): P2 => [cx + x, floor - y + z * lean];
-  const scale = Math.abs(target.getTransform().a), w = Math.round(target.canvas.width / scale), h = Math.round(target.canvas.height / scale), used: { color?: CanvasRenderingContext2D; light?: CanvasRenderingContext2D } = {};
+  const scale = Math.abs(target.getTransform().a), w = Math.ceil(target.canvas.width / scale) + 2, h = Math.ceil(target.canvas.height / scale) + 2, used: { color?: CanvasRenderingContext2D; light?: CanvasRenderingContext2D } = {};
   const begin = (alpha: number, light: boolean) => {
     const name = light ? "light" : "color", ctx = (used[name] ??= sheetOf(name, w, h));
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.globalAlpha = Math.min(1, Math.max(0, alpha)); ctx.globalCompositeOperation = light ? "lighter" : "source-over";

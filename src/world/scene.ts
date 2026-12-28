@@ -15,7 +15,7 @@ import { blocked, stepToward, type Vec2 } from "./movement";
 import { facade, flowers, paint, pixelTexture, PPU, roofTiles, speckled, stripes, tree, type WallStyle, type WindowSpec, worldGround } from "./pixels";
 import { createParticles, type Dressed } from "./particles";
 import { createPlates } from "./plateMesh";
-import { createPace, isSoftware, qualityFor, tooSoon, type Quality } from "./quality";
+import { createPace, isSoftware, qualityFor, resolutionFor, tooSoon, type Quality } from "./quality";
 import { createWalker, type TrailPoint } from "./walker";
 
 export interface WorldOptions {
@@ -59,7 +59,7 @@ const TiltShift = {
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uFocus; uniform float uStrength; varying vec2 vUv;
     void main() {
-      float amount = smoothstep(0.17, 0.62, abs(vUv.y - uFocus)) * 5.5 * uStrength;
+      float amount = smoothstep(0.34, 0.8, abs(vUv.y - uFocus)) * 3.0 * uStrength;
       vec3 sum = texture2D(tDiffuse, vUv).rgb; float total = 1.0;
       if (amount > 0.2) for (int i = 1; i < 20; i++) {
         float a = float(i) * 2.39996; float d = sqrt(float(i) / 19.0);
@@ -425,8 +425,13 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
     pace.reset();
     fit();
   };
+  /** 해상도를 낮출 여지가 있는지 */
+  const canEase = (q: Quality) => resolutionFor(q, window.devicePixelRatio, width * height, true) < resolutionFor(q, window.devicePixelRatio, width * height, false) - 0.01;
   const fit = () => {
-    const dpr = quality === "high" ? Math.min(window.devicePixelRatio, 1.5) : quality === "medium" ? Math.min(window.devicePixelRatio, 1) : 0.75 * sharpness;
+    const dpr = resolutionFor(quality, window.devicePixelRatio, width * height, sharpness < 1);
+    // 화면 픽셀의 정수배로 늘어날 때는 뭉개지 않고 또렷하게 늘린다.
+    const stretch = window.devicePixelRatio / dpr;
+    canvas.style.imageRendering = stretch > 1.01 && Math.abs(stretch - Math.round(stretch)) < 0.01 ? "pixelated" : "auto";
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     composer.setPixelRatio(dpr);
@@ -536,13 +541,18 @@ export function createWorld({ canvas, look, reducedMotion, start, quality: first
     last = now;
     if (!measured) {
       measured = true;
-      if (!firstQuality) { const found = software ? "low" : qualityFor(timeFrame()); applyQuality(found); onQuality(found); }
+      if (!firstQuality) { let found: Quality = software ? "low" : qualityFor(timeFrame());
+        // 해상도만 낮춰도 높은 화질로 그릴 수 있으면 그렇게 한다.
+        const eased = found === "medium" && canEase("high");
+        if (eased) { sharpness = 0.67; fit(); found = qualityFor(timeFrame()); }
+        if (!eased || found !== "high") applyQuality(found); onQuality(found); }
     } else if (!focused || gap > 1000) pace.reset();
     else {
       fps += (1000 / gap - fps) * 0.05;
       if (adaptive && pace.slow(gap)) {
-        if (quality !== "low") { applyQuality(quality === "high" ? "medium" : "low"); onQuality(quality); }
-        else if (sharpness > 0.7) { sharpness = 0.67; pace.reset(); fit(); }
+        // 그림자와 빛을 끄기 전에 해상도부터 낮춰 본다.
+        if (sharpness === 1 && canEase(quality)) { sharpness = 0.67; pace.reset(); fit(); }
+        else if (quality !== "low") { applyQuality(quality === "high" ? "medium" : "low"); onQuality(quality); }
       }
     }
     update(dt);

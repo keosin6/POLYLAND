@@ -13,9 +13,10 @@
 .note { margin-top: 18px; max-width: 64ch; color: #d9d8e6; }
 .heading { margin: 38px 0 14px; font: 700 24px/1.35 var(--font-pixel); }
 .heading small { margin-left: 8px; font: 15px/1 var(--font-pixel-15); color: var(--mist); }
-.items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--item-picture) + 16px), 1fr)); gap: 10px; }
 .items li { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 4px 8px 12px; text-align: center; font-size: 14px; background: var(--ink-raised); clip-path: var(--pixel-corner); }
-.items canvas { height: auto; width: auto; max-width: 100%; object-fit: contain; image-rendering: pixelated; margin-bottom: 4px; }
+.items canvas, .sets canvas { max-width: 100%; }
+.items canvas { margin-bottom: 4px; }
 .items strong { font-weight: 600; }
 .items small, .items span { font-size: 13px; color: var(--mist); }
 /* 아직 없는 아이템은 빈 자리처럼 가라앉힌다. */
@@ -25,7 +26,6 @@
 .heading a { margin-left: 8px; font: 15px/1 var(--font-pixel-15); color: var(--lamp); }
 .sets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 10px; }
 .sets > li { display: grid; grid-template-columns: 192px minmax(0, 1fr); gap: 14px; align-items: center; padding: 8px 14px 8px 8px; background: var(--ink-raised); clip-path: var(--pixel-corner); }
-.sets canvas { image-rendering: pixelated; max-width: 100%; height: auto; }
 .sets strong { font: 700 18px/1.35 var(--font-pixel); }
 .sets b { font: 15px/1 var(--font-pixel-15); color: var(--mist); }
 .sets > li[data-done="true"] strong, .sets > li[data-done="true"] b { color: var(--lamp); }

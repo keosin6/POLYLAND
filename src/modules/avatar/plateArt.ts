@@ -376,18 +376,32 @@ const BARE = new Set<ArtName>(["milky", "milky-core", "galaxy", "galaxy-stars", 
 const EDGE = "#1d1430";
 
 /** 그림 하나를 size 크기로 그린다. 도트 캐릭터처럼 어두운 외곽선을 두른다. */
+/** 점으로 줄여 찍으면 눈금과 결이 뭉개진다. 흐린 그림과의 차이를 더해 속 무늬를 미리 또렷하게 한다. */
+function sharpen(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  const size = canvas.width, small = document.createElement("canvas"), soft = document.createElement("canvas");
+  small.width = small.height = Math.round(size / 5); soft.width = soft.height = size;
+  const a = small.getContext("2d")!, b = soft.getContext("2d")!, c = canvas.getContext("2d")!;
+  a.imageSmoothingQuality = b.imageSmoothingQuality = "high";
+  a.drawImage(canvas, 0, 0, small.width, small.height);
+  b.drawImage(small, 0, 0, size, size);
+  const image = c.getImageData(0, 0, size, size), d = image.data, blur = b.getImageData(0, 0, size, size).data;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 120) for (let k = 0; k < 3; k++) d[i + k] = d[i + k]! + (d[i + k]! - blur[i + k]!) * 0.6;
+  c.putImageData(image, 0, 0);
+  return canvas;
+}
+
 export function paintArt(name: ArtName, size: number): HTMLCanvasElement {
   const sheet = () => { const canvas = document.createElement("canvas"); canvas.width = canvas.height = size; return [canvas, canvas.getContext("2d", { willReadFrequently: true })!] as const; };
   const [art, c] = sheet();
   c.translate(size / 2, size / 2); c.scale(size / 100, size / 100);
   (PAINTERS[name] as Painter)(c, seeded(name));
-  if (BARE.has(name)) return art;
+  if (BARE.has(name)) return sharpen(art);
   const [shape, sc] = sheet(), data = c.getImageData(0, 0, size, size), rgb = [1, 3, 5].map((i) => parseInt(EDGE.slice(i, i + 2), 16));
   // 은은한 빛무리는 빼고 또렷한 곳만 두른다.
   for (let i = 0; i < data.data.length; i += 4) { const solid = data.data[i + 3]! > 150; rgb.forEach((v, k) => { data.data[i + k] = v; }); data.data[i + 3] = solid ? 255 : 0; }
   sc.putImageData(data, 0, 0);
   const [out, oc] = sheet(), [dx, dy] = OUTLINE[name] ?? [1.8, 1.8];
   for (let i = 0; i < 12; i++) oc.drawImage(shape, (cos((i / 12) * TAU) * dx * size) / 100, (sin((i / 12) * TAU) * dy * size) / 100);
-  oc.drawImage(art, 0, 0);
+  oc.drawImage(sharpen(art), 0, 0);
   return out;
 }

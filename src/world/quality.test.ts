@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { createPace, isSoftware, qualityFor, tooSoon } from "./quality";
+import { createPace, isSoftware, qualityFor, resolutionFor, tooSoon } from "./quality";
 
 it("그리는 시간에 맞춰 화질을 고른다", () => {
   expect([4, 11, 20, 60].map(qualityFor)).toEqual(["high", "high", "medium", "low"]);
@@ -21,4 +21,16 @@ it("그래픽 가속이 꺼진 브라우저를 알아본다", () => {
   expect(isSoftware("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)")).toBe(true);
   expect(isSoftware("ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)")).toBe(true);
   expect(isSoftware("ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)")).toBe(false);
+});
+it("기기의 실제 픽셀에 맞춰 그리고, 버거우면 해상도부터 낮춘다", () => {
+  const fhd = 1920 * 1080, laptop = 1536 * 864, phone = 390 * 844;
+  expect(resolutionFor("high", 1, fhd, false)).toBe(1);
+  expect(resolutionFor("high", 1.25, laptop, false)).toBe(1.25);
+  expect(resolutionFor("medium", 1.25, laptop, false)).toBe(1.25);
+  expect(resolutionFor("high", 2, phone, false)).toBe(2);
+  expect(resolutionFor("high", 2, phone, true)).toBe(1.5);
+  expect(resolutionFor("medium", 3, phone, false)).toBe(1.5);
+  // 아주 큰 화면은 칸 수로 막되 예전보다 낮아지지 않는다.
+  expect(resolutionFor("high", 2, 2560 * 1440, false)).toBe(1.5);
+  expect(resolutionFor("medium", 1, 3840 * 2160, false)).toBe(1);
 });

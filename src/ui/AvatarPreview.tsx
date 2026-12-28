@@ -5,6 +5,7 @@ import { BACKDROP_H, BACKDROP_W, drawBackdrop, FLOOR } from "@/modules/avatar/ba
 import { backdropOf, findItem, lookFromItems, slimLook, wearItem, withoutMask } from "@/modules/avatar/catalog";
 import { composeAvatar, FACINGS, FRAME_H, FRAME_W, GROUND_Y, loadSheets } from "@/modules/avatar/sprite";
 import { play, queue } from "./animator";
+import { dotFor, stretchFor, watchPixels } from "./crisp";
 import { drawEffects } from "./effectCanvas";
 import { ITEM_SCALE, VIEWS, type View } from "./views";
 
@@ -45,44 +46,67 @@ export function AvatarPreview({ items, scale, view = "body", animated = false, s
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
+    ctx.canvas.style.setProperty("--w", `${w * scale}px`);
+    ctx.canvas.style.aspectRatio = `${w} / ${h}`;
     const ids = key.split(",");
     const look = lookFromItems(scenery || view === "wide" || view === "item" ? ids : slimLook(ids)), effects = look.effects ?? [];
     const moving = animated && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const large = scale > 3;
-    let cancelled = false, stop: (() => void) | undefined, draw: ((t: number) => void) | undefined, shown = false;
-    const run = () => { if (shown && moving && draw && !stop) stop = play({ every: large ? STEP_MS : SMALL_STEP_MS, draw }); };
+    let cancelled = false, stop: (() => void) | undefined, draw: ((t: number) => void) | undefined, shown = false, box: readonly [number, number] | undefined, breath = -1;
+    const run = () => { if (shown && moving && draw && box && !stop) stop = play({ every: large ? STEP_MS : SMALL_STEP_MS, draw }); };
+    const first = () => {
+      if (!draw || !box) return;
+      if (ctx.canvas.width !== box[0] || ctx.canvas.height !== box[1]) { ctx.canvas.width = box[0]; ctx.canvas.height = box[1]; }
+      breath = -1;
+      draw(moving ? performance.now() / 1000 : STILL_T);
+      ctx.canvas.dataset.ready = "true";
+      run();
+    };
     const prepare = () => void loadSheets(look).then(() => queue(() => {
       if (cancelled) return;
       const sheet = composeAvatar(look, { facings: turn ? 3 : 1, frames: moving ? 2 : 1 });
       const back = scenery ? document.createElement("canvas") : null;
       if (back) { back.width = BACKDROP_W; back.height = BACKDROP_H; drawBackdrop(back.getContext("2d")!, backdropOf(ids)); }
-      const { row, flip } = TURNS[turn]!, cx = FRAME_W / 2 - sx, floor = GROUND_Y - sy, sky = floor - FLOOR - SKY;
-      let breath = -1;
+      const { row, flip } = TURNS[turn]!, facing = FACINGS[row]!;
       draw = (t) => {
         const frame = moving ? Math.floor(t / BREATH_S) % 2 : 0;
         // 효과가 없으면 숨 쉬는 장면이 바뀔 때만 다시 그린다.
         if (!effects.length && frame === breath) return;
         breath = frame;
-        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        // 점 하나는 dot칸이다. 남는 자리는 좌우와 위로 그림을 넓혀 채우고, 발은 늘 아래에 맞춘다.
+        const [W, H] = box!, dot = dotFor(W, w), left = Math.round((W - w * dot) / 2), top = H - h * dot;
+        const mx = Math.max(0, Math.ceil(left / dot)), my = Math.max(0, Math.ceil(top / dot)), all = w + mx * 2;
+        const cx = FRAME_W / 2 - sx + mx, floor = GROUND_Y - sy + my, ground = floor - FLOOR;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        ctx.setTransform(dot, 0, 0, dot, left - mx * dot, top - my * dot);
+        ctx.canvas.dataset.dot = String(dot);
         ctx.imageSmoothingEnabled = false;
-        ctx.clearRect(0, 0, w, h);
         if (back) {
-          ctx.drawImage(back, 0, 0, BACKDROP_W, 1, -sx, sky, BACKDROP_W, SKY);
-          ctx.drawImage(back, -sx, sky + SKY);
+          const x = mx - sx;
+          ctx.drawImage(back, 0, 0, BACKDROP_W, 1, x, 0, BACKDROP_W, ground);
+          ctx.drawImage(back, x, ground);
+          // 그림보다 넓은 자리는 가장자리를 뒤집어 잇는다.
+          for (const edge of [x, x + BACKDROP_W]) if (edge === x ? x > 0 : x + BACKDROP_W < all) { ctx.save(); ctx.translate(edge * 2, 0); ctx.scale(-1, 1); ctx.drawImage(back, 0, 0, BACKDROP_W, 1, x, 0, BACKDROP_W, ground); ctx.drawImage(back, x, ground); ctx.restore(); }
           ctx.fillStyle = "rgb(24 14 40 / 0.35)";
           ctx.fillRect(cx - 8, floor - 1, 16, 3);
           ctx.fillRect(cx - 6, floor - 2, 12, 5);
         }
-        if (flip) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-        const facing = FACINGS[row]!;
+        if (flip) { ctx.translate(all, 0); ctx.scale(-1, 1); }
         drawEffects(ctx, effects, facing, t, "behind", cx, floor);
-        ctx.drawImage(sheet, frame * FRAME_W + Math.max(0, sx), row * FRAME_H + Math.max(0, sy), Math.min(w, FRAME_W - Math.max(0, sx)), Math.min(h, FRAME_H - Math.max(0, sy)), Math.max(0, -sx), Math.max(0, -sy), Math.min(w, FRAME_W - Math.max(0, sx)), Math.min(h, FRAME_H - Math.max(0, sy)));
+        // 몸만 보여 주는 자리에서는 넓어진 곳까지 그림을 드러내지 않는다.
+        const u = Math.max(0, sx), v = Math.max(0, sy), fw = Math.min(w, FRAME_W - u), fh = Math.min(h, FRAME_H - v);
+        ctx.drawImage(sheet, frame * FRAME_W + u, row * FRAME_H + v, fw, fh, mx + u - sx, my + v - sy, fw, fh);
         drawEffects(ctx, effects, facing, t, "before", cx, floor);
       };
-      draw(moving ? performance.now() / 1000 : STILL_T);
-      ctx.canvas.dataset.ready = "true";
-      run();
+      first();
     }, large));
+    const release = watchPixels(ctx.canvas, (W, H) => {
+      const k = large ? 1 : stretchFor(dotFor(W, w), W, H);
+      ctx.canvas.style.imageRendering = k > 1 ? "pixelated" : "";
+      box = [W / k, H / k];
+      first();
+    });
     // 목록의 작은 그림은 수백 개일 수 있어, 화면에 가까워질 때 준비하고 화면에 보이는 동안만 움직인다.
     const near = new IntersectionObserver((entries) => { if (entries.at(-1)!.isIntersecting) { near.disconnect(); prepare(); } }, { rootMargin: "300px" });
     const seen = new IntersectionObserver((entries) => {
@@ -91,10 +115,11 @@ export function AvatarPreview({ items, scale, view = "body", animated = false, s
     });
     near.observe(ctx.canvas);
     if (moving) seen.observe(ctx.canvas);
-    return () => { cancelled = true; near.disconnect(); seen.disconnect(); stop?.(); };
+    return () => { cancelled = true; release(); near.disconnect(); seen.disconnect(); stop?.(); };
   }, [key, scale, view, animated, scenery, turn, sx, sy, w, h]);
 
-  return <canvas ref={ref} width={w * scale} height={h * scale} aria-hidden="true" />;
+  // 서버가 보낸 style 속성은 보안 규칙(CSP)에 막힌다. 처음 크기는 width와 height로 정하고, 그리기 시작할 때 자리를 고정한다.
+  return <canvas ref={ref} data-avatar={view === "item" && scale === ITEM_SCALE ? "item" : ""} width={w * scale} height={h * scale} aria-hidden="true" />;
 }
 
 /** 목록에 놓는 아이템 그림. 광장에서 보는 것처럼 숨 쉬고 효과도 움직인다. 모든 아이템에서 캐릭터의 크기와 자리가 같다. id가 없으면 그 칸을 비운 모습이다. */
