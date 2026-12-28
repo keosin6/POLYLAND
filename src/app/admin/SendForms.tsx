@@ -6,7 +6,7 @@ import { manage } from "./actions";
 import styles from "./admin.module.css";
 
 /** 펼칠 때마다 새 id를 만들어 보낸다. 같은 화면에서 두 번 눌러도 한 번만 처리된다. */
-function Sheet({ action, target, submit: label, note, children, onDone, onClose }: { action: "notice" | "grant" | "reply"; target: string; submit: string; note?: string; children: ReactNode; onDone: (message: string) => void; onClose: () => void }) {
+function Sheet({ action, target, submit: label, note, children, onDone, onClose }: { action: "notice" | "grant" | "reply" | "reset"; target: string; submit: string; note?: string; children: ReactNode; onDone: (message: string) => void; onClose: () => void }) {
   const [id] = useState(() => crypto.randomUUID());
   const [error, send, pending] = useActionState(async (_: string | null, form: FormData) => {
     const result = await manage(null, form);
@@ -60,6 +60,18 @@ export function ReplyForm({ target, name, max, before }: { target: string; name:
   return (
     <Sheet action="reply" target={target} submit="보내기" note="보내면 상대의 광장에 바로 알려요." onDone={sheet.finish} onClose={sheet.close}>
       <label><span>{name}에게 보낼 답장</span><textarea name="reply" required minLength={2} maxLength={max} rows={4} defaultValue={before ?? ""} autoFocus /></label>
+    </Sheet>
+  );
+}
+
+/** 공개 직전에 한 번 쓰는 초기화. 백업을 확인하고 정해진 말을 적어야 실행된다. */
+export function ResetForm({ phrase }: { phrase: string }) {
+  const sheet = useSheet();
+  if (!sheet.open) return <Opener label="시험 기록 초기화하기" done={sheet.done} onOpen={sheet.start} />;
+  return (
+    <Sheet action="reset" target="reset" submit="초기화하기" note="누르면 바로 지워지고, 되돌릴 수 없어요." onDone={sheet.finish} onClose={sheet.close}>
+      <label className={styles.check}><input type="checkbox" name="backup" value="yes" required /><span>방금 DB 백업을 실행했고, 초록색으로 끝난 것을 봤어요</span></label>
+      <label><span>확인을 위해 &ldquo;{phrase}&rdquo;라고 적어 주세요</span><input type="text" name="phrase" required autoComplete="off" /></label>
     </Sheet>
   );
 }

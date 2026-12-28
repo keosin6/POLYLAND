@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { AdminError, changeSuspension, grantPoints, postNotice, removeNotice, replySuggestion, revokeRecord, setEventPaused, setGameEnabled, setOpeningDay } from "@/modules/admin/admin";
+import { resetForOpening } from "@/modules/admin/freshStart";
 import { requireRole, type Member } from "@/modules/auth/session";
 
 export type AdminResult = { ok: boolean; message: string } | null;
@@ -36,6 +37,10 @@ export async function manage(_: AdminResult, form: FormData): Promise<AdminResul
     if (action === "opening") {
       await setOpeningDay(db, actor, form.get("day"), reason);
       return "개장일을 바꿨어요. 이벤트 일정도 함께 옮겼어요.";
+    }
+    if (action === "reset") {
+      const { people } = await resetForOpening(db, actor, { phrase: form.get("phrase"), backup: form.get("backup") });
+      return `초기화했어요. ${people}명 모두 0포인트에서 다시 시작해요.`;
     }
     // 공지와 포인트는 화면이 단추를 펼칠 때 만든 id로 두 번 보내지 않게 한다.
     const id = String(form.get("id"));
