@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
-import { AdminError, changeSuspension, revokeRecord, setEventPaused, setGameEnabled, setOpeningDay } from "@/modules/admin/admin";
+import { AdminError, changeSuspension, grantPoints, postNotice, removeNotice, revokeRecord, setEventPaused, setGameEnabled, setOpeningDay } from "@/modules/admin/admin";
 import { requireRole, type Member } from "@/modules/auth/session";
 
 export type AdminResult = { ok: boolean; message: string } | null;
@@ -37,7 +37,23 @@ export async function manage(_: AdminResult, form: FormData): Promise<AdminResul
       await setOpeningDay(db, actor, form.get("day"), reason);
       return "개장일을 바꿨어요. 이벤트 일정도 함께 옮겼어요.";
     }
+    // 공지와 포인트는 화면이 단추를 펼칠 때 만든 id로 두 번 보내지 않게 한다.
+    const id = String(form.get("id"));
+    if (action === "notice" || action === "grant") {
+      if (!UUID.test(id)) throw new AdminError("화면을 새로 고친 뒤 다시 해 주세요.");
+      if (action === "notice") {
+        await postNotice(db, actor, id, { title: form.get("title"), body: form.get("body"), days: form.get("days") });
+        return "공지를 올렸어요. 광장에서 바로 보여요.";
+      }
+      if (target !== "everyone" && !UUID.test(target)) throw new AdminError("받을 회원을 찾을 수 없어요.");
+      const { amount, people } = await grantPoints(db, actor, id, target === "everyone" ? null : target, form.get("amount"), reason);
+      return target === "everyone" ? `${people}명에게 ${amount.toLocaleString("ko-KR")}포인트씩 보냈어요.` : `${amount.toLocaleString("ko-KR")}포인트를 보냈어요.`;
+    }
     if (!UUID.test(target)) throw new AdminError("대상을 찾을 수 없어요.");
+    if (action === "unpost") {
+      await removeNotice(db, actor, target, reason);
+      return "공지를 내렸어요.";
+    }
     if (action === "suspend" || action === "restore") {
       await changeSuspension(db, actor, target, action === "suspend", reason);
       return action === "suspend" ? "정지했어요. 모든 기기에서 로그아웃돼요." : "정지를 풀었어요.";

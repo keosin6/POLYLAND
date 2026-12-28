@@ -77,6 +77,10 @@ const CHECKS = sql`
     from (select user_id, sum(spent) as spent from folk_bonds group by 1) b full join (select user_id, -sum(amount) as spent from point_transactions where reason = 'gift' group by 1) t on t.user_id = b.user_id
     where coalesce(b.spent, 0) <> coalesce(t.spent, 0)
   union all
+  select '운영실에서 보낸 포인트', coalesce(g.id::text, t.id), coalesce(g.amount * g.people, 0)::float8, coalesce(t.total, 0)::float8
+    from point_grants g full join (select split_part(idempotency_key, ':', 2) as id, sum(amount) as total, count(*) as people from point_transactions where reason = 'admin_adjust' and idempotency_key like 'grant:%' group by 1) t on t.id = g.id::text
+    where coalesce(g.amount * g.people, 0) <> coalesce(t.total, 0) or g.people <> t.people
+  union all
   select '상자에서 나왔지만 받지 못한 아이템', b.id::text, 1, 0
     from box_opens b left join user_items u on u.user_id = b.user_id and u.item_id = b.item_id where u.item_id is null`;
 

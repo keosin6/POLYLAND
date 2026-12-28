@@ -1,6 +1,6 @@
 import { and, desc, eq, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { achievements, boxOpens, casinoRounds, gameRuns, items, missions, pointTransactions, purchases } from "@/db/schema";
+import { achievements, boxOpens, casinoRounds, gameRuns, items, missions, pointGrants, pointTransactions, purchases } from "@/db/schema";
 
 export interface PointEntry {
   id: number;
@@ -14,6 +14,8 @@ export interface PointEntry {
   achievementTitle: string | null;
   casinoGame: string | null;
   eventId: string | null;
+  /** 운영실에서 포인트와 함께 보낸 말. */
+  grantMessage: string | null;
 }
 
 /** 최근 거래부터. before에 마지막 id를 넘기면 그 앞의 거래를 돌려준다. */
@@ -21,7 +23,7 @@ export function getPointHistory(db: Db, userId: string, limit: number, before?: 
   return db
     .select({
       id: pointTransactions.id, amount: pointTransactions.amount, balanceAfter: pointTransactions.balanceAfter,
-      reason: pointTransactions.reason, createdAt: pointTransactions.createdAt, gameId: gameRuns.gameId, itemName: items.name, missionTitle: missions.title, achievementTitle: achievements.title, casinoGame: casinoRounds.game,
+      reason: pointTransactions.reason, createdAt: pointTransactions.createdAt, gameId: gameRuns.gameId, itemName: items.name, missionTitle: missions.title, achievementTitle: achievements.title, casinoGame: casinoRounds.game, grantMessage: pointGrants.message,
       eventId: sql<string | null>`case when ${pointTransactions.reason} = 'event' then split_part(${pointTransactions.idempotencyKey}, ':', 3) end`,
     })
     .from(pointTransactions)
@@ -33,6 +35,7 @@ export function getPointHistory(db: Db, userId: string, limit: number, before?: 
     .leftJoin(missions, sql`${pointTransactions.reason} = 'mission_reward' and ${missions.id} = split_part(${pointTransactions.idempotencyKey}, ':', 3)`)
     .leftJoin(achievements, sql`${pointTransactions.reason} = 'achievement_reward' and ${achievements.id} = split_part(${pointTransactions.idempotencyKey}, ':', 3)`)
     .leftJoin(casinoRounds, sql`${casinoRounds.id} = case when ${pointTransactions.reason} in ('bet', 'payout') then split_part(${pointTransactions.idempotencyKey}, ':', 2)::uuid end`)
+    .leftJoin(pointGrants, sql`${pointGrants.id} = case when ${pointTransactions.reason} = 'admin_adjust' and ${pointTransactions.idempotencyKey} like 'grant:%' then split_part(${pointTransactions.idempotencyKey}, ':', 2)::uuid end`)
     .where(and(eq(pointTransactions.userId, userId), before === undefined ? undefined : lt(pointTransactions.id, before)))
     .orderBy(desc(pointTransactions.id))
     .limit(limit);

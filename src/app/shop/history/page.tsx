@@ -21,6 +21,7 @@ const REASONS: Record<PointEntry["reason"], string> = {
 const titleOf = (entry: PointEntry) => {
   if (entry.missionTitle) return `미션: ${entry.missionTitle}`;
   if (entry.achievementTitle) return `업적: ${entry.achievementTitle}`;
+  if (entry.grantMessage) return `운영실에서 받음: ${entry.grantMessage}`;
   if (entry.eventId) return `이벤트: ${findEvent(entry.eventId)?.title ?? "지난 이벤트"}`;
   if (entry.reason === "box") return `랜덤 상자: ${entry.itemName}`;
   if (entry.casinoGame) return `${entry.casinoGame === "duel" ? "1대1 대결" : (casinoGame(entry.casinoGame)?.title ?? "도박장")} ${entry.reason === "bet" ? "걸기" : "받기"}`;
@@ -54,6 +55,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
         )}
         <p className={styles.links}>
           <Link href="/shop">상점으로</Link>
+          <Link href="/notices">공지와 받은 선물</Link>
           {rows.length > PAGE && <Link href={`/shop/history?before=${entries.at(-1)!.id}`}>이전 내역 보기</Link>}
         </p>
       </div>

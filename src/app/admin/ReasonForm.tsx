@@ -6,7 +6,7 @@ import { manage } from "./actions";
 import styles from "./admin.module.css";
 
 /** 사유를 적어야 실행되는 단추. 한 번 눌러 펼치고, 사유를 적은 뒤 다시 눌러 실행한다. */
-export function ReasonForm({ action, target, label, name, note, day }: { action: "suspend" | "restore" | "revoke" | "open" | "close" | "pause" | "resume" | "opening"; target: string; label: string; name: string; note?: string; /** 날짜도 고르게 한다. */ day?: string }) {
+export function ReasonForm({ action, target, label, name, note, day }: { action: "suspend" | "restore" | "revoke" | "open" | "close" | "pause" | "resume" | "opening" | "unpost"; target: string; label: string; name: string; note?: string; /** 날짜도 고르게 한다. */ day?: string }) {
   const [open, setOpen] = useState(false);
   const [result, submit, pending] = useActionState(manage, null);
   if (result?.ok) return <p className={styles.done} role="status">{result.message}</p>;

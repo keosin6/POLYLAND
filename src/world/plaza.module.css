@@ -37,7 +37,7 @@
 
 @media (max-width: 720px) {
   .whereabouts { top: 72px; right: 14px; }
-  .whereabouts p { font-size: 13px; }
+  .whereabouts p { max-width: 42vw; font-size: 13px; }
   .sign { font-family: var(--font-pixel); font-size: 12px; padding: 6px 9px 6px 7px; gap: 5px; }
   .sign svg { width: 18px; height: 18px; }
   .sign kbd, .folk kbd { display: none; }

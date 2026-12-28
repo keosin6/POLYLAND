@@ -27,3 +27,8 @@
 .today li:not([data-call]) a:hover { color: var(--lamp); }
 @media (max-width: 720px) { .today { margin-top: 10px; font-size: 13px; } }
 @media (max-width: 720px) { .bottom { padding-inline: 8px; } }
+/* 알림이 길어도 오른쪽의 내 정보와 지도 단추를 밀거나 가리지 않는다. */
+.top > div:first-child { flex: 1; min-width: 0; }
+.player { flex: none; }
+.today li { max-width: min(46ch, 100%); overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 720px) { .today li { max-width: 50vw; } }

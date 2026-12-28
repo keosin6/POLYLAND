@@ -1,13 +1,15 @@
-import { and, asc, count, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { queryRows } from "@/db/rows";
-import { auditLogs, gameRuns, games, users } from "@/db/schema";
+import { auditLogs, gameRuns, games, notices, pointGrants, users } from "@/db/schema";
 import { findEvent, schedule } from "@/modules/events/catalog";
 import { getEventSettings, saveEventSettings } from "@/modules/events/events";
 import { kstDate } from "@/lib/time";
 import { restoreUser, suspendUser } from "@/modules/auth/lifecycle";
 import { hasRole, ROLE_RANK, type User } from "@/modules/auth/roles";
+import { BODY_MAX, NOTICE_DAYS, TITLE_MAX } from "@/modules/notices/notices";
+import { applyPoints } from "@/modules/points/ledger";
 import { revokeRun } from "@/modules/runs/revoke";
 
 /** 화면에 그대로 보여 줄 수 있는 거절 사유. */
@@ -17,9 +19,9 @@ type Actor = Pick<User, "id" | "role">;
 /** 운영자는 자신보다 낮은 역할의 회원만 다룰 수 있다. 자기 자신은 다룰 수 없다. */
 export const canManage = (actor: Actor, target: Pick<User, "id" | "role">) => actor.id !== target.id && hasRole(actor, "moderator") && ROLE_RANK[actor.role] > ROLE_RANK[target.role];
 
-function cleanReason(raw: unknown): string {
+function cleanReason(raw: unknown, label = "사유를"): string {
   const reason = typeof raw === "string" ? raw.normalize("NFC").trim().replace(/\s+/g, " ") : "";
-  if (reason.length < 2 || reason.length > 200) throw new AdminError("사유를 2자에서 200자 사이로 적어 주세요.");
+  if (reason.length < 2 || reason.length > 200) throw new AdminError(`${label} 2자에서 200자 사이로 적어 주세요.`);
   return reason;
 }
 
@@ -99,6 +101,12 @@ export async function findMembers(db: Db, query: string, limit = 20) {
     .limit(limit);
 }
 
+/** 활동 중인 회원 수. */
+export async function countActive(db: Db) {
+  const [row] = await db.select({ n: count() }).from(users).where(eq(users.status, "active"));
+  return row!.n;
+}
+
 export async function getMember(db: Db, userId: string) {
   const [user] = await db
     .select({ id: users.id, nickname: users.nickname, role: users.role, status: users.status, createdAt: users.createdAt })
@@ -155,5 +163,56 @@ export async function setOpeningDay(db: Db, actor: Actor, day: unknown, rawReaso
     if (opening.phase !== "upcoming") throw new AdminError("개장 축제가 이미 시작해서 바꿀 수 없어요.");
     await saveEventSettings(tx, { ...before, opening: day });
     await tx.insert(auditLogs).values({ actorId: actor.id, action: "event.opening", targetType: "system", targetId: "opening", detail: { reason: `${before.opening}에서 ${day}(으)로: ${reason}` } });
+  });
+}
+
+/** 줄바꿈은 살리고 빈 줄은 하나까지만 남긴다. */
+const cleanBody = (raw: unknown) => (typeof raw === "string" ? raw.normalize("NFC").replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim() : "");
+
+export async function postNotice(db: Db, actor: Actor, id: string, input: { title: unknown; body: unknown; days: unknown }, now = new Date()) {
+  if (!hasRole(actor, "moderator")) throw new AdminError("운영자만 공지를 올릴 수 있어요.");
+  const title = cleanBody(input.title).replace(/\n+/g, " "), body = cleanBody(input.body), days = NOTICE_DAYS.find((d) => d === Number(input.days));
+  if (title.length < 2 || title.length > TITLE_MAX) throw new AdminError(`제목을 2자에서 ${TITLE_MAX}자 사이로 적어 주세요.`);
+  if (body.length < 2 || body.length > BODY_MAX) throw new AdminError(`내용을 2자에서 ${BODY_MAX.toLocaleString("ko-KR")}자 사이로 적어 주세요.`);
+  if (!days) throw new AdminError("며칠 동안 띄울지 골라 주세요.");
+  await db.transaction(async (tx) => {
+    const added = await tx.insert(notices).values({ id, title, body, authorId: actor.id, createdAt: now, endsAt: new Date(now.getTime() + days * 86_400_000) }).onConflictDoNothing().returning({ id: notices.id });
+    if (!added.length) throw new AdminError("이미 올린 공지예요.");
+    await tx.insert(auditLogs).values({ actorId: actor.id, action: "notice.post", targetType: "notice", targetId: id, detail: { reason: title } });
+  });
+}
+
+export async function removeNotice(db: Db, actor: Actor, id: string, rawReason: unknown, now = new Date()) {
+  if (!hasRole(actor, "moderator")) throw new AdminError("운영자만 공지를 내릴 수 있어요.");
+  const reason = cleanReason(rawReason);
+  await db.transaction(async (tx) => {
+    const [gone] = await tx.update(notices).set({ removedAt: now }).where(and(eq(notices.id, id), isNull(notices.removedAt))).returning({ title: notices.title });
+    if (!gone) throw new AdminError("이미 내린 공지예요.");
+    await tx.insert(auditLogs).values({ actorId: actor.id, action: "notice.remove", targetType: "notice", targetId: id, detail: { reason: `${gone.title}: ${reason}` } });
+  });
+}
+
+/** 한 번에 보낼 수 있는 포인트. 잘못 적었을 때의 피해를 줄인다. */
+export const GRANT_MAX = { one: 5000, everyone: 1000 } as const;
+
+/**
+ * 포인트를 보낸다. to가 null이면 활동 중인 모든 회원에게 보낸다.
+ * id가 같으면 한 번만 보내고, 한 사람이라도 실패하면 아무에게도 보내지 않는다.
+ */
+export async function grantPoints(db: Db, actor: Actor, id: string, to: string | null, rawAmount: unknown, rawMessage: unknown): Promise<{ amount: number; people: number }> {
+  if (!hasRole(actor, "admin")) throw new AdminError("관리자만 포인트를 보낼 수 있어요.");
+  const message = cleanReason(rawMessage, "함께 보낼 말을"), amount = typeof rawAmount === "string" && /^\d{1,6}$/.test(rawAmount.trim()) ? Number(rawAmount) : rawAmount;
+  const max = to ? GRANT_MAX.one : GRANT_MAX.everyone;
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 1 || amount > max) throw new AdminError(`포인트를 1에서 ${max.toLocaleString("ko-KR")} 사이로 적어 주세요.`);
+  if (to && (await target(db, actor, to)).status !== "active") throw new AdminError("활동 중인 회원에게만 보낼 수 있어요.");
+  return db.transaction(async (tx) => {
+    // 여러 계정을 잠글 때는 언제나 회원 id 순서다. 대결이나 도박장과 서로 기다리지 않는다.
+    const receivers = to ? [{ id: to }] : await tx.select({ id: users.id }).from(users).where(eq(users.status, "active")).orderBy(asc(users.id));
+    if (!receivers.length) throw new AdminError("받을 회원이 없어요.");
+    const added = await tx.insert(pointGrants).values({ id, actorId: actor.id, everyone: !to, amount, people: receivers.length, message }).onConflictDoNothing().returning({ id: pointGrants.id });
+    if (!added.length) throw new AdminError("이미 보낸 포인트예요.");
+    for (const r of receivers) await applyPoints(tx, { userId: r.id, amount, reason: "admin_adjust", idempotencyKey: `grant:${id}:${r.id}` });
+    await tx.insert(auditLogs).values({ actorId: actor.id, action: "points.grant", targetType: to ? "user" : "everyone", targetId: to ?? id, detail: { reason: message, amount, people: receivers.length } });
+    return { amount, people: receivers.length };
   });
 }

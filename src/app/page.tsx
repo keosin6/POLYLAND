@@ -6,6 +6,7 @@ import { findGame, formatScore } from "@/games/catalog";
 import { getRecentRuns, getSuggestedGame } from "@/modules/runs/runs";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { getAttendance } from "@/modules/attendance/attendance";
+import { getNews } from "@/modules/notices/notices";
 import { getEvents } from "@/modules/events/events";
 import { daysUntil } from "./events/labels";
 import { getMissions } from "@/modules/missions/missions";
@@ -21,7 +22,7 @@ import styles from "./page.module.css";
 export default async function PlazaPage() {
   const user = await requireUser();
   const db = getDb();
-  const [items, balance, suggested, [recent], missions, attendance, gathering, duels, folk, events] = await Promise.all([
+  const [items, balance, suggested, [recent], missions, attendance, gathering, duels, folk, events, news] = await Promise.all([
     getEquippedItems(db, user.id),
     getBalance(db, user.id),
     getSuggestedGame(db, user.id),
@@ -32,6 +33,7 @@ export default async function PlazaPage() {
     getDuels(db, user.id),
     getFolk(db, user.id),
     getEvents(db, user.id),
+    getNews(db, user.id),
   ]);
   const challenge = duels.find((d) => !d.playing && !d.mine);
   // 받을 보상이 있는 것, 진행 중인 것, 이레 안에 시작하는 것 순서로 하나만 알린다.
@@ -45,6 +47,8 @@ export default async function PlazaPage() {
         <div>
           <h1 className={styles.wordmark}>폴리랜드</h1>
           <ul className={styles.today}>
+            {news.received > 0 && <li data-call>선물 <Link href="/notices">{news.received.toLocaleString("ko-KR")}포인트가 왔어요</Link></li>}
+            {news.notice && <li data-call={news.notice.unread || undefined}>공지 <Link href="/notices">{news.notice.title}</Link></li>}
             <li data-call={!attendance.done || undefined}>출석 <Link href="/attendance">{attendance.done ? `${attendance.streak}일째 완료` : `오늘 ${attendance.reward}포인트 받기`}</Link></li>
             {event && <li data-call={!!event.ready || undefined}>{event.title} <Link href="/events">{event.ready ? `보상 ${event.ready}개 받기` : event.phase === "live" ? `${event.missions.filter((m) => m.done).length} / ${event.missions.length} 완료` : daysUntil(event.start, now)}</Link></li>}
             {challenge && <li data-call>대결 <Link href={`/duel/${challenge.id}`}>{challenge.names[0]}님이 {challenge.title} 상대를 기다려요{challenge.stake ? ` (${challenge.stake}포인트)` : ""}</Link></li>}
