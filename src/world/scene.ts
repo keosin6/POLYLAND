@@ -44,6 +44,8 @@ export interface World {
   setPeople(people: readonly WorldPerson[]): void;
   /** 말을 나누는 주민이나 보고 있는 전시. 멈춰 서서 나를 보고, 아래쪽 창에 가리지 않게 화면이 올라간다. null이면 돌아간다. */
   talkTo(residentId: string | null): void;
+  /** 화면을 덮는 연출이 나오는 동안 그리기를 쉰다. */
+  setPaused(paused: boolean): void;
   setQuality(quality: Quality, adaptive: boolean): void;
   /** 화질 창에 보여 줄 이 기기의 상태 */
   report(): { device: string; software: boolean; fps: number };
@@ -269,7 +271,7 @@ export function createWorld({ canvas, place, look, reducedMotion, start, quality
   let direction: Vec2 = { x: 0, z: 0 };
   let target: Vec2 | null = null;
   let heading: ReturnType<typeof turn> = { facing: place.facingIn ? "back" : "front", flip: false };
-  let raf = 0, last = 0, elapsed = 0, measured = false, fps = 0;
+  let raf = 0, last = 0, elapsed = 0, measured = false, fps = 0, paused = false;
   const focus = new THREE.Vector3(0, 0, 0);
   const v = new THREE.Vector3();
   const project = (x: number, y: number, z: number) => {
@@ -343,6 +345,7 @@ export function createWorld({ canvas, place, look, reducedMotion, start, quality
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
     const focused = document.hasFocus(), gap = now - last;
+    if (paused) { last = now; pace.reset(); return; }
     if (tooSoon(gap, focused)) return;
     // 느려도 걷는 빠르기는 같게 한다. 오래 멈췄다 돌아왔을 때만 조금만 움직인다.
     const dt = Math.min(0.15, gap / 1000 || 0);
@@ -398,6 +401,7 @@ export function createWorld({ canvas, place, look, reducedMotion, start, quality
       }
     },
     talkTo(id) { talking = id; },
+    setPaused(next) { paused = next; },
     setQuality(next, auto) {
       adaptive = auto;
       if (next !== quality) applyQuality(next);

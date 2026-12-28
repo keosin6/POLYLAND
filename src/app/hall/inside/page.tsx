@@ -5,7 +5,7 @@ import { getEquippedItems } from "@/modules/profile/profile";
 import { getHall } from "@/modules/ranking/hall";
 import { Dock } from "@/ui/Dock";
 import { HallRoom } from "./HallRoom";
-import styles from "./inside.module.css";
+import styles from "@/world/inside.module.css";
 
 export const metadata: Metadata = { title: "명예의 전당 안" };
 

@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { GAME_CATALOG } from "@/games/catalog";
 import { OBSTACLES } from "./map";
 import { blocked } from "./movement";
-import { blockedIn, ROOMS, SPACE_IDS, STAND_SIZE, STANDS } from "./rooms";
+import { BOXES } from "@/modules/avatar/boxes";
+import { hasWood } from "@/modules/avatar/chest";
+import { blockedIn, frontOf, MACHINES, MODELS, ROOMS, SPACE_IDS, STAND_SIZE, STANDS } from "./rooms";
+import { MOTIFS } from "./stages/gacha";
 
 const STEP = 0.25;
 describe.each(Object.values(ROOMS))("$title 안", (room) => {
@@ -29,5 +32,15 @@ describe.each(Object.values(ROOMS))("$title 안", (room) => {
       expect(blockedIn(room, stand!.x, stand!.z + STAND_SIZE.d / 2 + 0.8), id).toBe(false);
       expect(reaches(stand!.x, stand!.z + STAND_SIZE.d / 2 + 0.8, 0.3), id).toBe(true);
     }
+  });
+
+  it.runIf(room.id === "gacha")("모든 상자의 기계가 저마다의 색과 문양으로 있고, 기계와 마네킹 앞에 설 수 있다", () => {
+    expect(MACHINES.map((m) => m.id).sort()).toEqual(BOXES.map((b) => b.id).sort());
+    for (const m of MACHINES) {
+      expect(reaches(...frontOf(m), 0.3) && !blockedIn(room, ...frontOf(m)), m.id).toBe(true);
+      expect(hasWood(m.id), m.id).toBe(true);
+      expect(MOTIFS[m.id]?.split(" ").map((r) => r.length), m.id).toEqual(Array(9).fill(9));
+    }
+    for (const [x, z] of MODELS) expect(reaches(x, z + 1.5, 0.3)).toBe(true);
   });
 });

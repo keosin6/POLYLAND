@@ -25,7 +25,7 @@ const EXIT = "exit", TAG_DISTANCE = 13, EXIT_TAG = 2.6, REACH = 2.1, WALK_AWAY =
  * 건물 안을 걸어 다니는 화면. 캐릭터와 함께 걷기는 광장과 같고, 방의 그림은 loadPlace가 가져온다.
  * loadPlace와 exhibits는 방에 있는 동안 바뀌지 않는다.
  */
-export function RoomWorld({ room: roomId, items, exhibits, loadPlace, open, onOpen, fallback, children }: {
+export function RoomWorld({ room: roomId, items, exhibits, loadPlace, open, onOpen, paused = false, fallback, children }: {
   room: RoomId;
   items: readonly string[];
   exhibits: readonly Exhibit[];
@@ -33,6 +33,8 @@ export function RoomWorld({ room: roomId, items, exhibits, loadPlace, open, onOp
   /** 보고 있는 전시. 멀어지면 저절로 닫힌다. */
   open: string | null;
   onOpen(id: string | null): void;
+  /** 화면을 덮는 연출이 나오는 동안 방을 그리지 않는다. */
+  paused?: boolean;
   /** 3D를 그릴 수 없을 때 대신 갈 곳 */
   fallback: { href: string; label: string };
   children?: ReactNode;
@@ -40,7 +42,7 @@ export function RoomWorld({ room: roomId, items, exhibits, loadPlace, open, onOp
   const room = ROOMS[roomId], itemKey = items.join();
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null), namesRef = useRef<HTMLDivElement>(null), tagRefs = useRef<(HTMLElement | null)[]>([]);
-  const worldRef = useRef<World | null>(null), nearRef = useRef<string | null>(null), pointerRef = useRef<{ x: number; y: number } | null>(null), openRef = useRef(open);
+  const worldRef = useRef<World | null>(null), nearRef = useRef<string | null>(null), pointerRef = useRef<{ x: number; y: number } | null>(null), openRef = useRef(open), pausedRef = useRef(paused), lastRef = useRef<{ x: number; z: number } | undefined>(undefined);
   const [near, setNear] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [together, setTogether] = useState<TogetherStatus>({ others: 0, resting: false });
@@ -49,6 +51,7 @@ export function RoomWorld({ room: roomId, items, exhibits, loadPlace, open, onOp
     // 좁은 화면에서는 전시의 글이 아래쪽 절반을 덮는다.
     worldRef.current?.talkTo(open && matchMedia("(max-width: 720px)").matches ? open : null);
   }, [open]);
+  useEffect(() => { pausedRef.current = paused; worldRef.current?.setPaused(paused); }, [paused]);
 
   const spots = [...exhibits, { id: EXIT, title: "광장으로 나가기", at: room.exit, tag: [room.exit[0], 0.9, room.exit[1]] as const }];
   const getPlace = useEffectEvent(loadPlace), close = useEffectEvent(() => onOpen(null)), getSpots = useEffectEvent(() => spots);
@@ -63,9 +66,10 @@ export function RoomWorld({ room: roomId, items, exhibits, loadPlace, open, onOp
         const choice = loadChoice(), found = choice === "auto" ? loadFound() : choice;
         let first = true;
         const world = createWorld({
-          canvas, place, look, quality: found, adaptive: choice === "auto", onQuality: saveFound,
+          canvas, place, look, start: lastRef.current, quality: found, adaptive: choice === "auto", onQuality: saveFound,
           reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
           onFrame(project, player, people) {
+            lastRef.current = { x: player.x, z: player.z };
             let closest: string | null = null, best = REACH;
             all.forEach(({ id, at, tag }, i) => {
               const el = tagRefs.current[i], d = Math.hypot(player.x - at[0], player.z - at[1]), p = project(...tag);
@@ -81,6 +85,7 @@ export function RoomWorld({ room: roomId, items, exhibits, loadPlace, open, onOp
           },
         });
         worldRef.current = world;
+        world.setPaused(pausedRef.current);
         group = joinPlaza({ room: roomId, setPeople: (people) => worldRef.current?.setPeople(people), onStatus: setTogether });
         const resize = () => world.resize(canvas.clientWidth, canvas.clientHeight);
         observer = new ResizeObserver(resize);

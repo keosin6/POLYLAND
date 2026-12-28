@@ -7,7 +7,7 @@ import Link from "@/ui/Link";
 import { profileHref } from "@/ui/navigation";
 import { type Exhibit, RoomWorld } from "@/world/RoomWorld";
 import { PODIUM, STAND_SIZE, STANDS } from "@/world/rooms";
-import styles from "./inside.module.css";
+import styles from "@/world/inside.module.css";
 
 export function HallRoom({ items, me, hall }: { items: readonly string[]; me: string; hall: Hall }) {
   const [open, setOpen] = useState<string | null>(null);

@@ -1,4 +1,5 @@
 import { GAME_CATALOG } from "@/games/catalog";
+import { BOXES } from "@/modules/avatar/boxes";
 import { GROUND } from "./map";
 import type { Obstacle, Vec2 } from "./movement";
 
@@ -41,10 +42,36 @@ const HALL: Room = {
   ],
 };
 
-export const ROOMS = { hall: HALL } as const satisfies Record<string, Room>;
+// ---- 뽑기방 ----
+/** 가운데 무대에 놓는 가장 큰 기계 */
+export const GRAND = { id: "legend", x: 0, z: -4.9 } as const;
+/** 무대 양옆에서 오늘의 세트를 입고 있는 마네킹 */
+export const MODELS = [[-3, -4.6], [3, -4.6]] as const;
+export const MODEL_Y = 0.42;
+export const MACHINE_SIZE = { w: 1.5, d: 1.1 } as const;
+/** 기계의 자리. 상자가 늘면 양옆으로 방이 길어진다. 벽 쪽 줄과 바깥 줄은 어긋나게 놓는다. */
+const others = BOXES.filter((b) => b.id !== GRAND.id), COLS = Math.ceil(others.length / 4);
+const MACHINE_SLOTS = Array.from({ length: COLS }, (_, i) => [[-6 - i * 3.2, -5.4], [6 + i * 3.2, -5.4], [-7.6 - i * 3.2, 1], [7.6 + i * 3.2, 1]] as const).flat();
+export const MACHINES: readonly { id: string; x: number; z: number }[] = [GRAND, ...others.map(({ id }, i) => ({ id, x: MACHINE_SLOTS[i]![0], z: MACHINE_SLOTS[i]![1] }))];
+export const GACHA_HALF = 7.6 + (COLS - 1) * 3.2 + 2.2;
+
+const GACHA: Room = {
+  id: "gacha", title: "뽑기방",
+  floor: { x0: -GACHA_HALF + 1, x1: GACHA_HALF - 1, z0: -6.6, z1: 5.7 }, start: { x: 0, z: 2.4 }, exit: [0, 5.3], outside: { x: 14.6, z: -0.7 },
+  obstacles: [
+    { x: GRAND.x, z: GRAND.z, w: 4.4, d: 3 },
+    ...MODELS.map(([x, z]) => ({ x, z, w: 1.6, d: 1.5 })),
+    ...MACHINES.filter((m) => m !== GRAND).map(({ x, z }) => ({ x, z, w: MACHINE_SIZE.w + 0.5, d: MACHINE_SIZE.d + 0.4 })),
+    { x: -4.1, z: 4.9, w: 1.1, d: 0.9 }, { x: 4.1, z: 4.9, w: 1.1, d: 0.9 },
+  ],
+};
+/** 기계를 살피려고 서는 자리 */
+export const frontOf = ({ id, x, z }: { id: string; x: number; z: number }) => [x, z + (id === GRAND.id ? 2.1 : MACHINE_SIZE.d / 2 + 0.85)] as const;
+
+export const ROOMS = { hall: HALL, gacha: GACHA } as const satisfies Record<string, Room>;
 export type RoomId = keyof typeof ROOMS;
 /** 함께 있는 사람을 나누는 단위: 광장과 방들 */
-export const SPACE_IDS = ["plaza", "hall"] as const satisfies readonly ("plaza" | RoomId)[];
+export const SPACE_IDS = ["plaza", "hall", "gacha"] as const satisfies readonly ("plaza" | RoomId)[];
 export type SpaceId = (typeof SPACE_IDS)[number];
 export const groundOf = (space: SpaceId) => (space === "plaza" ? GROUND : ROOMS[space].floor);
 

@@ -1,0 +1,20 @@
+/* 아이템 그림 두 개가 줄지 않고 나란히 들어가는 너비 */
+section.card { width: 346px; }
+.previews { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; }
+.previews .piece { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 4px; padding: 0 0 8px; border: 0; overflow: hidden; font-size: 13px; line-height: 1.3; text-align: center; color: var(--parchment); background: #2c2748; clip-path: var(--pixel-corner); }
+.chances { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chances span { padding: 5px 9px; font: 15px/1 var(--font-pixel-15); color: #2b2330; background: #d6e296; }
+.chances span[data-rarity="rare"] { background: #a4cbf0; }
+.chances span[data-rarity="epic"] { background: #ffcf6a; }
+.count { margin-top: 10px; font-size: 13px; color: #6b5560; }
+.wallet { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 10px; font-size: 14px; }
+.wallet b { font: 700 19px/1.2 var(--font-pixel); color: #7a3429; }
+@media (max-width: 720px) {
+  section.card { width: auto; }
+  /* 좁은 화면에서는 이름 오른쪽에 가장 귀한 것 하나만 크게 보여 준다. */
+  .head { min-height: 150px; padding-right: 154px; }
+  .previews { position: absolute; top: 14px; right: 14px; margin: 0; grid-template-columns: var(--item-picture); }
+  .previews .piece:nth-child(2), .previews span { display: none; }
+  .previews .piece { padding: 0; }
+  .count { margin-top: 8px; }
+}

@@ -140,7 +140,7 @@ export const gamesIn = (zone: ZoneId) => Object.entries(GAMES).filter(([, at]) =
 /** 간판이 서는 모든 곳. 문 앞에서 Enter를 누르거나 간판을 누르면 들어간다. */
 export const SPOTS: readonly Spot[] = [
   ...DESTINATIONS.map(({ href, inside, title, icon, door, signY }) => ({ href: inside ?? href, title, icon, door, signY })),
-  { href: "/gacha", title: "뽑기", icon: "box", door: [14.6, -1.5], signY: 3.4 },
+  { href: "/gacha/inside", title: "뽑기", icon: "box", door: [14.6, -1.5], signY: 3.4 },
   { href: "/duel", title: "대결장", icon: "duel", door: [15, 33.4], signY: 2.4 },
   { href: "/yut/big", title: "윷놀이 큰마당", icon: "yut", door: [0, 45.2], signY: 3.6 },
   { href: "/yut/plum", title: "매화마당", icon: "yut", door: [-7.6, 48], signY: 1.6 },

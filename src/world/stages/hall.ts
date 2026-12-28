@@ -5,25 +5,12 @@ import { ICONS, isIconName, type IconName } from "@/ui/PixelIcon";
 import { paint, pixelTexture, PPU, speckled } from "../pixels";
 import { blockedIn, PODIUM, ROOMS, STAND_SIZE, STANDS, STEPS } from "../rooms";
 import type { Place, Stage, StageKit, Standing } from "../stage";
+import { arch, GOLD, trim } from "./trim";
 
 /** 전당에 세울 사람들. podium은 종합 1위부터 3위, champions는 받침대마다의 1위다. */
 export interface HallCast { podium: readonly (readonly string[])[]; champions: Readonly<Record<string, readonly string[]>> }
 
 const HALF = 22, WALL_Z = -7.3, WALL_H = 9.6, FRONT = 6.6;
-const GOLD = ["#fbe3a0", "#e0b055", "#b07a35", "#6f4629"] as const;
-type Ctx = CanvasRenderingContext2D;
-/** 빛이 위에서 드는 금빛 띠 */
-const trim = (ctx: Ctx, x: number, y: number, w: number, h: number) => {
-  GOLD.forEach((color, i) => { ctx.fillStyle = color; const at = Math.round((h * i) / 4); ctx.fillRect(x, y + at, w, Math.round((h * (i + 1)) / 4) - at); });
-};
-/** 위가 둥근 창이나 벽감. inset만큼 안쪽을 칠한다. */
-const arch = (ctx: Ctx, cx: number, top: number, w: number, h: number, color: string, inset = 0) => {
-  const r = w / 2 - inset;
-  ctx.fillStyle = color;
-  for (let y = 0; y < r; y++) { const half = Math.round(Math.sqrt(r * r - (r - y) ** 2)); ctx.fillRect(cx - half, top + inset + y, half * 2, 1); }
-  ctx.fillRect(cx - Math.round(r), top + Math.round(w / 2), Math.round(r) * 2, h - Math.round(w / 2));
-};
-
 /** 결이 흐르는 대리석 바닥. 두 색 판을 엇갈려 깔고 금빛 선으로 테를 두른다. */
 function marble(w: number, h: number) {
   const r = createRandom("hall-floor"), T = 36;

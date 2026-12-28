@@ -1,4 +1,5 @@
 import type { Rarity } from "@/modules/avatar/catalog";
+import { chestRects } from "@/modules/avatar/chest";
 
 /** 정사각형으로 그리고 화면에 맞춰 가운데만 보여 준다. 중요한 것은 모두 가운데 110칸 안에 둔다. */
 export const SCENE = 240;
@@ -15,25 +16,9 @@ const PLAIN: Tone = { light: "255 224 160", deep: "168 116 95", sparks: ["#ffe6a
 export const toneOf = (rarity: Rarity | null) => (rarity && TONES[rarity]) || PLAIN;
 
 const X = SCENE / 2, CHEST_Y = 128, MOUTH = CHEST_Y + 20;
-type Rect = readonly [color: string, x: number, y: number, w: number, h: number];
-/** 상자마다 나무와 쇠의 색이 다르다. */
-const WOODS = { mascot: ["#e08cb0", "#ffd8a8", "#a85480", "#6c3458"], hangout: ["#3c4468", "#f0c050", "#2c3050", "#1e2038"], hair: ["#b0605e", "#d88a7c", "#7c3f4a", "#5a2a38"], outfit: ["#566a9c", "#7f97c8", "#3b4a78", "#2a3458"], gala: ["#8a4470", "#c078a0", "#5f2c54", "#44203e"], treasure: ["#3f7a72", "#6fb0a0", "#2a5656", "#1e4044"], effect: ["#6a4ab0", "#a88af0", "#463080", "#2c2058"], police: ["#34508a", "#6f94d0", "#243868", "#1a2848"], legend: ["#a8702c", "#e8b85c", "#7a4a24", "#54301c"],
-  wuxia: ["#3c6c9c", "#a8d8f0", "#28486c", "#1c3048"], dessert: ["#e88ca4", "#fff0dc", "#a8586c", "#6c3848"], mood: ["#7c6cc0", "#ffd8a8", "#50448c", "#342c60"],
-  season: ["#c8708c", "#f4b8c8", "#8c4864", "#602f48"], critter: ["#5c9c64", "#a0d890", "#3c6c4c", "#284a38"], myth: ["#c89848", "#fff0b8", "#8c6430", "#604020"], folklore: ["#a83c3c", "#e88468", "#702834", "#4c1c28"],
-  night: ["#4a3868", "#8468ac", "#30244c", "#1e1834"], machine: ["#8c6444", "#c89c6c", "#5c4034", "#3c2a26"], fable: ["#c8586c", "#ffb0a8", "#8c3850", "#5c2438"], nature: ["#7c8c3c", "#c0d068", "#546030", "#384024"], adventure: ["#7c5434", "#b88850", "#543828", "#38261e"] } as const;
-
 function chest(ctx: CanvasRenderingContext2D, boxId: string, open: boolean, dx: number, dy: number, squash: number) {
-  const [wood, bright, dark, deep] = WOODS[boxId as keyof typeof WOODS] ?? WOODS.hair;
-  const lid: Rect[] = open
-    ? [["#33202a", 2, 0, 20, 9], [wood, 3, 1, 18, 6], [bright, 3, 1, 18, 1], [deep, 3, 7, 18, 1], ["#d9a441", 4, 1, 2, 7], ["#d9a441", 18, 1, 2, 7], ["#ffe6a4", 3, 9, 18, 2], ["#fff8dc", 6, 9, 12, 2]]
-    : [["#33202a", 2, 4, 20, 8], [wood, 3, 5, 18, 6], [bright, 4, 5, 16, 1], [dark, 3, 10, 18, 1], ["#d9a441", 4, 5, 2, 6], ["#d9a441", 18, 5, 2, 6], ["#fff0b8", 4, 5, 1, 2], ["#fff0b8", 18, 5, 1, 2]];
-  const body: Rect[] = [
-    ["#33202a", 1, 11, 22, 11], [dark, 2, 12, 20, 9], [wood, 2, 12, 20, 6], [bright, 2, 12, 20, 1], [dark, 2, 16, 20, 1], [deep, 2, 20, 20, 1],
-    ["#d9a441", 4, 12, 2, 9], ["#d9a441", 18, 12, 2, 9], ["#fff0b8", 4, 12, 1, 3], ["#fff0b8", 18, 12, 1, 3], ["#a8703a", 4, 19, 2, 2], ["#a8703a", 18, 19, 2, 2],
-    ["#33202a", 9, 11, 6, 6], ["#d9a441", 10, 11, 4, 5], ["#fff0b8", 10, 11, 3, 1], ["#33202a", 11, 13, 2, 2],
-  ];
   const sy = 2 - squash, sx = 2 + squash * 0.7;
-  for (const [color, x, y, w, h] of [...lid, ...body]) {
+  for (const [color, x, y, w, h] of chestRects(boxId, open)) {
     ctx.fillStyle = color;
     const x0 = Math.round(X + dx + (x - 12) * sx), x1 = Math.round(X + dx + (x + w - 12) * sx);
     const base = CHEST_Y + 44 + dy, y0 = Math.round(base - (22 - y) * sy), y1 = Math.round(base - (22 - y - h) * sy);
