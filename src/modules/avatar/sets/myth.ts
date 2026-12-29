@@ -6,7 +6,7 @@ import { dressed, each, extra, greaves, hemline, mask, pauldron, train } from ".
 import { plated, arc, feather, wheel } from "../wings";
 import { band, bell, belt, bloom, both, crescent, cuffs, diamond, ellipse, feathered, front, gloves, GOLD, heldArt, highCollar, INK, isBack, isSide, pair, petals, scales, star, tails, Z, type Point, type ThemeSet } from "./kit";
 
-// 신화 상자: 천둥의 신, 바다의 왕, 숲의 수호신, 타락한 별, 선율의 여신
+// 신들의 상자: 천둥의 신, 바다의 왕, 숲의 수호신, 타락한 별, 선율의 여신
 
 const thunder: ThemeSet = { id: "thunder-god", name: "천둥의 신", pieces: [
   [outfit("outfit.thunder-god", {

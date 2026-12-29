@@ -22,7 +22,9 @@
 .tile small[data-rarity="uncommon"] { color: #b5cd88; }
 .tile small[data-rarity="rare"] { color: #a9bdf0; }
 .tile small[data-rarity="epic"] { color: #e0b3dc; }
+.tile small[data-rarity="mythic"] { color: #ffb4d8; }
 .tile small[data-rarity="limited"] { color: #ffb8a2; }
+.perk { font-size: 13px; color: #f3dc9c; }
 .note { font-size: 13px; color: var(--lamp); }
 
 @media (max-width: 860px) {

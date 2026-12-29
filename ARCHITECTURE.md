@@ -81,7 +81,7 @@ ESLint는 9 버전을 쓴다. Next.js 설정에 포함된 React 플러그인이 
 보상   같은 트랜잭션에서 applyPoints("run:<판 id>"). 이어서 awardMissions가 방금 채운 미션을 지급한다. 그다음 awardAchievements가 업적을 지급한다. 업적은 구매 트랜잭션에서도 확인한다
 ```
 
-보상 단계와 하루 상한은 `src/games/catalog.ts`의 `reward`에 게임마다 적는다. 상한은 한국 시간 0시에 초기화되며, 실제 지급한 값은 `game_runs.reward`에 남는다. 미션은 `src/modules/missions/catalog.ts`에, 게임별 업적은 `src/modules/achievements/catalog.ts`에 적는다. 종합 랭킹에서 난이도를 얼마나 쳐줄지는 `modes`의 `weight`로 정한다. 같은 게임의 판은 한 번에 하나만 진행되므로 동시에 끝내서 상한을 넘을 수 없다.
+보상 단계와 하루 상한은 `src/games/catalog.ts`의 `reward`에 게임마다 적는다. 상한은 한국 시간 0시에 초기화되며, 실제 지급한 값은 `game_runs.reward`에 남는다. 특급·한정·신화 코디를 입고 있으면 게임 보상에만 덤이 붙는다(`src/modules/avatar/perks.ts`, 최대 30%). 덤은 서버가 `avatar_equips`를 읽어 계산하고 `reward`에 포함하며, 그 몫을 `bonus`에 따로 적어 하루 상한에서는 뺀다. 미션은 `src/modules/missions/catalog.ts`에, 게임별 업적은 `src/modules/achievements/catalog.ts`에 적는다. 종합 랭킹에서 난이도를 얼마나 쳐줄지는 `modes`의 `weight`로 정한다. 같은 게임의 판은 한 번에 하나만 진행되므로 동시에 끝내서 상한을 넘을 수 없다.
 
 | 요청 | 하는 일 |
 | --- | --- |

@@ -64,8 +64,17 @@ const inferno = (c: Fire): Effect => (s) => {
 const rising = (s: Stage, color: string, light: string) => { s.emit("glow", color, 0, 8, 0, 0.35 + 0.08 * sin(s.t * 2.4), 50); stream(s, 40, 1.5, (p, age, r) => { const a = r(1) * TAU, d = 14 + r(2) * 16; s.emit("dot", r(3) > 0.5 ? light : color, cos(a) * d, p * 34, sin(a) * d, swell(p), r(3) > 0.75 ? 2 : 1, age * 0.3); }); };
 /** 용이 지나간 자리에 남는 빛가루 */
 const coils = (s: Stage, color: string, light: string) => { s.emit("glow", color, 0, 26, -8, 0.24, 60); stream(s, 40, 1.4, (p, age, r) => { const a = (s.t - age) * 1.15 - r(1) * 6; s.emit(r(3) > 0.8 ? "twinkle" : "dot", r(2) > 0.5 ? light : color, cos(a) * 26, 27 + 15 * sin(a * 0.5 + s.t * 0.25) - p * 8 + r(2) * 5, sin(a) * 17, 1 - p, 1, age); }); };
+/** 머리카락 사이에서 반짝이는 빛 */
+const locks = (s: Stage, colors: readonly string[], shape: Shape = "twinkle") => stream(s, 9, 1.8, (p, age, r, i) => s.emit(shape, colors[i % colors.length]!, (s.facing === "side" ? -4 : 0) + (i % 2 ? 1 : -1) * (6 + r(2) * 8), 34 - r(3) * 24 - p * 4, s.facing === "back" ? 4 : 3, sin(p * Math.PI), 1, age));
 /** 효과 칸에 끼는 효과 */
 export const EFFECTS: Readonly<Record<string, Effect>> = {
+  // ---- 신화 등급 ----
+  "effect.moon-court": (s) => { rising(s, "#8c9cf4", "#ffffff"); motes(s, 14, ["#fff4c0", "#ffffff"], 54, 48, 2.6, "twinkle"); },
+  "effect.firebirds": (s) => { s.emit("glow", "#48b8f0", 0, 20, -9, 0.34, 60); for (const i of [0, 1]) stream(s, 24, 0.9, (p, age, r) => { const a = (s.t - age) * 1.4 + i * Math.PI - 0.2; s.emit("dot", pickAt(AZURE, p), cos(a) * 27 + (r(1) - 0.5) * 5, 27 - sin(a) * 19 - p * 7 + (r(2) - 0.5) * 6, sin(a) * 16, 1 - p, r(3) > 0.5 ? 2 : 1, age); }); flame(s, 22, AZURE, (r) => around(r, 24, 15), 10, 0.8, 1.4, 2); },
+  "effect.deep-shoal": (s) => { s.emit("glow", "#3898d8", 0, 22, -9, 0.4, 70); stream(s, 20, 2.4, (p, age, r) => { const a = r(1) * TAU; s.emit("bubble", "#d0f8ff", cos(a) * 26 + sin(age * 3) * 2, 2 + p * 48, sin(a) * 15, swell(p) * 0.9, 0.4 + r(3) * 0.6, age); }); for (const y of [0, 0.5]) { const p = (s.t * 0.5 + y) % 1; ring(s, "#a8f0ff", 8 + p * 22, 0.5, (1 - p) * 0.8); } },
+  "effect.thousand-spring": (s) => { rising(s, "#ff8cb4", "#ffffff"); whirl(s, 34, ["petal", "petal2"], ["#ffd4e0", "#ffffff", "#f898b4"], 3.8, 1.6); },
+  "effect.raven-court": (s) => { s.emit("glow", "#c01c48", 0, 16, -9, 0.42 + 0.08 * sin(s.t * 1.7), 68); stream(s, 26, 2, (p, age, r, i) => { const a = r(1) * TAU; s.emit(i % 3 ? "dot" : "petal", i % 3 ? (r(2) > 0.5 ? "#5c3c78" : "#d02850") : "#e02c50", cos(a) * (22 + r(3) * 8), 2 + p * 42, sin(a) * 15, swell(p), i % 3 ? 2 : 1, age); }); ring(s, "#e02c50", 26, 0.5, 0.8, { dash: 5, spin: s.t * 0.4 }); },
+  "effect.star-system": (s) => { rising(s, "#6c74f0", "#c8f0ff"); motes(s, 22, ["#ffffff", "#ffe8a0", "#a8f0ff"], 58, 52, 2.4, "twinkle"); },
   "effect.inferno": inferno(EMBER),
   "effect.azure-fire": inferno(AZURE),
   "effect.violet-fire": inferno(VIOLET),
@@ -201,9 +210,40 @@ const petAt = (s: Stage, x: number) => (s.facing === "back" ? -x : x);
 const petGlow = (s: Stage, y: number, body: string, light: string, n = 7) => { const x = petAt(s, -23); s.emit("glow", body, x, y, 1, 0.5 + 0.1 * sin(s.t * 3), 22); stream(s, n, 1.3, (p, age, r) => s.emit("dot", light, x + (r(1) - 0.5) * 13, y - 4 + p * 13, 2, 1 - p, 1, age)); };
 const crownGlow = (s: Stage, y: number, color: string, light: string) => { s.emit("glow", color, 0, y, 1, 0.42 + 0.1 * sin(s.t * 2.6), 24); stream(s, 4, 1.2, (p, age, r) => s.emit("star", light, (r(1) - 0.5) * 20, y + (r(2) - 0.4) * 9, 3, sin(p * Math.PI), 0.8, age)); };
 /** 옷자락에서 피어오르는 빛 */
-const drift = (s: Stage, colors: readonly string[], n = 12, shape: Shape = "dot") => stream(s, n, 1.9, (p, age, r, i) => s.emit(shape, colors[i % colors.length]!, (r(1) - 0.5) * 24, 2 + r(2) * 16 + p * 9, r(3) > 0.4 ? 3 : -3, swell(p), 1, age));
+const drift = (s: Stage, colors: readonly string[], n = 12, shape: Shape = "dot") => stream(s, n, 1.9, (p, age, r, i) => s.emit(shape, colors[i % colors.length]!, (i % 2 ? 1 : -1) * (7 + r(1) * 7), 2 + r(2) * 16 + p * 9, r(3) > 0.4 ? 3 : -3, swell(p), 1, age));
 
 export const ITEM_EFFECTS: Readonly<Record<string, Effect>> = {
+  // ---- 신화 등급 ----
+  "outfit.lunar-empress": (s) => drift(s, ["#ffffff", "#c8d0ff", "#ffe8a0"], 7, "twinkle"),
+  "hat.lunar-crown": (s) => crownGlow(s, 45, "#a8b8ff", "#fff4c0"),
+  "hair.lunar-empress": (s) => locks(s, ["#ffffff", "#c8d0ff"]),
+  "back.lunar-throne": (s) => { const b = s.facing === "side" ? -9 : 0; s.emit("glow", "#b0bcff", b, 34, -11, 0.55 + 0.08 * sin(s.t * 1.4), 78); motes(s, 18, ["#ffffff", "#ffe8a0", "#c8d0ff"], 58, 48, 2.8, "twinkle"); },
+  "hand.lunar-scepter": (s) => orb(s, { tilt: 10 }, 30, "#fff4c0", "#8ca0ff"),
+  "outfit.solar-phoenix": (s) => flame(s, 22, EMBER, (r) => [(r(1) - 0.5) * 30, 2 + r(2) * 6, r(3) > 0.5 ? 4 : -4], 14, 0.9, 1.6, 2),
+  "hat.solar-crown": (s) => { crownGlow(s, 46, "#ff9838", "#fff0a8"); flame(s, 14, EMBER, (r) => [(r(1) - 0.5) * 20, 44 + r(2) * 6, -2], 9, 0.7, 1.2, 2); },
+  "hair.solar-phoenix": (s) => locks(s, ["#ffe890", "#ff9c48"], "dot"),
+  "back.solar-wings": (s) => { const b = s.facing === "side" ? -9 : 0; s.emit("glow", "#ff8c30", b, 40, -11, 0.6 + 0.1 * sin(s.t * 2.4), 80); stream(s, 44, 1.7, (p, age, r) => s.emit("dot", pickAt(EMBER, p), b + (r(1) - 0.5) * 62, 44 - r(2) * 30 + p * 14, s.facing === "back" ? 9 : -8, swell(p), r(3) > 0.6 ? 2 : 1, age)); },
+  "hand.solar-blade": (s) => blaze(s, { tilt: 17 }, 8, 42, EMBER, 46),
+  "outfit.abyss-sovereign": (s) => drift(s, ["#c8fcff", "#f8b8e8", "#ffffff"], 6, "bubble"),
+  "hat.abyss-crown": (s) => crownGlow(s, 45, "#58d0e8", "#ffd0f0"),
+  "hair.abyss-sovereign": (s) => locks(s, ["#c8fcff", "#f0b0f0"]),
+  "back.abyss-jelly": (s) => { const b = s.facing === "side" ? -9 : 0; s.emit("glow", "#48c8e8", b, 48, -11, 0.6 + 0.12 * sin(s.t * 1.9), 72); s.emit("glow", "#d878e0", b, 20, -11, 0.34, 56); motes(s, 22, ["#d8ffff", "#ffc8f0", "#a8d8ff"], 56, 50, 2.8); },
+  "hand.abyss-trident": (s) => { edge(s, { tilt: 11 }, 26, 45, "#e8ffff", "#48b8e8"); orb(s, { tilt: 11 }, 25.6, "#ffe0f4", "#e878c8"); },
+  "outfit.thousand-spring": (s) => drift(s, ["#ffffff", "#ffc0d4"], 7, "petal"),
+  "hat.blossom-crown": (s) => crownGlow(s, 45, "#f898b8", "#ffffff"),
+  "hair.thousand-spring": (s) => locks(s, ["#ffffff", "#ffc8dc"], "petal"),
+  "back.blossom-wings": (s) => { const b = s.facing === "side" ? -9 : 0; s.emit("glow", "#ff90b4", b, 30, -11, 0.45, 76); stream(s, 26, 3, (p, age, r, i) => s.emit(floor(age * 4 + i) % 2 ? "petal" : "petal2", i % 3 ? "#ffd0de" : "#ffffff", b + (r(1) - 0.5) * 60 + sin(age * 2 + i) * 4, 48 - r(2) * 14 - p * 38, s.facing === "back" ? 9 : r(3) > 0.7 ? 6 : -7, swell(p), 1, age)); },
+  "hand.blossom-parasol": (s) => stream(s, 16, 2.6, (p, age, r, i) => { const [x, y] = hand(s, { tilt: 12 }, (r(1) - 0.5) * 34, 25); s.emit(i % 2 ? "petal" : "petal2", i % 3 ? "#ffd0de" : "#ffffff", x + sin(age * 2.4 + i) * 3, y - p * 34, 4, swell(p), 1, age); }),
+  "outfit.rose-monarch": (s) => drift(s, ["#e02c50", "#8c1838"], 6, "petal"),
+  "hat.thorn-crown": (s) => crownGlow(s, 45, "#e02850", "#ffb0c0"),
+  "hair.rose-monarch": (s) => locks(s, ["#ff90a8", "#e02c50"]),
+  "back.rose-wings": (s) => { const b = s.facing === "side" ? -9 : 0; s.emit("glow", "#d81c48", b, 38, -11, 0.55 + 0.1 * sin(s.t * 2), 78); stream(s, 24, 2.8, (p, age, r, i) => s.emit(floor(age * 4 + i) % 2 ? "petal" : "petal2", i % 3 ? "#d02448" : "#6c1030", b + (r(1) - 0.5) * 60 + sin(age * 2 + i) * 3, 46 - r(2) * 16 - p * 34, s.facing === "back" ? 9 : r(3) > 0.7 ? 6 : -7, swell(p), 1, age)); },
+  "hand.rose-scythe": (s) => { edge(s, { tilt: 9 }, 8, 38, "#ffd0d8", "#d02850"); stream(s, 9, 2.2, (p, age, r, i) => { const [x, y] = hand(s, { tilt: 9 }, -4 - r(1) * 20, 40); s.emit(i % 2 ? "petal" : "petal2", "#e02c50", x + sin(age * 3 + i) * 2, y - p * 30, 4, swell(p), 1, age); }); },
+  "outfit.astral-guide": (s) => drift(s, ["#ffffff", "#a8f0ff", "#ffb0ec"], 8, "twinkle"),
+  "hat.astral-crown": (s) => crownGlow(s, 48, "#8c90ff", "#fff4c0"),
+  "hair.astral-guide": (s) => locks(s, ["#ffffff", "#a8f0ff", "#ffb8ec"]),
+  "back.astral-wings": (s) => { const b = s.facing === "side" ? -9 : 0; s.emit("glow", "#7c78ff", b, 38, -11, 0.55 + 0.1 * sin(s.t * 1.6), 80); s.emit("glow", "#e078d8", b, 16, -11, 0.28, 50); motes(s, 26, ["#ffffff", "#a8f0ff", "#ffe8a0", "#ffb0ec"], 62, 50, 2.4, "twinkle"); },
+  "hand.astral-staff": (s) => orb(s, { tilt: 10 }, 32, "#ffffff", "#8c78ff"),
   "glasses.reindeer-head": (s) => { if (s.facing === "back") return; const x = s.facing === "side" ? 8 : 0, beat = 0.6 + 0.4 * sin(s.t * 3.4); s.emit("glow", "#ff5050", x, 25, 9, 0.6 * beat, 17); s.emit("twinkle", "#ffd8d0", x + 1, 26, 10, max(0, sin(s.t * 1.7)), 1); },
   "accessory.jingle-harness": (s) => stream(s, 5, 1.8, (p, age, r) => s.emit("twinkle", "#ffe08a", (r(1) - 0.5) * 18, 13 + (r(2) - 0.5) * 6, s.facing === "back" ? -8 : 8, sin(p * Math.PI), 1, age)),
   "glasses.pink-magical-head": (s) => stream(s, 7, 2, (p, age, r) => s.emit(r(3) > 0.5 ? "star" : "twinkle", ["#ffd0e8", "#d8a0f8", "#fff4b8"][floor(r(4) * 3)]!, (r(1) - 0.5) * 38, 22 + r(2) * 20, 6, sin(p * Math.PI), 0.9, age)),

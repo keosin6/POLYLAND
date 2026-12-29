@@ -19,8 +19,8 @@ import * as m from "./moods";
 import { HANGOUTS, KEEPSAKES, MASCOTS, RELICS, THEME_SETS } from "./sets";
 import * as w from "./wings";
 
-export type Rarity = "common" | "uncommon" | "rare" | "epic" | "limited";
-export const RARITY_NAMES: Readonly<Record<Rarity, string>> = { common: "일반", uncommon: "고급", rare: "희귀", epic: "특급", limited: "한정" };
+export type Rarity = "common" | "uncommon" | "rare" | "epic" | "mythic" | "limited";
+export const RARITY_NAMES: Readonly<Record<Rarity, string>> = { common: "일반", uncommon: "고급", rare: "희귀", epic: "특급", mythic: "신화", limited: "한정" };
 /** 그림이 있는 칸과 순서. 상점과 도감이 쓴다. */
 export const DRAWN_SLOTS = [
   ["hair", "머리"], ["face", "얼굴"], ["outfit", "옷"], ["shoes", "신발"], ["hat", "모자"], ["glasses", "안경"], ["accessory", "소품"], ["back", "등 장식"], ["hand", "손에 든 것"], ["pet", "친구"], ["effect", "효과"], ["background", "배경"],
@@ -450,6 +450,7 @@ export const ITEMS: readonly CatalogItem[] = [
   backdrop("background.sunset-rooftop", "노을 지는 옥상", "uncommon", null),
   backdrop("background.cozy-room", "벽난로가 있는 방", "uncommon", null),
   backdrop("background.autumn-gate", "단풍 든 홍살문", "uncommon", null),
+  ...THEME_SETS.flatMap(({ effect: e }) => (e ? [effect(e[0].slice("effect.".length), e[1], "mythic")] : [])),
   ...[...THEME_SETS.flatMap((set) => set.pieces), ...RELICS, ...MASCOTS, ...HANGOUTS, ...KEEPSAKES].map(([part, name, rarity, color]) => (color ? hair(part, name, color, rarity, null) : item(part, name, rarity, null))),
 ];
 

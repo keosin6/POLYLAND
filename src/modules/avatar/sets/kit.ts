@@ -11,7 +11,7 @@ import { back as backPart } from "../wings";
  * 좌표는 48x60 밑그림 기준이고, stamp와 heldArt의 글자 그림만 점 단위(32x40)다.
  */
 export type Piece = readonly [part: DrawnPart, name: string, rarity: Rarity, hairColor?: string];
-export interface ThemeSet { id: string; name: string; pieces: readonly Piece[] }
+export interface ThemeSet { id: string; name: string; pieces: readonly Piece[]; /** 세트에 딸린 신화 등급 효과 */ effect?: readonly [id: string, name: string] }
 
 export const GOLD = "#e9b659", PALE = "#fff0b8", INK = "#1d1826", cloth = "cloth" as const;
 export const isBack = (b: Brush) => b.facing === "back";

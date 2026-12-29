@@ -1,12 +1,15 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db";
-import { gameBests, gameRuns, games } from "@/db/schema";
+import { avatarEquips, gameBests, gameRuns, games, items, userItems } from "@/db/schema";
 import { core2048, slide } from "@/games/2048/core";
 import { findGame, GAME_CATALOG, rewardFor } from "@/games/catalog";
 import type { MineState, MineView } from "@/games/minesweeper/core";
 import { fishingCore } from "@/games/fishing/core";
 import { reactionCore } from "@/games/reaction/core";
+import { findItem } from "@/modules/avatar/catalog";
+import { lookPerk, MOST_PERK } from "@/modules/avatar/perks";
+import { setLook, THEME_SETS } from "@/modules/avatar/sets";
 import { applyInput, finishRun, getBests, getRecentRuns, getRewardToday, getSuggestedGame, startRun, syncRun } from "@/modules/runs/runs";
 import { auditPoints } from "@/modules/points/audit";
 import { getPointHistory } from "@/modules/points/history";
@@ -45,6 +48,39 @@ async function react(userId: string, time: number, start: number) {
   return finishRun(db, userId, run.runId, log, at(start + 60_000));
 }
 
+describe("귀한 코디의 덤", () => {
+  const wear = async (user: string, ids: readonly string[]) => { for (const id of ids) { await db.insert(userItems).values({ userId: user, itemId: id, source: "box" }).onConflictDoNothing(); await db.insert(avatarEquips).values({ userId: user, slot: findItem(id)!.slot, itemId: id }); } };
+  const pieces = setLook(THEME_SETS.find((s) => s.id === "lunar-empress")!);
+  beforeAll(async () => { await db.insert(items).values(pieces.map((id) => { const { slot, name, rarity } = findItem(id)!; return { id, slot, name, rarity }; })); });
+
+  it("입고 있는 만큼 더 받고, 하루 상한은 덤을 빼고 센다", async () => {
+    const plain = await newUser(), fancy = await newUser(); await wear(fancy, pieces);
+    expect(lookPerk(pieces)).toBe(MOST_PERK);
+    const without: Awaited<ReturnType<typeof react>>[] = [], withPerk: typeof without = [];
+    for (let i = 0; i < 7; i++) { without.push(await react(plain, 250, i * 61_000)); withPerk.push(await react(fancy, 250, i * 61_000)); }
+    const pay = (rs: typeof without) => rs.map((r) => r.status === "verified" && [r.reward, r.bonus, r.capped]);
+    expect(pay(without)).toEqual([...Array(5).fill([6, 0, false]), [0, 0, true], [0, 0, true]]);
+    // 6포인트의 30%는 1.8이라 2포인트로 올린다. 상한을 채운 뒤에는 덤도 없다.
+    expect(pay(withPerk)).toEqual([...Array(5).fill([8, 2, false]), [0, 0, true], [0, 0, true]]);
+    expect(await getRewardToday(db, fancy, "reaction", at(8 * 61_000))).toBe(30);
+    expect(await getBalance(db, fancy) - (await getBalance(db, plain))).toBe(10);
+    expect((await auditPoints(db)).problems).toEqual([]);
+  });
+
+  it("끝난 판을 다시 보내도 처음 받은 값 그대로다", async () => {
+    const user = await newUser(); await wear(user, pieces.slice(0, 1));
+    const run = await startRun(db, user, "reaction", "default", T0), log = { events: Array.from({ length: 5 }, () => ({ tick: 0, input: 250 })), endTick: 0 };
+    const first = await finishRun(db, user, run.runId, log, at(60_000)); expect(first).toMatchObject({ reward: 7, bonus: 1 });
+    await db.delete(avatarEquips).where(eq(avatarEquips.userId, user));
+    expect(await finishRun(db, user, run.runId, log, at(61_000))).toMatchObject({ reward: 7, bonus: 1 }); expect(await row(run.runId)).toMatchObject({ reward: 7, bonus: 1 });
+  });
+
+  it("덤은 보상보다 클 수 없다", async () => {
+    const user = await newUser(), run = await startRun(db, user, "reaction", "default", T0);
+    await expect(db.update(gameRuns).set({ bonus: 5 }).where(eq(gameRuns.id, run.runId))).rejects.toThrow();
+  });
+});
+
 describe("다시 계산하는 게임", () => {
   it("한 마리도 못 잡은 낚시는 거부가 아니라 기록 없는 판이 된다", async () => {
     const user = await newUser();
@@ -65,7 +101,7 @@ describe("다시 계산하는 게임", () => {
     const user = await newUser();
     const run = await startRun(db, user, "2048", "default", T0);
     const { log, score } = play2048(run.seed!, 60);
-    expect(await finishRun(db, user, run.runId, log, at(60_000))).toEqual({ status: "verified", score, isBest: true, previousBest: null, reward: rewardFor(findGame("2048")!, "default", score), capped: false, missions: [], achievements: [] });
+    expect(await finishRun(db, user, run.runId, log, at(60_000))).toEqual({ status: "verified", score, isBest: true, previousBest: null, reward: rewardFor(findGame("2048")!, "default", score), bonus: 0, capped: false, missions: [], achievements: [] });
     expect(await finishRun(db, user, run.runId, { events: [], endTick: 0 }, at(61_000))).toMatchObject({ status: "verified", score });
     expect(await getRecentRuns(db, user, 5)).toHaveLength(1);
   });

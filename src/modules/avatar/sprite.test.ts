@@ -182,10 +182,10 @@ describe("랜덤 상자", () => {
     }
   });
 
-  it("처음 열 때 등급별 확률은 고급 60%, 희귀 30%, 특급 10%다", () => {
+  it("처음 열 때 등급별 확률은 고급 60, 희귀 30, 특급 10이고, 신화가 든 상자는 신화 3을 더해 나눈다", () => {
     for (const box of BOXES) {
       const sum = (rarity: string) => boxOdds(box, new Set()).filter((o) => findItem(o.id)!.rarity === rarity).reduce((n, o) => n + o.chance, 0);
-      expect([sum("uncommon"), sum("rare"), sum("epic")].map((n) => Math.round(n * 100))).toEqual([60, 30, 10]);
+      expect([sum("uncommon"), sum("rare"), sum("epic"), sum("mythic")].map((n) => Math.round(n * 100)), box.name).toEqual(sum("mythic") ? [58, 29, 10, 3] : [60, 30, 10, 0]);
     }
   });
 });

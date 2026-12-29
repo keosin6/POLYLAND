@@ -6,6 +6,7 @@ section.card { width: 346px; }
 .chances span { padding: 5px 9px; font: 15px/1 var(--font-pixel-15); color: #2b2330; background: #d6e296; }
 .chances span[data-rarity="rare"] { background: #a4cbf0; }
 .chances span[data-rarity="epic"] { background: #ffcf6a; }
+.chances span[data-rarity="mythic"] { background: linear-gradient(100deg, #ffc4dc, #d8bcf8 55%, #b0dcf8); }
 .count { margin-top: 10px; font-size: 13px; color: #6b5560; }
 .wallet { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 10px; font-size: 14px; }
 .wallet b { font: 700 19px/1.2 var(--font-pixel); color: #7a3429; }

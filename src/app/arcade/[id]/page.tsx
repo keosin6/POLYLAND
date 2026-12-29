@@ -10,6 +10,7 @@ import { formatKst } from "@/lib/time";
 import { requireUser } from "@/modules/auth/session";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { titleOf } from "@/modules/avatar/catalog";
+import { lookPerk } from "@/modules/avatar/perks";
 import { getBoards } from "@/modules/ranking/ranking";
 import { getBests, getRecentRuns, getRewardToday } from "@/modules/runs/runs";
 import { AvatarPreview } from "@/ui/AvatarPreview";
@@ -89,6 +90,7 @@ export default async function GamePage({ params }: Props) {
                   </div>
                 )))}
                 <div><dt>오늘 받은 포인트</dt><dd>{rewardToday} / {game.reward.dailyCap}</dd></div>
+                <div><dt>코디 덤 (하루 상한과 따로)</dt><dd>+{lookPerk(equipped)}%</dd></div>
               </dl>
             </>
           )}

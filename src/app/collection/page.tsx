@@ -74,7 +74,7 @@ function SetDex({ owned, worn }: { owned: ReadonlySet<string>; worn: readonly st
                   <SetPicture set={set} worn={worn} scale={3} />
                   <div>
                     <strong>{set.name}</strong> <b>{got} / {ids.length}</b>
-                    <ul>{set.pieces.map(([part, name]) => <li key={part.id} data-owned={owned.has(part.id)}>{name}{owned.has(part.id) && <span className={styles.hidden}> 보유 중</span>}</li>)}</ul>
+                    <ul>{ids.map((id) => <li key={id} data-owned={owned.has(id)}>{findItem(id)!.name}{owned.has(id) && <span className={styles.hidden}> 보유 중</span>}</li>)}</ul>
                   </div>
                 </li>
               );

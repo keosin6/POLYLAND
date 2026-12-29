@@ -106,9 +106,24 @@ function tail(s: PlateStage, art: ArtName, root: V3, angle: number, long: number
   s.ribbon(art, along(path, () => wide));
 }
 
-const fish = (s: PlateStage, art: ArtName, a: number, y: number, rx: number, rz: number, long: number, tall: number, wag: number, speed: number) => {
+/** 뿌리(왼쪽 아래)를 축으로 접었다 펴는 날개 한 짝. angle은 위로 든 각이다. */
+const wingAt = (s: PlateStage, art: ArtName, side: number, y: number, w: number, angle: number, z: number, more: Partial<Plate> = {}) => {
+  const aside = s.facing === "side", k = aside ? 0.72 : 1, u = w * 0.42, v = w * 0.2, x = u * cos(angle) - v * sin(angle), h = u * sin(angle) + v * cos(angle);
+  s.plate(art, { x: (aside ? -3 : 0) + side * (2 + x * k), y: y + h, z, w: side * w, h: w, sx: k, roll: side * angle, ...more });
+};
+/** 기운 궤도의 높이. 앞을 지날 때는 낮고 뒤를 지날 때는 높아서 얼굴을 가리지 않는다. */
+const tilted = (a: number, y: number, lean: number) => y - sin(a) * lean;
+const sides = (s: PlateStage) => (s.facing === "side" ? [-1] : [-1, 1]);
+/** 몸 둘레를 나는 새. 진행 방향을 보고, 앞뒤에서 방향을 바꿀 때도 납작해지지 않는다. */
+const flyer = (s: PlateStage, body: ArtName, wing: ArtName, a: number, y: number, size: number, beat: number) => {
+  const x = cos(a) * 27, z = sin(a) * 16, turn = -sin(a), way = (turn < 0 ? -1 : 1) * max(0.72, abs(turn)), flap = sin(s.t * beat + a);
+  s.plate(wing, { x: x - way * size * 0.1, y: y + size * (0.34 + flap * 0.16), z: z - 0.4, w: -way * size * 0.9, h: size * 0.95 * (0.55 + 0.45 * flap) || 1, alpha: 1 });
+  s.plate(body, { x, y, z, w: way * size, h: size, roll: way * 0.12 * flap });
+  s.plate(wing, { x: x - way * size * 0.24, y: y + size * (0.3 + flap * 0.2), z: z + 0.4, w: -way * size, h: size * (0.6 + 0.4 * flap) });
+};
+const fish = (s: PlateStage, art: ArtName, a: number, y: number, rx: number, rz: number, long: number, tall: number, wag: number, speed: number, n = 12) => {
   // 궤도 위에 몸을 누여 헤엄치게 하고, 꼬리로 갈수록 크게 흔든다.
-  const n = 12, path = Array.from({ length: n + 1 }, (_, i): V3 => { const k = i / n, b = a - (k * long) / rx, swing = sin(s.t * speed - k * 3.6) * wag * k * k; return [cos(b) * (rx + swing), y + sin(b * 2 + s.t) * 1.2, sin(b) * rz + swing * 0.7]; });
+  const path = Array.from({ length: n + 1 }, (_, i): V3 => { const k = i / n, b = a - (k * long) / rx, swing = sin(s.t * speed - k * 3.6) * wag * k * k; return [cos(b) * (rx + swing), y + sin(b * 2 + s.t) * 1.2, sin(b) * rz + swing * 0.7]; });
   s.ribbon(art, path.map(([x, v, z]) => [[x, v + tall / 2, z], [x, v - tall / 2, z]] as const));
 };
 
@@ -200,6 +215,63 @@ export const PLATES: Readonly<Record<string, Choreography>> = {
   "back.aurora-ribbon": (s) => { const { z } = onBack(s), k = s.facing === "side" ? 0.45 : 1; for (const b of [1, 0]) { const path = Array.from({ length: 27 }, (_, i): V3 => { const u = i / 26 - 0.5; return [u * 64 * k - (k < 1 ? 8 : 0), 25 + b * 5 + abs(u) * abs(u) * 62 + sin(u * 9 + s.t * 1.7 + b * 1.5) * 4, z - b * 0.3]; }); s.ribbon("silk", along(path, (q) => (13 + 3 * sin(q * 9 + s.t * 1.3)) * (1 - pow(abs(q * 2 - 1), 3) * 0.94)), 0.95 - b * 0.3); } },
   "effect.aurora": (s) => { for (const b of [2, 1, 0]) s.ribbon("aurora", Array.from({ length: 25 }, (_, i) => { const u = i / 24, x = (u - 0.5) * 68, sway = sin(u * 6 + s.t * 0.9 + b * 2.1), tall = 22 + 8 * sin(u * 9 - s.t * 1.2 + b), low = 25 + b * 6 + sway * 5; return [[x + sway * 3, low + tall, -11 - b], [x, low, -11 - b]] as const; }), 0.85 - b * 0.16, true); },
   "effect.heaven": (s) => { for (let i = 0; i < 5; i++) s.plate("beam", { x: (i - 2) * 7, y: 32, z: -11, w: 18 + (i % 2) * 6, h: 66, roll: (i - 2) * -0.07 + 0.03 * sin(s.t * 0.6 + i), alpha: 0.6 + 0.35 * sin(s.t * 1.1 + i * 2.3), light: true }); s.plate("light-halo", { y: 0.6, z: 0, w: 48, lay: PI / 2, turn: s.t * 0.3, alpha: 0.9 }); },
+  // ---- 신화 등급 ----
+  "back.lunar-throne": (s) => {
+    const p = onBack(s), k = s.facing === "side" ? 0.5 : 1, breath = sin(s.t * 1.1);
+    s.plate("lunar-ring", { ...p, y: 34, w: 63 + breath, turn: s.t * 0.22 }); s.plate("empress-moon", { ...p, y: 34, z: p.z + 0.2, w: 45, turn: 0.04 * sin(s.t * 0.5) });
+    // 어깨에서 흘러내려 바람을 타는 천의
+    for (const side of sides(s)) for (const [i, y] of [30, 24].entries()) { const path = Array.from({ length: 19 }, (_, j): V3 => { const q = j / 18, wave = sin(s.t * 1.5 - q * 5 + i * 1.6 + side); return [p.x + side * k * (5 + 25 * sin(q * 1.9) - i * 3) + wave * q * 2, y + 15 * sin(q * PI) * (1 - i * 0.7) - q * q * (24 - i * 6) + wave * 2.4 * q, p.z + 0.5 + i * 0.1]; }); s.ribbon("moon-silk", along(path, (q) => 8.5 * (1 - pow(q, 4) * 0.75))); }
+  },
+  "effect.moon-court": (s) => {
+    s.plate("lunar-ring", { y: 0.6, z: 0, lay: PI / 2, w: 60, turn: s.t * 0.4, alpha: 0.95 });
+    for (let i = 0; i < 8; i++) { const a = s.t * 0.8 + (i / 8) * TAU, size = 11 + 3 * sin(i * 0.8 + s.t); s.plate("moon-pearl", { x: cos(a) * 28, y: tilted(a, 26, 17) + 2 * sin(s.t * 2 + i), z: sin(a) * 17, w: size }); }
+    const a = -s.t * 1.1; s.ribbon("moon-silk", hoop(a, a + 4.2, 26, 25, 15, 6, (q) => tilted(q, 21, 15)), 0.95);
+  },
+  "back.solar-wings": (s) => {
+    const p = onBack(s), flap = sin(s.t * 1.7), z = s.facing === "back" ? 8 : -9, k = s.facing === "side" ? 0.5 : 1;
+    s.plate("sun-crest", { ...p, y: 45, z: -10, w: 38 + 2 * sin(s.t * 2.4), turn: s.t * 0.3 });
+    for (const [i, side] of (s.facing === "side" ? [-1, -0.4] : [-1, 1, -0.4, 0.4]).entries()) { const path = Array.from({ length: 15 }, (_, j): V3 => { const q = j / 14; return [p.x + side * k * (3 + 19 * pow(q, 1.3)) + sin(s.t * 1.8 - q * 3.4 + i) * 3 * q, 22 - q * 21 + sin(s.t * 1.3 + i) * q * 2, z - 0.6]; }); s.ribbon("sun-plume", along(path, () => 10)); }
+    for (const side of sides(s)) { wingAt(s, "sun-wing", side, 19, 31, -0.62 + flap * 0.1, z - 0.3); wingAt(s, "sun-wing", side, 24, 43, 0.02 + flap * 0.16, z); }
+  },
+  "effect.firebirds": (s) => {
+    for (const i of [0, 1]) { const a = s.t * 1.4 + i * PI, high = (q: number) => tilted(q, 27, 19); const path = Array.from({ length: 13 }, (_, j): V3 => { const q = a - 0.3 - j * 0.1; return [cos(q) * 27, high(q) - 1 + sin(j * 0.7 - s.t * 6) * 0.9, sin(q) * 16]; }); s.ribbon("blue-flame", along(path, () => 10), 1, true); flyer(s, "firebird", "blue-wing", a, high(a), 23, 8); }
+  },
+  "back.abyss-jelly": (s) => {
+    const p = onBack(s), k = s.facing === "side" ? 0.55 : 1, pulse = sin(s.t * 1.9), y = 39 + pulse * 1.4;
+    for (let i = 0; i < 7; i++) { const u = (i - 3) / 3, path = Array.from({ length: 17 }, (_, j): V3 => { const q = j / 16; return [p.x + k * u * (17 + 11 * q - pulse * 2 * q) + sin(s.t * 1.7 - q * 4.6 + i * 1.3) * 4.4 * q, y - 2 - q * (34 - abs(u) * 6), p.z - 0.2 - (i % 2) * 0.2]; }); s.ribbon("jelly-arm", along(path, () => (i % 2 ? 6.5 : 8.5))); }
+    s.plate("jelly-bell", { ...p, y: y + 7, z: p.z + 0.3, w: 53 - pulse * 3, h: 36 + pulse * 3, turn: 0.04 * sin(s.t * 0.9) });
+  },
+  "effect.deep-shoal": (s) => {
+    for (let i = 0; i < 9; i++) { const ring = i % 3, a = s.t * (1.15 + ring * 0.16) + (i / 9) * TAU + ring * 0.5; fish(s, "glow-fish", a, (ring < 2 ? tilted(a, 15 + ring * 13, 8 + ring * 8) : 50) + 2 * sin(s.t * 1.4 + i), 25 + ring * 1.6, 15 + ring, 12.5, 8.4, 1.5, 9, 6); }
+    for (const b of [0, 1]) { const a = s.t * (b ? -1 : 1.2) + b * 2; s.ribbon("water", hoop(a, a + 3.6, 18, 24, 15, 8, (q) => (b ? tilted(q, 30, 24) : 5) + sin(q * 2 + s.t * 2) * 1.6), 0.9); }
+  },
+  "back.blossom-wings": (s) => {
+    const z = s.facing === "back" ? 8 : -9;
+    for (const side of sides(s)) for (const [i, [angle, w]] of ([[-0.95, 29], [0.5, 36], [-0.24, 40]] as const).entries()) wingAt(s, "blossom-bough", side, 19 + (i === 1 ? 5 : 2), w, angle + sin(s.t * 1.1 + i * 1.4) * 0.06, z - 0.6 + i * 0.3);
+  },
+  "effect.thousand-spring": (s) => {
+    const open = 0.5 + 0.5 * sin(s.t * 0.9); s.plate("great-blossom", { y: 0.6, z: 0, lay: PI / 2, w: 58 + 6 * open, turn: s.t * 0.3 }); s.plate("great-blossom", { y: 1, z: 0, lay: PI / 2, w: 30 + 5 * open, turn: -s.t * 0.5 });
+    for (const b of [0, 1]) { const a = s.t * 0.85 + b * PI; s.ribbon("garland", hoop(a, a - 2.9, 26, 27, 16, 10, (q) => tilted(q, 24, 17) + sin(q * 3 + s.t * 1.4) * 1.5)); }
+  },
+  "back.rose-wings": (s) => {
+    const p = onBack(s), flap = sin(s.t * 1.4), z = s.facing === "back" ? 8 : -9;
+    s.plate("great-rose", { ...p, y: 41, z: -10, w: 39 + 1.6 * sin(s.t * 2), turn: 0.16 * sin(s.t * 0.5) });
+    for (const side of sides(s)) { wingAt(s, "rose-wing", side, 17, 30, -0.55 + flap * 0.08, z - 0.3); wingAt(s, "rose-wing", side, 21, 40, 0 + flap * 0.15, z); }
+  },
+  "effect.raven-court": (s) => {
+    for (const b of [0, 1]) { const a = s.t * 0.5 + b * PI; s.ribbon("thorn-vine", hoop(a, a + 2.7, 28, 27, 15, 9.5, (q) => tilted(q, 23, 16) + sin(q * 2.2 + s.t) * 1.2)); }
+    for (let i = 0; i < 3; i++) { const a = s.t * 1.25 + (i / 3) * TAU; flyer(s, "raven", "raven-wing", a, tilted(a, 30, 21) + 3 * sin(i * 2.1 + s.t), 19, 9 + i); }
+  },
+  "back.astral-wings": (s) => {
+    const p = onBack(s), flap = sin(s.t * 1.3), z = s.facing === "back" ? 8 : -9;
+    s.plate("star-compass", { ...p, y: 41, z: -10, w: 43, turn: -s.t * 0.35 });
+    for (const side of sides(s)) { wingAt(s, "star-wing", side, 16, 29, -0.75 + flap * 0.07, z - 0.4); wingAt(s, "star-wing", side, 20, 37, -0.3 + flap * 0.1, z - 0.2); wingAt(s, "star-wing", side, 24, 44, 0.14 + flap * 0.14, z); }
+  },
+  "effect.star-system": (s) => {
+    for (const [i, art, rx, y, size, speed] of [[0, "tiny-world", 27, 30, 15, 0.9], [1, "ember-world", 23, 13, 12, -1.3], [2, "planet", 29, 46, 13, 0.7]] as const) { const a = s.t * speed + i * 2.2, x = cos(a) * rx, z = sin(a) * rx * 0.6, v = tilted(a, y * 0.5 + 14, 17); s.plate(art, { x, y: v, z, w: size, turn: 0.2 }); if (i === 2) s.plate("planet-ring", { x, y: v, z: z + 0.2, w: 21, sy: 0.34, roll: 0.36 }); }
+    for (const b of [0, 1]) { const a = s.t * (1.9 + b * 0.3) + b * 2.6; s.ribbon("comet", hoop(a, a - 2, 18, 28 - b * 4, 17 - b * 2, 7, (q) => tilted(q, 24, b ? 20 : 15)), 1, true); }
+    s.plate("star-compass", { y: 0.6, z: 0, lay: PI / 2, w: 56, turn: s.t * 0.3 });
+  },
   "back.great-wave": (s) => {
     const p = onBack(s), swell = sin(s.t * 1.2);
     s.plate("wave-back", { ...p, x: p.x + 3 * sin(s.t * 0.8) * p.sx, y: 25 + swell, z: p.z - 0.4, w: -60, h: 56, alpha: 0.9 });

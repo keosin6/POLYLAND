@@ -5,7 +5,7 @@ import { at, users } from "./identity";
 
 export const pointReason = pgEnum("point_reason", ["game_reward", "mission_reward", "achievement_reward", "purchase", "refund", "admin_adjust", "box", "attendance", "bet", "payout", "fine", "errand", "gift", "event"]);
 export const avatarSlot = pgEnum("avatar_slot", AVATAR_SLOTS);
-export const itemRarity = pgEnum("item_rarity", ["common", "uncommon", "rare", "epic", "limited"]);
+export const itemRarity = pgEnum("item_rarity", ["common", "uncommon", "rare", "epic", "limited", "mythic"]);
 export const itemSource = pgEnum("item_source", ["starter", "purchase", "achievement", "event", "admin", "box"]);
 
 /** 현재 잔액. 직접 고치지 말고 modules/points/ledger.ts의 applyPoints만 사용한다. */

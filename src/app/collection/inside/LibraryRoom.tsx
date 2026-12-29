@@ -47,7 +47,7 @@ export function LibraryRoom({ worn, entries, from }: { worn: readonly string[]; 
       ) : shown ? (
         <section className={styles.board} data-side={side} role="dialog" aria-label={shown.set.name}>
           <header><h2>{shown.set.name}</h2><p>{shown.got === shown.ids.length ? "한 벌을 다 모았어요!" : `${shown.ids.length}개 가운데 ${shown.got}개를 모았어요. 마네킹은 모은 것만 걸쳐요.`}</p></header>
-          <ul className={own.pieces}>{shown.set.pieces.map(([part, name]) => <li key={part.id} data-owned={owned.has(part.id)}>{name}</li>)}</ul>
+          <ul className={own.pieces}>{setPieces(shown.set).map((id) => <li key={id} data-owned={owned.has(id)}>{findItem(id)!.name}</li>)}</ul>
           <div className={styles.actions}>{shown.got < shown.ids.length && <Link href={`/gacha#${shown.box.id}`} className={ui.primary}>뽑으러 가기</Link>}<Link href="/collection?tab=sets" className={ui.secondary}>모든 세트</Link><button type="button" className={ui.secondary} onClick={() => setOpen(null)}>닫기</button></div>
         </section>
       ) : <p className={styles.hint}><span className={styles.keys}>문 앞에서 Enter를 누르면 그 전시실로 들어가요</span><span className={styles.touch}>내 도감을 누르면 전시실을 고를 수 있어요</span></p>}

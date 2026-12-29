@@ -104,7 +104,7 @@ export const findBox = (id: string) => BOXES.find((b) => b.id === id);
 export const boxOf = (itemId: string) => BOXES.find((b) => b.items.includes(itemId));
 
 /** 등급이 뽑힐 비율. 남은 아이템이 없는 등급은 빼고 다시 나눈다. */
-export const WEIGHTS: Readonly<Partial<Record<Rarity, number>>> = { uncommon: 60, rare: 30, epic: 10 };
+export const WEIGHTS: Readonly<Partial<Record<Rarity, number>>> = { uncommon: 60, rare: 30, epic: 10, mythic: 3 };
 
 export interface Odds { id: string; chance: number }
 

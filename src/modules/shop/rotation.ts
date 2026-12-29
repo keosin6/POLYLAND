@@ -8,7 +8,7 @@ import { findItem, type Rarity } from "@/modules/avatar/catalog";
  * 회원과 날짜로 계산하므로 저장하지 않고, 새로 고쳐도 바뀌지 않는다. 무작위로 나오는 상자보다 비싼 대신 골라서 산다.
  */
 export const DAILY_COUNT = 6;
-export const DAILY_PRICES: Readonly<Partial<Record<Rarity, number>>> = { uncommon: 450, rare: 900, epic: 2000 };
+export const DAILY_PRICES: Readonly<Partial<Record<Rarity, number>>> = { uncommon: 450, rare: 900, epic: 2000, mythic: 6000 };
 /** 오늘의 할인. 열에 두 번쯤 붙고, 고급 아이템은 할인해도 상자 값보다 싸지지 않게 30%까지만 깎는다. */
 const SALE_CHANCE = 0.2;
 const saleOf = (rarity: Rarity, roll: number) => { const cuts = rarity === "uncommon" ? [20, 30] : [20, 30, 30, 40]; return roll < SALE_CHANCE ? cuts[Math.floor((roll / SALE_CHANCE) * cuts.length)]! : 0; };

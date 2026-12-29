@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { DRAWN_SLOTS, DRESS_SLOTS, findItem, isMasked, RARITY_NAMES, titleOf, type DressSlot } from "@/modules/avatar/catalog";
 import { type Kind, kindOf, KINDS } from "@/modules/avatar/kinds";
+import { lookPerk, MOST_PERK, perkOf } from "@/modules/avatar/perks";
 import { ItemPicture } from "./AvatarPreview";
 import { TurnableAvatar } from "./TurnableAvatar";
 import type { ListView } from "./views";
@@ -10,12 +11,12 @@ import styles from "./dressing.module.css";
 
 /** 의상실과 상점의 공통 배치: 한쪽에 내 캐릭터, 한쪽에 칸별 아이템. */
 export function DressingRoom({ worn, panel, children }: { worn: readonly string[]; panel: ReactNode; children: ReactNode }) {
-  const title = titleOf(worn);
+  const title = titleOf(worn), perk = lookPerk(worn);
   return (
     <div className={styles.room}>
       <section className={styles.stage} aria-label="내 모습">
         <TurnableAvatar items={worn} scale={6} scenery />
-        <div className={styles.panel}>{title && <strong className={styles.title}>{title}</strong>}{panel}{isMasked(worn) && <p>탈이 머리와 얼굴을 가리고 있어요. 안경 칸에서 벗을 수 있어요.</p>}</div>
+        <div className={styles.panel}>{title && <strong className={styles.title}>{title}</strong>}{perk > 0 && <p className={styles.perk}>이 차림으로 게임하면 포인트 +{perk}%{perk === MOST_PERK && " (최대)"}</p>}{panel}{isMasked(worn) && <p>탈이 머리와 얼굴을 가리고 있어요. 안경 칸에서 벗을 수 있어요.</p>}</div>
       </section>
       <div className={styles.shelf}>{children}</div>
     </div>
@@ -53,6 +54,7 @@ export function ItemTile({ id, worn, selected, note, view, onSelect }: { id: str
         {item.slot !== "title" && <ItemPicture worn={worn} slot={item.slot} id={id} view={view} />}
         <strong>{item.name}</strong>
         <small data-rarity={item.rarity}>{RARITY_NAMES[item.rarity]}</small>
+        {perkOf(id) > 0 && <span className={styles.perk}>게임 포인트 +{perkOf(id)}%</span>}
         {note && <span className={styles.note}>{note}</span>}
       </button>
     </li>

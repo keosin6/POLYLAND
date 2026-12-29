@@ -14,7 +14,7 @@ import { frontOf, GRAND, MACHINES, MODELS, ROOMS } from "@/world/rooms";
 import { points, useGacha } from "../useGacha";
 import own from "./gachaRoom.module.css";
 
-const GRADES: readonly Rarity[] = ["epic", "rare", "uncommon"];
+const GRADES: readonly Rarity[] = ["mythic", "epic", "rare", "uncommon"];
 const PREVIEWS = 2;
 
 export function GachaRoom({ boxes, items, balance, models }: { boxes: readonly BoxStatus[]; items: readonly string[]; balance: number; models: readonly { boxId: string; title: string; look: string[] }[] }) {

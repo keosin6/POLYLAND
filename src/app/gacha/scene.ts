@@ -11,6 +11,7 @@ const TONES: Readonly<Partial<Record<Rarity, Tone>>> = {
   uncommon: { light: "214 226 150", deep: "122 156 84", sparks: ["#dfe8a4", "#9ab46c", "#f6ead2"], count: 70, shake: 1300 },
   rare: { light: "164 204 240", deep: "88 122 190", sparks: ["#cfe6f8", "#7fa8dc", "#f6ead2", "#b9a4e0"], count: 130, shake: 1700 },
   epic: { light: "255 220 138", deep: "206 122 74", sparks: ["#fff3c4", "#f0b95f", "#e58f6a", "#e6a4c0", "#f6ead2"], count: 240, shake: 2500 },
+  mythic: { light: "255 206 226", deep: "134 84 196", sparks: ["#ffffff", "#ffd0e4", "#d8b4f8", "#a8dcf8", "#fff0b4", "#f090c0"], count: 420, shake: 3400 },
 };
 const PLAIN: Tone = { light: "255 224 160", deep: "168 116 95", sparks: ["#ffe6a4", "#f0b95f"], count: 40, shake: 1300 };
 export const toneOf = (rarity: Rarity | null) => (rarity && TONES[rarity]) || PLAIN;
@@ -118,7 +119,7 @@ export function createScene(canvas: HTMLCanvasElement, boxId: string) {
         // 천천히 도는 빛살
         ctx.save();
         ctx.beginPath(); ctx.rect(0, 0, SCENE, 176); ctx.clip();
-        const rays = tone.count > 200 ? 14 : 9;
+        const rays = tone.count > 400 ? 22 : tone.count > 200 ? 14 : 9;
         for (let i = 0; i < rays; i++) {
           const a = t * 0.16 + (i / rays) * Math.PI * 2, half = 0.075;
           const g = ctx.createRadialGradient(X, MOUTH, 6, X, MOUTH, 165);

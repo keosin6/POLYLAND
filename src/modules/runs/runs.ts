@@ -1,13 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, gt, gte, inArray, max, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { gameBests, gameRuns, games, users } from "@/db/schema";
+import { avatarEquips, gameBests, gameRuns, games, users } from "@/db/schema";
 import { findGame, GAME_CATALOG, modesOf, rewardFor } from "@/games/catalog";
 import { GAME_CORES } from "@/games/cores";
 import { verifyReplay } from "@/games/sdk/replay";
 import type { ReplayLog } from "@/games/sdk/types";
 import { startOfKstDay } from "@/lib/time";
 import { awardAchievements, type AchievementAward } from "@/modules/achievements/achievements";
+import { bonusFor } from "@/modules/avatar/perks";
 import { awardMissions } from "@/modules/missions/missions";
 import { applyPoints, lockAccount } from "@/modules/points/ledger";
 
@@ -28,7 +29,7 @@ export class RunError extends Error {
 }
 
 export type RunResult =
-  | { status: "verified"; score: number; isBest: boolean; previousBest: number | null; reward: number; capped: boolean; missions: { title: string; reward: number }[]; achievements: AchievementAward[] }
+  | { status: "verified"; score: number; isBest: boolean; previousBest: number | null; reward: number; /** reward 가운데 코디 덤 */ bonus: number; capped: boolean; missions: { title: string; reward: number }[]; achievements: AchievementAward[] }
   | { status: "failed" }
   | { status: "rejected" };
 
@@ -79,10 +80,10 @@ async function lockRun(tx: Db, userId: string, runId: string, now: Date) {
   return { run, game, core, active };
 }
 
-/** 오늘(한국 시간) 이 게임으로 받은 포인트. */
+/** 오늘(한국 시간) 이 게임으로 받은 포인트. 코디 덤은 세지 않는다. */
 export async function getRewardToday(db: Db, userId: string, gameId: string, now = new Date()): Promise<number> {
   const [row] = await db
-    .select({ total: sql<number>`coalesce(sum(${gameRuns.reward}), 0)::int` })
+    .select({ total: sql<number>`coalesce(sum(${gameRuns.reward} - ${gameRuns.bonus}), 0)::int` })
     .from(gameRuns)
     .where(and(eq(gameRuns.userId, userId), eq(gameRuns.gameId, gameId), gte(gameRuns.startedAt, new Date(startOfKstDay(now).getTime() - LIFETIME)), gte(gameRuns.endedAt, startOfKstDay(now))));
   return row!.total;
@@ -97,8 +98,11 @@ async function record(tx: Db, run: Run, score: number, evidence: unknown, now: D
   await lockAccount(tx, run.userId);
   const game = findGame(run.gameId)!;
   const earned = rewardFor(game, run.mode, score);
-  const reward = earned && Math.min(earned, Math.max(0, game.reward!.dailyCap - (await getRewardToday(tx, run.userId, run.gameId, now))));
-  await tx.update(gameRuns).set({ status: "verified", score, reward, evidence, endedAt: now, durationMs: now.getTime() - run.startedAt.getTime() }).where(eq(gameRuns.id, run.id));
+  const base = earned && Math.min(earned, Math.max(0, game.reward!.dailyCap - (await getRewardToday(tx, run.userId, run.gameId, now))));
+  // 덤은 화면이 보낸 값이 아니라 지금 실제로 입고 있는 것으로 정한다.
+  const bonus = base && bonusFor(base, (await tx.select({ id: avatarEquips.itemId }).from(avatarEquips).where(eq(avatarEquips.userId, run.userId))).map((e) => e.id));
+  const reward = base + bonus;
+  await tx.update(gameRuns).set({ status: "verified", score, reward, bonus, evidence, endedAt: now, durationMs: now.getTime() - run.startedAt.getTime() }).where(eq(gameRuns.id, run.id));
   const key = and(eq(gameBests.userId, run.userId), eq(gameBests.gameId, run.gameId), eq(gameBests.mode, run.mode));
   const [previous] = await tx.select({ score: gameBests.score }).from(gameBests).where(key);
   const better = game.scoreOrder === "desc" ? sql`${gameBests.score} < excluded.score` : sql`${gameBests.score} > excluded.score`;
@@ -111,7 +115,7 @@ async function record(tx: Db, run: Run, score: number, evidence: unknown, now: D
   // 미션을 채운 수로 받는 업적이 있으므로 미션을 먼저 처리한다.
   const missions = await awardMissions(tx, run.userId, now);
   const achievements = await awardAchievements(tx, run.userId, now);
-  return { status: "verified", score, isBest: updated.length > 0, previousBest: previous?.score ?? null, reward, capped: reward < earned, missions, achievements };
+  return { status: "verified", score, isBest: updated.length > 0, previousBest: previous?.score ?? null, reward, bonus, capped: base < earned, missions, achievements };
 }
 
 /** 이미 끝난 판의 결과. 축하할 미션과 업적은 처음 끝났을 때만 알린다. */
@@ -119,7 +123,7 @@ async function storedResult(tx: Db, run: Run): Promise<RunResult | null> {
   if (run.status === "rejected" || run.status === "failed") return { status: run.status };
   if (run.status !== "verified") return null;
   const [best] = await tx.select({ id: gameBests.runId }).from(gameBests).where(eq(gameBests.runId, run.id));
-  return { status: "verified", score: run.score!, isBest: !!best, previousBest: null, reward: run.reward, capped: run.reward < rewardFor(findGame(run.gameId)!, run.mode, run.score!), missions: [], achievements: [] };
+  return { status: "verified", score: run.score!, isBest: !!best, previousBest: null, reward: run.reward, bonus: run.bonus, capped: run.reward - run.bonus < rewardFor(findGame(run.gameId)!, run.mode, run.score!), missions: [], achievements: [] };
 }
 
 /** inputs는 지금까지 적용한 입력의 수. 응답을 받지 못한 화면이 자기 입력이 적용되었는지 안다. */

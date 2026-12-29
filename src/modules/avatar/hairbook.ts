@@ -3,7 +3,7 @@ import { bell, bolt, bowBand, candy, circlet, clips, clover, crownlet, dangle, e
 import { ahoge, at, band, bow, bun, cherry, feather, gem, glint, petal, pinStar, plait, plaitBand, ring, scrunchie, streak, type Bangs, type Cut, type Deco, type Tail } from "./salon";
 
 /** 앞머리, 부피, 옆머리, 뒷머리 순서로 적는다. 0은 "없음"이나 "기본"이다. */
-const cut = (bangs: Bangs, v: number, lock: Cut["lock"] | 0, back: Cut["back"] | 0, more: Omit<Cut, "bangs" | "v" | "lock" | "back"> = {}): Cut => ({ bangs, v, ...(lock ? { lock } : {}), ...(back ? { back } : {}), ...more });
+export const cut = (bangs: Bangs, v: number, lock: Cut["lock"] | 0, back: Cut["back"] | 0, more: Omit<Cut, "bangs" | "v" | "lock" | "back"> = {}): Cut => ({ bangs, v, ...(lock ? { lock } : {}), ...(back ? { back } : {}), ...more });
 const deco = (...d: Deco[]) => ({ deco: d });
 const tied = (tails: Tail[], ...d: Deco[]) => ({ tails, deco: d });
 const s = scrunchie;

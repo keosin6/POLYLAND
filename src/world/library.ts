@@ -59,5 +59,5 @@ export const wingRoom = (wing: Wing, title: string): Room => ({
 });
 
 /** 모은 것을 먼저, 그 안에서는 귀한 것을 먼저 건다. */
-const RANK = ["limited", "legend", "epic", "rare", "uncommon", "common"];
+const RANK = ["limited", "mythic", "epic", "rare", "uncommon", "common"];
 export const byPride = <T extends { owned: boolean; rarity: string }>(list: readonly T[]) => [...list].sort((a, b) => Number(b.owned) - Number(a.owned) || RANK.indexOf(a.rarity) - RANK.indexOf(b.rarity));

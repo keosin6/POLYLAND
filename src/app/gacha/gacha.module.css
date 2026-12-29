@@ -30,6 +30,7 @@
 .odds li[data-owned="true"] b { color: var(--mist); }
 .odds li[data-rarity="rare"] small, .reveal[data-rarity="rare"] .rarity { color: #a4cbf0; }
 .odds li[data-rarity="epic"] small, .reveal[data-rarity="epic"] .rarity { color: #ffdc8a; }
+.odds li[data-rarity="mythic"] small, .reveal[data-rarity="mythic"] .rarity { color: #ffb4d8; }
 
 .opening { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--parchment); background: #171b35; overflow: hidden; }
 .waiting { position: absolute; inset: auto 0 max(28px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 14px; }

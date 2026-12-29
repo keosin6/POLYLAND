@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { findItem, RARITY_NAMES } from "@/modules/avatar/catalog";
+import { perkOf } from "@/modules/avatar/perks";
 import { TurnableAvatar } from "@/ui/TurnableAvatar";
 import ui from "@/ui/controls.module.css";
 import { ChestScene } from "./ChestScene";
@@ -20,6 +21,8 @@ interface Props {
   actions: ReactNode;
   onClose: () => void;
 }
+
+const Grade = ({ id }: { id: string }) => { const perk = perkOf(id); return <>{RARITY_NAMES[findItem(id)!.rarity]}{perk > 0 && `, 게임 포인트 +${perk}%`}</>; };
 
 /** 화면을 채우는 뽑기 연출. 결과는 이미 서버에 저장되어 있어 건너뛰거나 닫아도 사라지지 않는다. */
 export function Opening({ boxId, prizeId, look, note, actions, onClose }: Props) {
@@ -46,7 +49,7 @@ export function Opening({ boxId, prizeId, look, note, actions, onClose }: Props)
           <div className={styles.figure}><TurnableAvatar items={look} scale={5} view="item" /></div>
           <div className={styles.card}>
             <div role="status">
-              <p className={styles.rarity}>{RARITY_NAMES[prize.rarity]}</p>
+              <p className={styles.rarity}><Grade id={prize.id} /></p>
               <p className={styles.name}><b>{prize.name}</b> 나왔어요!</p>
             </div>
             {note}
