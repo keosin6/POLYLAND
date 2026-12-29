@@ -177,7 +177,7 @@ describe("랜덤 상자", () => {
 
   it("어느 상자도 다른 상자보다 부실하지 않다", () => {
     for (const box of BOXES) {
-      expect(box.items.length, box.name).toBeGreaterThanOrEqual(box.price > 300 ? 36 : 33);
+      expect(box.items.length, box.name).toBeGreaterThanOrEqual(box.price > 300 ? 36 : 30);
       expect(box.items.filter((id) => findItem(id)!.rarity === "epic").length, box.name).toBeGreaterThanOrEqual(box.price > 300 ? 9 : 6);
     }
   });

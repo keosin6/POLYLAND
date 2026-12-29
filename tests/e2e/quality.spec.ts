@@ -1,6 +1,8 @@
 import { enterPlaza, expect, test, withoutWebGL } from "./support/login";
 
 test("광장 화질을 고르면 바로 바뀌고, 다시 들어와도 그대로다", async ({ page, context }, info) => {
+  // 그래픽 카드 없이 "높음"까지 그리므로 다른 테스트보다 오래 걸린다.
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });

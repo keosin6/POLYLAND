@@ -1,5 +1,6 @@
 import { findItem, type Rarity } from "./catalog";
-import { BOXED_HAIR, STARLIT_HAIR } from "./hairdos";
+import { BOXED_HAIR, hairOfKind, STARLIT_HAIR } from "./hairdos";
+import type { HairKind } from "./hairkit";
 import { BOXED_LOOKS } from "./looks";
 import { HANGOUTS, MASCOTS, MIXED_BOXES, RELICS, SET_BOXES, setPieces, type ThemeSet } from "./sets";
 
@@ -8,6 +9,19 @@ import { HANGOUTS, MASCOTS, MIXED_BOXES, RELICS, SET_BOXES, setPieces, type Them
  * 이미 가진 아이템은 나오지 않으므로, 아이템 수만큼 열면 모두 모인다.
  */
 export interface Box { id: string; name: string; summary: string; price: number; items: readonly string[] }
+
+/** 머리를 갈래별로 모은 상자. 원하는 길이나 모양을 골라 뽑는다. */
+const HAIR_BOXES: readonly (readonly [HairKind, name: string, summary: string])[] = [
+  ["short", "짧은 머리 상자", "부채 볏 머리와 눈 쌓인 머리, 굵게 꼰 머리처럼 짧은 머리만 모았어요"],
+  ["bob", "단발 상자", "별 핀 단발과 해돋이 단발, 얼음 결 단발처럼 단발만 모았어요"],
+  ["long", "긴 머리 상자", "솜사탕 긴 머리와 물결 인어 머리, 숲 요정 긴 머리처럼 긴 머리만 모았어요"],
+  ["curl", "곱슬머리 상자", "솜사탕 구름머리와 라벤더 거품 곱슬처럼 볶은 머리만 모았어요"],
+  ["tied", "묶은 머리 상자", "방울방울 포니테일과 금빛 긴 포니테일처럼 하나로 묶은 머리만 모았어요"],
+  ["twin", "양갈래 상자", "용수철 양갈래와 흩날리는 긴 양갈래처럼 둘로 묶은 머리만 모았어요"],
+  ["braid", "땋은 머리 상자", "꽃 땋은 머리와 눈꽃 땋은 머리처럼 촘촘히 땋은 머리만 모았어요"],
+  ["bun", "올림머리 상자", "술 단 쌍당고와 꽃 두른 당고처럼 틀어 올린 머리만 모았어요"],
+  ["odd", "별난 머리 상자", "여우 귀와 외뿔, 버섯 머리와 정원이 된 머리처럼 별난 머리만 모았어요"],
+];
 
 const piecesOf = (sets: readonly ThemeSet[]) => sets.flatMap(setPieces);
 
@@ -25,6 +39,7 @@ export const BOXES: readonly Box[] = [
   },
   { id: "salon", name: "꽃단장 상자", summary: "은하수 긴 머리와 달토끼 똥머리, 용의 눈처럼 상점에 없는 머리와 얼굴이 들어 있어요", price: 300, items: [...BOXED_HAIR, ...BOXED_LOOKS] },
   { id: "starlit", name: "별빛 미용실 상자", summary: "오로라 해파리 머리, 불새 깃 긴 머리, 은하 쌍당고처럼 품이 많이 든 머리만 모았어요", price: 300, items: STARLIT_HAIR },
+  ...HAIR_BOXES.map(([kind, name, summary]) => ({ id: `hair-${kind}`, name, summary, price: 300, items: hairOfKind(kind) })),
   {
     ...MIXED_BOXES.outfit, price: 350,
     items: [

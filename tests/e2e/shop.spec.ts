@@ -70,8 +70,10 @@ test("머리와 얼굴은 갈래로 나누어 고른다", async ({ page }) => {
   await page.goto("/shop?slot=hair");
   const kinds = page.getByRole("group", { name: "머리 갈래" });
   await kinds.getByRole("button", { name: "단발" }).click();
-  await expect(page.getByRole("button", { name: "별 핀 단발" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "비침 앞머리 단발" })).toBeVisible();
   await expect(page.getByRole("button", { name: "댄디 컷" })).toHaveCount(0);
+  // 별난 머리는 상자에만 있다.
+  await expect(kinds.getByRole("button", { name: "별난 머리" })).toHaveCount(0);
   await page.getByRole("button", { name: "얼굴", exact: true }).click();
   await expect(kinds).toHaveCount(0);
   await page.getByRole("group", { name: "얼굴 갈래" }).getByRole("button", { name: "신비한 눈" }).click();
@@ -108,7 +110,7 @@ test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다"
   await grant(await enterPlaza(page), 400);
   await page.goto("/");
   await page.getByLabel("주 메뉴").getByRole("link", { name: "뽑기" }).click();
-  const box = page.getByRole("region", { name: "머리 상자" });
+  const box = page.getByRole("region", { name: "머리 상자", exact: true });
   await expect(box.getByText("42개 가운데 0개를 모았어요")).toBeVisible();
   await box.getByRole("button", { name: "300포인트로 뽑기" }).click();
   const opening = page.getByRole("dialog", { name: "뽑기" });
