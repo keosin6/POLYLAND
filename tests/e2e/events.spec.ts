@@ -51,7 +51,7 @@ test("첫 접속 선물: 광장에서 한 번 받고 바로 상자를 열러 간
   await expect(page.getByRole("link", { name: "2,000 포인트" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.getByRole("link", { name: "상자 열러 가기" }).click();
-  await expect(page.getByRole("region", { name: "단발 상자" }).getByRole("button", { name: "300포인트로 뽑기" })).toBeEnabled();
+  await expect(page.getByRole("region", { name: "머리 상자" }).getByRole("button", { name: "300포인트로 뽑기" })).toBeEnabled();
   await page.goto("/shop/history");
   await expect(page.getByRole("listitem").filter({ hasText: "첫 접속 선물" })).toContainText("+2,000");
   await page.goto("/");

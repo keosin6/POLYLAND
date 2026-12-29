@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { boxOf } from "@/modules/avatar/boxes";
 import { DRAWN_SLOTS, findItem } from "@/modules/avatar/catalog";
-import { BOXES_WITH_SETS, setPieces } from "@/modules/avatar/sets";
+import { setPieces, THEME_SETS } from "@/modules/avatar/sets";
 import { dressedIn } from "@/modules/avatar/showcase";
 import ui from "@/ui/controls.module.css";
 import Link from "@/ui/Link";
@@ -19,7 +20,7 @@ export function LibraryRoom({ worn, entries, from }: { worn: readonly string[]; 
   const [open, setOpen] = useState<string | null>(null), router = useRouter();
   const owned = new Set(entries.flatMap((e) => (e.at ? [e.id] : []))), total = entries.filter((e) => e.at || !e.gone).length, rate = owned.size / Math.max(1, total);
   // 많이 모은 세트부터 마네킹이 입는다. 모은 것만 걸친다.
-  const sets = BOXES_WITH_SETS.flatMap((box) => box.sets.map((set) => { const ids = setPieces(set); return { box, set, ids, got: ids.filter((id) => owned.has(id)).length }; }))
+  const sets = THEME_SETS.map((set) => { const ids = setPieces(set); return { set, ids, got: ids.filter((id) => owned.has(id)).length }; })
     .filter((s) => s.got).sort((a, b) => b.got / b.ids.length - a.got / a.ids.length).slice(0, PEDESTALS.length);
   const exhibits: Exhibit[] = [
     { id: BOOK, title: "내 도감", note: `${owned.size} / ${total}`, at: BEFORE_LECTERN, tag: [LECTERN.x, 2.9, LECTERN.z] },
@@ -47,8 +48,8 @@ export function LibraryRoom({ worn, entries, from }: { worn: readonly string[]; 
       ) : shown ? (
         <section className={styles.board} data-side={side} role="dialog" aria-label={shown.set.name}>
           <header><h2>{shown.set.name}</h2><p>{shown.got === shown.ids.length ? "한 벌을 다 모았어요!" : `${shown.ids.length}개 가운데 ${shown.got}개를 모았어요. 마네킹은 모은 것만 걸쳐요.`}</p></header>
-          <ul className={own.pieces}>{setPieces(shown.set).map((id) => <li key={id} data-owned={owned.has(id)}>{findItem(id)!.name}</li>)}</ul>
-          <div className={styles.actions}>{shown.got < shown.ids.length && <Link href={`/gacha#${shown.box.id}`} className={ui.primary}>뽑으러 가기</Link>}<Link href="/collection?tab=sets" className={ui.secondary}>모든 세트</Link><button type="button" className={ui.secondary} onClick={() => setOpen(null)}>닫기</button></div>
+          <ul className={own.pieces}>{setPieces(shown.set).map((id) => <li key={id} data-owned={owned.has(id)}>{findItem(id)!.name}{!owned.has(id) && ` · ${boxOf(id)!.name}`}</li>)}</ul>
+          <div className={styles.actions}>{shown.got < shown.ids.length && <Link href={`/gacha#${boxOf(shown.ids.find((id) => !owned.has(id))!)!.id}`} className={ui.primary}>뽑으러 가기</Link>}<Link href="/collection?tab=sets" className={ui.secondary}>모든 세트</Link><button type="button" className={ui.secondary} onClick={() => setOpen(null)}>닫기</button></div>
         </section>
       ) : <p className={styles.hint}><span className={styles.keys}>문 앞에서 Enter를 누르면 그 전시실로 들어가요</span><span className={styles.touch}>내 도감을 누르면 전시실을 고를 수 있어요</span></p>}
     </RoomWorld>

@@ -1,14 +1,13 @@
 import { type DressSlot, wearItem } from "./catalog";
-import { BOXES_WITH_SETS, setLook, type ThemeSet } from "./sets";
+import { setLook, THEME_SETS, type ThemeSet } from "./sets";
 
-const ALL = BOXES_WITH_SETS.flatMap((box) => box.sets.map((set) => ({ boxId: box.id, set })));
 const BASES = [["hair.short-chestnut", "face.calm", "outfit.town", "shoes.boots"], ["hair.ponytail", "face.calm", "outfit.town", "shoes.boots"]] as const;
-export interface Showcase { boxId: string; set: ThemeSet; look: string[] }
+export interface Showcase { set: ThemeSet; look: string[] }
 
 /** 뽑기방 마네킹이 입는 오늘의 세트. 날짜(2026-12-28)만으로 정해져 모두 같은 것을 보고, 날마다 바뀐다. */
 export function showcaseOf(date: string): Showcase[] {
-  const day = Math.floor(Date.parse(date) / 86_400_000), half = Math.floor(ALL.length / 2);
-  return BASES.map((base, i) => { const pick = ALL[(day * 5 + i * half) % ALL.length]!; return { ...pick, look: setLook(pick.set).reduce<string[]>(wearItem, [...base]) }; });
+  const day = Math.floor(Date.parse(date) / 86_400_000), half = Math.floor(THEME_SETS.length / 2);
+  return BASES.map((base, i) => { const set = THEME_SETS[(day * 5 + i * half) % THEME_SETS.length]!; return { set, look: setLook(set).reduce<string[]>(wearItem, [...base]) }; });
 }
 
 /** 상점 마네킹의 차림. 파는 물건 하나를 날마다 바꿔 입고, 코너마다 바탕이 되는 옷이 다르다. */

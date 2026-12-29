@@ -46,15 +46,13 @@ const HALL: Room = {
 
 // ---- 뽑기방 ----
 /** 가운데 무대에 놓는 가장 큰 기계 */
-export const GRAND = { id: "legend", x: 0, z: -4.9 } as const;
+export const GRAND = { id: "outfit", x: 0, z: -4.9 } as const;
 /** 무대 양옆에서 오늘의 세트를 입고 있는 마네킹 */
 export const MODELS = [[-3, -4.6], [3, -4.6]] as const;
 export const MODEL_Y = 0.42;
 export const MACHINE_SIZE = { w: 1.5, d: 1.1 } as const;
-/** 갈래별 머리 상자는 수가 많아 양쪽 끝으로 모은다. */
-const apart = ({ id }: { id: string }) => Number(id.startsWith("hair-"));
 /** 기계의 자리. 상자가 늘면 양옆으로 방이 길어진다. 벽 쪽 줄과 바깥 줄은 어긋나게 놓는다. */
-const others = BOXES.filter((b) => b.id !== GRAND.id).sort((a, b) => apart(a) - apart(b)), COLS = Math.ceil(others.length / 4);
+const others = BOXES.filter((b) => b.id !== GRAND.id), COLS = Math.ceil(others.length / 4);
 const MACHINE_SLOTS = Array.from({ length: COLS }, (_, i) => [[-6 - i * 3.2, -5.4], [6 + i * 3.2, -5.4], [-7.6 - i * 3.2, 1], [7.6 + i * 3.2, 1]] as const).flat();
 export const MACHINES: readonly { id: string; x: number; z: number }[] = [GRAND, ...others.map(({ id }, i) => ({ id, x: MACHINE_SLOTS[i]![0], z: MACHINE_SLOTS[i]![1] }))];
 export const GACHA_HALF = 7.6 + (COLS - 1) * 3.2 + 2.2;

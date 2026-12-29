@@ -15,7 +15,8 @@ import { getLooks } from "@/modules/ranking/ranking";
 import { getBoxes, openBox } from "@/modules/shop/box";
 import { createTestDb, createUser, pgErrorCode } from "./helpers";
 
-const [HAIR, OUTFIT] = BOXES as [(typeof BOXES)[number], (typeof BOXES)[number]];
+const boxOfPart = (id: string) => BOXES.find((b) => b.id === id)!;
+const HAIR = boxOfPart("hair"), OUTFIT = boxOfPart("outfit"), SMALL = boxOfPart("effect");
 let db: Db;
 let close: () => Promise<void>;
 
@@ -55,15 +56,15 @@ it("같은 요청이 다시 와도 한 번만 열리고 같은 아이템을 돌�
 });
 
 it("아이템 수만큼 열면 겹치지 않고 모두 모이며, 그 뒤에는 열리지 않는다", async () => {
-  const n = HAIR.items.length, user = await member(HAIR.price * (n + 1));
+  const n = SMALL.items.length, user = await member(SMALL.price * (n + 1));
   const got: string[] = [];
   for (let i = 0; i < n; i++) {
-    const r = await openBox(db, user, HAIR.id, randomUUID(), HAIR.price);
+    const r = await openBox(db, user, SMALL.id, randomUUID(), SMALL.price);
     if (r.ok) got.push(r.itemId);
   }
-  expect(got.sort()).toEqual([...HAIR.items].sort());
-  expect(await openBox(db, user, HAIR.id, randomUUID(), HAIR.price)).toMatchObject({ ok: false, message: expect.stringContaining("모두 모았") });
-  expect(await getBalance(db, user)).toBe(HAIR.price);
+  expect(got.sort()).toEqual([...SMALL.items].sort());
+  expect(await openBox(db, user, SMALL.id, randomUUID(), SMALL.price)).toMatchObject({ ok: false, message: expect.stringContaining("모두 모았") });
+  expect(await getBalance(db, user)).toBe(SMALL.price);
 });
 
 it("포인트가 모자라거나 가격이 다르거나 없는 상자면 아무것도 바뀌지 않는다", async () => {

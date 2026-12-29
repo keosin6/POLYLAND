@@ -10,6 +10,11 @@ section.card { width: 346px; }
 .count { margin-top: 10px; font-size: 13px; color: #6b5560; }
 .wallet { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 10px; font-size: 14px; }
 .wallet b { font: 700 19px/1.2 var(--font-pixel); color: #7a3429; }
+.pieces { list-style: none; display: grid; gap: 5px; margin: 12px 0 0; padding: 0; }
+.pieces li button { appearance: none; border: 0; cursor: pointer; width: 100%; min-height: 40px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 11px; font: 600 14px/1.3 var(--font-body); text-align: left; color: var(--parchment); background: #2c2748; clip-path: var(--pixel-corner); }
+.pieces li button:hover { background: #40386a; }
+.pieces li button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--lamp); }
+.pieces li button b { flex: none; font: 12px/1.3 var(--font-pixel); color: #ffd994; }
 @media (max-width: 720px) {
   section.card { width: auto; }
   /* 좁은 화면에서는 이름 오른쪽에 가장 귀한 것 하나만 크게 보여 준다. */

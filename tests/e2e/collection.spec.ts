@@ -60,12 +60,12 @@ test("세트 도감에서 한 벌마다 모은 만큼을 보고 뽑기로 간다
   await page.goto("/collection");
   await page.getByLabel("도감 종류").getByRole("link", { name: "세트" }).click();
   await expect(page.getByText(/^\d+벌 가운데 0벌을 다 모았어요$/)).toBeVisible();
-  const box = page.getByRole("region", { name: "동물 잠옷 상자" });
+  const box = page.getByRole("region", { name: "동물 잠옷" });
   await expect(box.getByText("아기 공룡")).toBeVisible();
   await expect(box.getByText("0 / 5").first()).toBeVisible();
-  await box.getByRole("link", { name: "뽑으러 가기" }).click();
-  await expect(page).toHaveURL(/\/gacha#critter$/);
-  await expect(page.getByRole("region", { name: "동물 잠옷 상자" }).getByRole("list", { name: "세트" }).getByRole("listitem")).toHaveCount(8);
+  await page.getByRole("link", { name: "상자", exact: true }).click();
+  await expect(page).toHaveURL(/\/gacha$/);
+  await expect(page.getByLabel("상자 고르기").getByRole("link")).toHaveCount(9);
 });
 
 for (const path of ["/collection?tab=achievements", "/collection?tab=sets", "/hall?game=achievements"]) {

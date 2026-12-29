@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BACKDROPS } from "./backdrops";
 import { boxOdds, boxOf, BOXES, pick } from "./boxes";
 import { setLook, setPieces, THEME_SETS } from "./sets";
-import { DEFAULT_COLORS, findItem, hairColorOf, isMasked, ITEMS, lookFromItems, STARTER_HAIR, wearItem, withHairColor, withoutMask } from "./catalog";
+import { DRAWN_SLOTS, DEFAULT_COLORS, findItem, hairColorOf, isMasked, ITEMS, lookFromItems, STARTER_HAIR, wearItem, withHairColor, withoutMask } from "./catalog";
 import { isPlated } from "./plates";
 import { EFFECTS, ITEM_EFFECTS, playEffects } from "./effects";
 import { GLYPHS } from "./glyphs";
@@ -145,18 +145,24 @@ describe("머리색", () => {
 });
 
 describe("세트", () => {
-  it("한 벌은 여러 칸에 걸치고, 모든 아이템이 한 상자에서만 나온다", () => {
+  it("한 벌은 여러 칸에 걸치고, 모든 아이템이 상자에서 나온다", () => {
     expect(new Set(THEME_SETS.map((s) => s.id)).size).toBe(THEME_SETS.length);
     for (const set of THEME_SETS) {
       const look = setLook(set);
       expect(new Set(look.map((id) => findItem(id)!.slot)).size, set.name).toBe(look.length);
       expect(look.length, set.name).toBeGreaterThanOrEqual(5);
-      expect(new Set(setPieces(set).map((id) => boxOf(id)?.id)).size, set.name).toBe(1);
+      for (const id of setPieces(set)) expect(boxOf(id), id).toBeDefined();
     }
   });
 });
 
 describe("랜덤 상자", () => {
+  it("상자는 부위로만 나뉘어 어느 칸이든 상자가 하나이고, 값이 모두 같다", () => {
+    expect(BOXES.flatMap((b) => b.slots).sort()).toEqual(DRAWN_SLOTS.map(([id]) => id).sort());
+    expect(new Set(BOXES.map((b) => b.price))).toEqual(new Set([300]));
+    for (const box of BOXES) for (const id of box.items) expect(box.slots).toContain(findItem(id)!.slot);
+  });
+
   it("상자의 아이템은 상점에서 팔지 않고, 두 상자에 겹치지 않는다", () => {
     const ids = BOXES.flatMap((b) => b.items);
     expect(new Set(ids).size).toBe(ids.length);
@@ -177,8 +183,8 @@ describe("랜덤 상자", () => {
 
   it("어느 상자도 다른 상자보다 부실하지 않다", () => {
     for (const box of BOXES) {
-      expect(box.items.length, box.name).toBeGreaterThanOrEqual(box.price > 300 ? 36 : 30);
-      expect(box.items.filter((id) => findItem(id)!.rarity === "epic").length, box.name).toBeGreaterThanOrEqual(box.price > 300 ? 9 : 6);
+      expect(box.items.length, box.name).toBeGreaterThanOrEqual(50);
+      expect(box.items.filter((id) => findItem(id)!.rarity === "epic").length, box.name).toBeGreaterThanOrEqual(5);
     }
   });
 

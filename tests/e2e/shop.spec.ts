@@ -112,7 +112,7 @@ test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다"
   await page.getByLabel("주 메뉴").getByRole("link", { name: "뽑기" }).click();
   await page.getByRole("link", { name: "상자 목록으로 보기" }).click();
   const box = page.getByRole("region", { name: "머리 상자", exact: true });
-  await expect(box.getByText("42개 가운데 0개를 모았어요")).toBeVisible();
+  await expect(box.getByText("521개 가운데 0개를 모았어요")).toBeVisible();
   await box.getByRole("button", { name: "300포인트로 뽑기" }).click();
   const opening = page.getByRole("dialog", { name: "뽑기" });
   await expect(opening.getByText("상자를 여는 중이에요")).toBeVisible();
@@ -124,7 +124,7 @@ test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다"
   await opening.getByRole("button", { name: "닫기" }).click();
   await expect(opening).toHaveCount(0);
   await expect(page.getByTestId("balance")).toHaveText("100포인트");
-  await expect(box.getByText("42개 가운데 1개를 모았어요")).toBeVisible();
+  await expect(box.getByText("521개 가운데 1개를 모았어요")).toBeVisible();
   await expect(box.getByText("200포인트가 더 필요해요")).toBeVisible();
   await box.getByText("지금 나올 확률").click();
   await expect(box.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) })).toContainText("보유 중");
@@ -136,15 +136,15 @@ test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다"
 });
 
 test("뽑기 연출을 건너뛰어도 한 번만 빠지고, 이어서 또 뽑는다", async ({ page }) => {
-  await grant(await enterPlaza(page), 750);
+  await grant(await enterPlaza(page), 650);
   await page.goto("/shop/boxes");
   await expect(page).toHaveURL(/\/gacha$/);
-  await page.getByRole("region", { name: "의상 상자" }).getByRole("button", { name: "350포인트로 뽑기" }).click();
+  await page.getByRole("region", { name: "의상 상자" }).getByRole("button", { name: "300포인트로 뽑기" }).click();
   const opening = page.getByRole("dialog", { name: "뽑기" });
   await opening.getByRole("button", { name: "건너뛰기" }).click();
   await expect(opening.getByText("나왔어요!")).toBeVisible();
   const first = await opening.locator("[role=status] b").innerText();
-  await opening.getByRole("button", { name: "350포인트로 또 뽑기" }).click();
+  await opening.getByRole("button", { name: "300포인트로 또 뽑기" }).click();
   await expect(opening.getByText("상자를 여는 중이에요")).toBeVisible();
   await expect(opening.getByText("나왔어요!")).toBeVisible();
   expect(await opening.locator("[role=status] b").innerText()).not.toBe(first);
@@ -218,7 +218,7 @@ test("상점과 뽑기의 작은 그림도 움직이고, 움직임을 줄인 기
   const open = async (path: string, name: string) => {
     await page.goto(path);
     if (path.startsWith("/gacha")) await page.locator("#effect summary").click();
-    const canvas = page.locator("li", { hasText: name }).locator("canvas").first();
+    const canvas = page.locator("li", { has: page.getByText(name, { exact: true }) }).locator("canvas").first();
     await canvas.scrollIntoViewIfNeeded();
     await expect(canvas).toHaveAttribute("data-ready", "true");
     return canvas;

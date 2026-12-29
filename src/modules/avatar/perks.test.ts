@@ -6,9 +6,8 @@ import { setLook, setPieces, THEME_SETS } from "./sets";
 
 const DIVINE = THEME_SETS.filter((s) => s.effect);
 describe("신화 등급", () => {
-  it("여섯 세트가 서로 다른 상자에 숨어 있고, 한 벌이 여덟 칸을 채운다", () => {
+  it("여섯 세트가 저마다 여덟 칸을 채운다", () => {
     expect(DIVINE).toHaveLength(6);
-    expect(new Set(DIVINE.map((s) => boxOf(setPieces(s)[0]!)?.id)).size).toBe(6);
     for (const set of DIVINE) {
       const slots = setLook(set).map((id) => findItem(id)!.slot);
       expect(new Set(slots), set.name).toEqual(new Set(["outfit", "hat", "hair", "back", "hand", "shoes", "pet", "effect"]));
