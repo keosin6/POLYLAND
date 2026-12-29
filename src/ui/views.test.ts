@@ -3,7 +3,7 @@ import { ITEMS, lookFromItems, wearItem } from "@/modules/avatar/catalog";
 import { EFFECTS, ITEM_EFFECTS, playEffects } from "@/modules/avatar/effects";
 import { onPlate, PLATES, playPlates, type V3 } from "@/modules/avatar/plates";
 import { composePixels, FACINGS, FRAME_H, FRAME_W, GROUND_Y } from "@/modules/avatar/sprite";
-import { VIEWS } from "./views";
+import { LISTS, listView, VIEWS } from "./views";
 
 const [left, top, w, h] = VIEWS.item;
 
@@ -13,6 +13,18 @@ it.each(drawn.map((i) => [i.name, i.id] as const))("%s: 목록의 그림에서 �
   let lost = 0;
   for (let y = 0; y < FRAME_H; y++) for (let x = 0; x < FRAME_W; x++) if (data[(y * FRAME_W + x) * 4 + 3] && (x < left || x >= left + w || y < top || y >= top + h)) lost++;
   expect(lost).toBeLessThanOrEqual(6);
+});
+
+it("목록의 그림은 자리가 달라도 너비와 높이가 같고, 머리와 얼굴이 잘리지 않는다", () => {
+  for (const view of ["hair", "face"] as const) expect([VIEWS[view][2] * LISTS[view], VIEWS[view][3] * LISTS[view]]).toEqual([w * LISTS.item, h * LISTS.item]);
+  expect([listView(["hair", "face"]), listView(["face"]), listView(["hair"]), listView(["hat", "hair"]), listView([])]).toEqual(["hair", "face", "hair", "item", "item"]);
+  const [x0, y0, vw, vh] = VIEWS.hair;
+  for (const { id } of ITEMS.filter((i) => i.slot === "hair")) {
+    const data = composePixels(lookFromItems([id, "face.calm"]), { facings: 1, frames: 1 });
+    let lost = 0;
+    for (let y = 0; y < FRAME_H; y++) for (let x = 0; x < FRAME_W; x++) if (data[(y * FRAME_W + x) * 4 + 3] && (x < x0 || x >= x0 + vw || y < y0 || y >= y0 + vh)) lost++;
+    expect(lost, id).toBeLessThanOrEqual(6);
+  }
 });
 
 it.each(ITEMS.filter((i) => EFFECTS[i.id] ?? ITEM_EFFECTS[i.id]).map((i) => [i.name, i.id] as const))("%s: 목록의 그림에 효과가 거의 다 담긴다", (_, id) => {

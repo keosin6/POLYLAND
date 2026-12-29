@@ -4,8 +4,9 @@ import Link from "@/ui/Link";
 import { useDeferredValue, useState, useTransition } from "react";
 import { DRESS_SLOTS, dyeOf, findItem, hairColorOf, HAIR_COLOR, isDye, ITEMS, wearItem, withDye, withHairColor, withoutDyes, type DressSlot, type Dye } from "@/modules/avatar/catalog";
 import { ItemPicture } from "@/ui/AvatarPreview";
+import { listView } from "@/ui/views";
 import ui from "@/ui/controls.module.css";
-import { ChoiceTabs, DressingRoom, itemGrid, ItemTile, SlotTabs, tileClass } from "@/ui/DressingRoom";
+import { ChoiceTabs, DressingRoom, inKind, itemGrid, ItemTile, type KindFilter, KindTabs, SlotTabs, tileClass } from "@/ui/DressingRoom";
 import { ColorPicker } from "@/ui/ColorPicker";
 import { saveMyLook } from "./actions";
 
@@ -16,6 +17,7 @@ export function Wardrobe({ owned, equipped }: { owned: readonly string[]; equipp
   const [worn, setWorn] = useState(equipped);
   const [saved, setSaved] = useState(equipped);
   const [slot, setSlot] = useState<DressSlot>("hair");
+  const [group, setGroup] = useState<KindFilter>("any");
   const [dye, setDye] = useState<Dye>("main");
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, startSaving] = useTransition();
@@ -50,7 +52,7 @@ export function Wardrobe({ owned, equipped }: { owned: readonly string[]; equipp
         </>
       }
     >
-      <SlotTabs value={slot} onChange={(next) => next !== "all" && setSlot(next)} />
+      <SlotTabs value={slot} onChange={(next) => { if (next !== "all") { setSlot(next); setGroup("any"); } }} />
       {slot === "hair" && (
         <>
           <ColorPicker label="머리색" value={hairColorOf(worn)} onChange={(color) => change(withHairColor(worn, color))} />
@@ -64,16 +66,17 @@ export function Wardrobe({ owned, equipped }: { owned: readonly string[]; equipp
           {worn.some(isDye) && <button type="button" className={`${ui.secondary} ${ui.fit}`} onClick={() => change(withoutDyes(worn))}>옷의 원래 색으로</button>}
         </>
       )}
+      <KindTabs slot={slot} ids={choices} value={group} onChange={setGroup} />
       <ul className={itemGrid}>
         {slot !== "face" && (
           <li>
             <button type="button" className={tileClass} data-text={slot === "title" || undefined} aria-pressed={!worn.some((id) => findItem(id)?.slot === slot)} onClick={() => change(bare)}>
-              {slot !== "title" && <ItemPicture worn={shownBare} slot={slot} />}
+              {slot !== "title" && <ItemPicture worn={shownBare} slot={slot} view={listView([slot])} />}
               <strong>{slot === "background" ? "저녁 하늘" : slot === "title" ? "칭호 없이" : slot === "effect" ? "효과 없이" : "벗기"}</strong>
             </button>
           </li>
         )}
-        {choices.map((id) => <ItemTile key={id} id={id} worn={shownBare} selected={worn.includes(id)} onSelect={() => change(wearItem(worn, id))} />)}
+        {choices.filter((id) => inKind(id, group)).map((id) => <ItemTile key={id} id={id} view={listView([slot])} worn={shownBare} selected={worn.includes(id)} onSelect={() => change(wearItem(worn, id))} />)}
       </ul>
       <p>{choices.length ? `${kind} ${choices.length}개를 가지고 있어요.` : `아직 가진 ${kind}${slot === "title" ? "가" : "이"} 없어요.`} {slot === "title" ? <Link href="/collection?tab=achievements">업적에서 칭호 얻기</Link> : <Link href={`/shop?slot=${slot}`}>상점에서 더 보기</Link>}</p>
     </DressingRoom>

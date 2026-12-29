@@ -9,6 +9,7 @@ import { BOXES_WITH_SETS, setPieces } from "@/modules/avatar/sets";
 import { completion, getDex, type DexEntry } from "@/modules/collection/collection";
 import { getEquippedItems } from "@/modules/profile/profile";
 import { ItemPicture } from "@/ui/AvatarPreview";
+import { listView } from "@/ui/views";
 import { SetPicture } from "@/ui/SetPicture";
 import { SectionPage } from "@/ui/SectionPage";
 import styles from "./collection.module.css";
@@ -41,7 +42,7 @@ function ItemDex({ entries, worn }: { entries: readonly DexEntry[]; worn: readon
                 const item = findItem(e.id)!;
                 return (
                   <li key={e.id} data-owned={!!e.acquiredAt}>
-                    <ItemPicture worn={worn} slot={slot} id={e.id} />
+                    <ItemPicture worn={worn} slot={slot} id={e.id} view={listView([slot])} />
                     <strong>{item.name}</strong>
                     <small>{RARITY_NAMES[item.rarity]}</small>
                     <span>{e.acquiredAt ? `${day(e.acquiredAt)}에 얻음` : e.source}</span>

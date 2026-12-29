@@ -3,6 +3,8 @@ import * as b from "./body";
 import * as z from "./beasts";
 import * as c from "./coiffure";
 import { effectsOf } from "./effects";
+import { HAIRDOS } from "./hairdos";
+import { LOOKS } from "./looks";
 import * as f from "./finery";
 import * as o2 from "./gala";
 import * as g from "./classics";
@@ -404,6 +406,10 @@ export const ITEMS: readonly CatalogItem[] = [
   hair(t.icicle, "고드름 머리", "#3c4058", "epic", null),
   hair(t.butterflyClips, "나비 집게 머리", "#e0b060", "uncommon", null),
   hair(t.twoTone, "반반 머리", "#2c2838", "uncommon", null),
+  // 미용실의 머리
+  ...HAIRDOS.map((d) => hair(d.part, d.name, d.color, d.rarity, d.price)),
+  // 성형외과의 얼굴
+  ...LOOKS.map((l) => item(l.part, l.name, l.rarity, l.price)),
   // 세트 상자의 아이템. 이름과 등급은 sets 폴더에 그림과 함께 있다.
   // 표정과 풍경 상자
   item(m.heartEyes, "사랑에 빠진 눈", "rare", null),

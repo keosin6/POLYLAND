@@ -73,13 +73,16 @@ export function ramp(hex: string): Ramp {
   return made;
 }
 
-export type Grain = "smooth" | "cloth" | "hair";
+/** silk은 가르마에서 흘러내리는 긴 머릿결이다. */
+export type Grain = "smooth" | "cloth" | "hair" | "silk";
 export interface Shade {
   grain?: Grain;
   /** 전체를 밝거나 어둡게. -1에서 1 사이 */
   lift?: number;
   /** 머리카락의 윤기 띠가 지나는 높이 */
   ring?: number;
+  /** silk의 가르마 자리(점 단위) */
+  part?: number;
   /** 이 높이 사이에서 다른 색으로 점점이 번진다. */
   fade?: { to: Ramp; from: number; until: number };
 }
@@ -115,7 +118,7 @@ const DITHER = [0.12, 0.62, 0.87, 0.37];
 
 const DEPTH = 3;
 /** 다각형 안쪽을 점으로 바꾸고, 가장자리까지의 거리로 볼록한 정도를 짐작해 칠한다. */
-export function fill(points: readonly Point[], colors: Ramp, { grain = "smooth", lift = 0, ring, fade }: Shade = {}): Pixel[] {
+export function fill(points: readonly Point[], colors: Ramp, { grain = "smooth", lift = 0, ring, part = 16, fade }: Shade = {}): Pixel[] {
   const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
   const x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs)), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys)), w = x1 - x0;
   const mask = Array.from({ length: w * (y1 - y0) }, (_, i) => inside(points, x0 + (i % w) + 0.5, y0 + Math.floor(i / w) + 0.5));
@@ -136,6 +139,12 @@ export function fill(points: readonly Point[], colors: Ramp, { grain = "smooth",
       const strand = (x + (y >> 1)) & 1 ? 1 : -1;
       v += 0.24 * strand + 0.22 * speck(x, y >> 1);
       if (ring !== undefined) { const off = y - ring - Math.abs(x - 15) * 0.3; if (off >= 0 && off < 3) v += strand > 0 ? 0.55 : 0.2; }
+    }
+    if (grain === "silk") {
+      // 정수리에서는 가르마로 모이고, 내려올수록 나란해진다. 가닥마다 밝기가 달라 결이 길게 이어진다.
+      const flow = (x + 0.5 - part) * (8 / Math.min(8, Math.max(2.6, y - 2))), lane = Math.floor(flow), tone = speck(lane, 7);
+      v += (lane & 1 ? 0.2 : -0.16) + tone * 0.2 + speck(lane, y >> 2) * 0.08;
+      if (ring !== undefined) { const off = y - ring - Math.abs(x + 0.5 - part) * 0.22 - (tone > 0.3 ? 1 : 0); if (off >= 0 && off < 2.2) v += 0.62; else if (off >= 2.2 && off < 3.6) v -= 0.18; }
     }
     const mixed = fade && (y - fade.from) / (fade.until - fade.from) > DITHER[(x & 1) + (y & 1) * 2]! ? fade.to : colors;
     const [r, g, b] = mixed[v > 0.66 ? 0 : v > 0.24 ? 1 : v > -0.27 ? 2 : v > -0.64 ? 3 : 4]!;

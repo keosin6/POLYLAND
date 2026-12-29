@@ -5,6 +5,7 @@ import { findItem, RARITY_NAMES } from "@/modules/avatar/catalog";
 import { BOXES_WITH_SETS, setPieces } from "@/modules/avatar/sets";
 import type { BoxStatus } from "@/modules/shop/box";
 import { ItemPicture } from "@/ui/AvatarPreview";
+import { listView } from "@/ui/views";
 import ui from "@/ui/controls.module.css";
 import Link from "@/ui/Link";
 import { SetPicture } from "@/ui/SetPicture";
@@ -28,6 +29,7 @@ export function Gacha({ boxes, equipped, balance }: { boxes: readonly BoxStatus[
       <div className={styles.boxes}>
         {boxes.map((box) => {
           const { name, summary, items } = findBox(box.id)!, left = box.odds.length, short = box.price - balance, sets = BOXES_WITH_SETS.find((s) => s.id === box.id)?.sets;
+          const view = listView(items.map((id) => findItem(id)!.slot));
           const missing = new Set(box.odds.map((o) => o.id));
           return (
             <section key={box.id} id={box.id} className={styles.box} aria-label={name}>
@@ -53,7 +55,7 @@ export function Gacha({ boxes, equipped, balance }: { boxes: readonly BoxStatus[
                   const item = findItem(id)!, chance = box.odds.find((o) => o.id === id)?.chance;
                   return (
                     <li key={id} data-owned={chance === undefined} data-rarity={item.rarity}>
-                      <ItemPicture worn={equipped} slot={item.slot} id={id} />
+                      <ItemPicture worn={equipped} slot={item.slot} id={id} view={view} />
                       <strong>{item.name}</strong>
                       <small>{RARITY_NAMES[item.rarity]}</small>
                       <b>{chance === undefined ? "보유 중" : percent(chance)}</b>

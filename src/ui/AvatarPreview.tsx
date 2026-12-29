@@ -7,7 +7,7 @@ import { composeAvatar, FACINGS, FRAME_H, FRAME_W, GROUND_Y, loadSheets } from "
 import { play, queue } from "./animator";
 import { dotFor, stretchFor, watchPixels } from "./crisp";
 import { drawEffects } from "./effectCanvas";
-import { ITEM_SCALE, VIEWS, type View } from "./views";
+import { LISTS, type ListView, VIEWS, type View } from "./views";
 
 export type { View };
 
@@ -51,7 +51,7 @@ export function AvatarPreview({ items, scale, view = "body", animated = false, s
     const ids = key.split(",");
     const look = lookFromItems(scenery || view === "wide" || view === "item" ? ids : slimLook(ids)), effects = look.effects ?? [];
     const moving = animated && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const large = scale > 3;
+    const large = scale > 3 && !(view in LISTS);
     let cancelled = false, stop: (() => void) | undefined, draw: ((t: number) => void) | undefined, shown = false, box: readonly [number, number] | undefined, breath = -1;
     const run = () => { if (shown && moving && draw && box && !stop) stop = play({ every: large ? STEP_MS : SMALL_STEP_MS, draw }); };
     const first = () => {
@@ -119,11 +119,11 @@ export function AvatarPreview({ items, scale, view = "body", animated = false, s
   }, [key, scale, view, animated, scenery, turn, sx, sy, w, h]);
 
   // 서버가 보낸 style 속성은 보안 규칙(CSP)에 막힌다. 처음 크기는 width와 height로 정하고, 그리기 시작할 때 자리를 고정한다.
-  return <canvas ref={ref} data-avatar={view === "item" && scale === ITEM_SCALE ? "item" : ""} width={w * scale} height={h * scale} aria-hidden="true" />;
+  return <canvas ref={ref} data-avatar={LISTS[view as ListView] === scale ? "item" : ""} width={w * scale} height={h * scale} aria-hidden="true" />;
 }
 
 /** 목록에 놓는 아이템 그림. 광장에서 보는 것처럼 숨 쉬고 효과도 움직인다. 모든 아이템에서 캐릭터의 크기와 자리가 같다. id가 없으면 그 칸을 비운 모습이다. */
-export function ItemPicture({ worn, slot, id }: { worn: readonly string[]; slot: string; id?: string }) {
-  const open = slot === "hair" || slot === "face" ? withoutMask(worn) : worn, bare = slimLook(slot === "hair" ? open.filter((e) => findItem(e)?.slot !== "hat") : open), items = id ? wearItem(bare, id) : bare.filter((e) => findItem(e)?.slot !== slot);
-  return <AvatarPreview items={items} scale={ITEM_SCALE} view="item" scenery={slot === "background"} animated />;
+export function ItemPicture({ worn, slot, id, view = "item" }: { worn: readonly string[]; slot: string; id?: string; /** 목록 전체가 함께 쓰는 자리. listView로 고른다. */ view?: ListView }) {
+  const open = slot === "hair" || slot === "face" ? withoutMask(worn) : worn, bare = slimLook(slot === "hair" || view === "face" ? open.filter((e) => findItem(e)?.slot !== "hat") : open), items = id ? wearItem(bare, id) : bare.filter((e) => findItem(e)?.slot !== slot);
+  return <AvatarPreview items={items} scale={LISTS[view]} view={view} scenery={slot === "background"} animated />;
 }

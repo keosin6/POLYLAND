@@ -1,4 +1,6 @@
 import { findItem, type Rarity } from "./catalog";
+import { BOXED_HAIR } from "./hairdos";
+import { BOXED_LOOKS } from "./looks";
 import { HANGOUTS, MASCOTS, MIXED_BOXES, RELICS, SET_BOXES, setPieces, type ThemeSet } from "./sets";
 
 /**
@@ -21,6 +23,7 @@ export const BOXES: readonly Box[] = [
       "hair.warlord-knot", "hair.wildfire", "hair.big-curls", "hair.icicle", "hair.butterfly-clips", "hair.split-tone",
     ],
   },
+  { id: "salon", name: "꽃단장 상자", summary: "은하수 긴 머리와 달토끼 똥머리, 용의 눈처럼 상점에 없는 머리와 얼굴이 들어 있어요", price: 300, items: [...BOXED_HAIR, ...BOXED_LOOKS] },
   {
     ...MIXED_BOXES.outfit, price: 350,
     items: [
@@ -100,7 +103,7 @@ export const findBox = (id: string) => BOXES.find((b) => b.id === id);
 export const boxOf = (itemId: string) => BOXES.find((b) => b.items.includes(itemId));
 
 /** 등급이 뽑힐 비율. 남은 아이템이 없는 등급은 빼고 다시 나눈다. */
-const WEIGHTS: Readonly<Partial<Record<Rarity, number>>> = { uncommon: 60, rare: 30, epic: 10 };
+export const WEIGHTS: Readonly<Partial<Record<Rarity, number>>> = { uncommon: 60, rare: 30, epic: 10 };
 
 export interface Odds { id: string; chance: number }
 

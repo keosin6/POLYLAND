@@ -5,8 +5,9 @@ import { and, eq, inArray } from "drizzle-orm";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db";
-import { BOXES } from "@/modules/avatar/boxes";
+import { boxOf, BOXES } from "@/modules/avatar/boxes";
 import { openBox } from "@/modules/shop/box";
+import { dailyOffer, dailyPicks } from "@/modules/shop/rotation";
 import * as schema from "@/db/schema";
 import { ITEMS } from "@/modules/avatar/catalog";
 import { completeWelcome, syncNickname } from "@/modules/profile/profile";
@@ -210,6 +211,20 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     expect(new Set(results.flatMap((r) => (r.ok ? [r.itemId] : []))).size).toBe(3);
     const [account] = await db.select().from(schema.pointAccounts).where(eq(schema.pointAccounts.userId, userId));
     expect(account!.balance).toBe(0);
+  });
+
+  it("같은 아이템을 상자에서 뽑으면서 오늘의 진열대에서도 사면 한쪽만 되고 오류가 나지 않는다", async () => {
+    await db.insert(schema.items).values(ITEMS.map(({ id, slot, name }) => ({ id, slot, name }))).onConflictDoNothing();
+    for (let round = 0; round < 6; round++) {
+      const { id: userId } = await createUser(db), now = new Date(), itemId = dailyPicks(userId, now, new Set())[0]!, box = boxOf(itemId)!, { price } = dailyOffer(userId, now, itemId)!;
+      await applyPoints(db, { userId, amount: 5000, reason: "admin_adjust", idempotencyKey: `admin:${userId}` });
+      // 그 아이템 하나만 남겨 상자에서 반드시 그것이 나오게 한다.
+      await db.insert(schema.userItems).values(box.items.filter((id) => id !== itemId).map((id) => ({ userId, itemId: id, source: "admin" as const, acquiredAt: now })));
+      const [bought, opened] = await Promise.all([purchaseItem(db, userId, itemId, price, now), openBox(db, userId, box.id, randomUUID(), box.price)]);
+      expect([bought.ok, opened.ok].filter(Boolean)).toHaveLength(1);
+      const [account] = await db.select().from(schema.pointAccounts).where(eq(schema.pointAccounts.userId, userId));
+      expect(account!.balance).toBeGreaterThanOrEqual(5000 - (bought.ok ? price : box.price));
+    }
   });
 
   it("잔액 100으로 30짜리 차감을 동시에 10번 하면 3번만 성공한다", async () => {

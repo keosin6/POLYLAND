@@ -14,8 +14,8 @@ test("상점 안에서 입어 보고 돌아본 뒤 사서 입고, 나가면 광�
   const room = page.locator('[data-room="shop"][data-status="ready"]');
   await expect(room).toBeVisible({ timeout: 30_000 });
   // 가운데 계산대는 들어서면 바로 보인다.
-  await page.getByLabel("전시").getByRole("button", { name: "계산대" }).click();
-  const card = page.getByRole("dialog", { name: "한정 아이템" });
+  await page.getByLabel("전시").getByRole("button", { name: "오늘의 진열대" }).click();
+  const card = page.getByRole("dialog", { name: "오늘의 진열대" });
   await card.getByRole("button", { name: "별밤 망토" }).click();
   await expect(card.getByText("300포인트가 더 필요해요")).toBeVisible();
   await expect(card.getByRole("button", { name: /로 사기/ })).toHaveCount(0);

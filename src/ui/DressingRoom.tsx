@@ -2,8 +2,10 @@
 
 import type { ReactNode } from "react";
 import { DRAWN_SLOTS, DRESS_SLOTS, findItem, isMasked, RARITY_NAMES, titleOf, type DressSlot } from "@/modules/avatar/catalog";
+import { type Kind, kindOf, KINDS } from "@/modules/avatar/kinds";
 import { ItemPicture } from "./AvatarPreview";
 import { TurnableAvatar } from "./TurnableAvatar";
+import type { ListView } from "./views";
 import styles from "./dressing.module.css";
 
 /** 의상실과 상점의 공통 배치: 한쪽에 내 캐릭터, 한쪽에 칸별 아이템. */
@@ -34,13 +36,21 @@ export function ChoiceTabs<T extends string>({ label, options, value, onChange }
   );
 }
 
+/** 머리와 얼굴은 종류가 많아 갈래로 한 번 더 나눈다. ids에 있는 갈래만 보인다. */
+export function KindTabs({ slot, ids, value, onChange }: { slot: string; ids: readonly string[]; value: KindFilter; onChange(kind: KindFilter): void }) {
+  const here = new Set(ids.map(kindOf)), kinds = (KINDS[slot] ?? []).filter(([id]) => here.has(id));
+  return kinds.length > 1 ? <ChoiceTabs label={slot === "hair" ? "머리 갈래" : "얼굴 갈래"} options={[["any", "모두"], ...kinds]} value={value} onChange={onChange} /> : null;
+}
+export type KindFilter = Kind | "any";
+export const inKind = (id: string, kind: KindFilter) => kind === "any" || kindOf(id) === kind;
+
 /** 지금 모습에 이 아이템을 걸친 그림을 보여 준다. */
-export function ItemTile({ id, worn, selected, note, onSelect }: { id: string; worn: readonly string[]; selected: boolean; note?: ReactNode; onSelect(): void }) {
+export function ItemTile({ id, worn, selected, note, view, onSelect }: { id: string; view?: ListView; worn: readonly string[]; selected: boolean; note?: ReactNode; onSelect(): void }) {
   const item = findItem(id)!;
   return (
     <li>
       <button type="button" className={styles.tile} data-text={item.slot === "title" || undefined} aria-pressed={selected} onClick={onSelect}>
-        {item.slot !== "title" && <ItemPicture worn={worn} slot={item.slot} id={id} />}
+        {item.slot !== "title" && <ItemPicture worn={worn} slot={item.slot} id={id} view={view} />}
         <strong>{item.name}</strong>
         <small data-rarity={item.rarity}>{RARITY_NAMES[item.rarity]}</small>
         {note && <span className={styles.note}>{note}</span>}

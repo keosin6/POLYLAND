@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import { saveMyLook } from "@/app/avatar/actions";
 import { findItem, wearItem } from "@/modules/avatar/catalog";
 import type { ShopItem } from "@/modules/shop/shop";
 import ui from "@/ui/controls.module.css";
 import { buyItem } from "./actions";
+import styles from "./shop.module.css";
 
 export const points = (n: number) => `${n.toLocaleString("ko-KR")}포인트`;
 
@@ -49,7 +50,9 @@ export function useShop(items: readonly ShopItem[], equipped: readonly string[],
   };
 }
 
-export const noteOf = (item: ShopItem) => (item.owned ? "보유 중" : item.left === 0 ? "품절" : `${points(item.price)}${item.left === null ? "" : `, ${item.left}개 남음`}${item.saleEndsAt ? `, ${lastDay(item.saleEndsAt)}까지` : ""}`);
+/** 할인할 때는 원래 값에 줄을 긋고 할인율과 함께 보여 준다. */
+export const noteOf = (item: ShopItem): ReactNode => (item.sale && !item.owned ? <><b className={styles.sale}>오늘의 할인 {item.sale.off}%</b><s>{points(item.sale.was)}</s> {points(item.price)}</> : plainNote(item));
+const plainNote = (item: ShopItem) => (item.owned ? "보유 중" : item.left === 0 ? "품절" : `${points(item.price)}${item.left === null ? "" : `, ${item.left}개 남음`}${item.saleEndsAt ? `, ${lastDay(item.saleEndsAt)}까지` : ""}`);
 
 /** 판매가 끝나는 시각 직전의 날짜. 0시에 끝나면 그 전날까지 파는 셈이다. */
 const lastDay = (end: Date) => new Date(end.getTime() - 1).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" });
@@ -59,6 +62,8 @@ function describe(item: ShopItem | undefined, balance: number): string {
   if (item.owned) return "이미 가지고 있어요.";
   if (item.left === 0) return "준비한 수량이 모두 팔렸어요.";
   if (balance < item.price) return `${points(item.price)}예요. ${points(item.price - balance)}가 더 필요해요. 게임을 하면 모을 수 있어요.`;
+  if (item.sale) return `오늘만 ${item.sale.off}% 할인해요. ${points(item.sale.was - item.price)}를 아낄 수 있어요.`;
+  if (item.daily) return "상자에서만 나오는 아이템을 오늘만 골라서 살 수 있어요.";
   if (item.saleEndsAt) return `계절 한정 아이템이에요. ${lastDay(item.saleEndsAt)}까지 팔아요.`;
   return item.left === null ? "걸쳐 본 모습이에요." : `한정 아이템이에요. ${item.left}개 남았어요.`;
 }

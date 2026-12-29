@@ -5,6 +5,7 @@ import { findBox } from "@/modules/avatar/boxes";
 import { findItem, RARITY_NAMES, type Rarity } from "@/modules/avatar/catalog";
 import type { BoxStatus } from "@/modules/shop/box";
 import { ItemPicture } from "@/ui/AvatarPreview";
+import { listView } from "@/ui/views";
 import ui from "@/ui/controls.module.css";
 import Link from "@/ui/Link";
 import { type Exhibit, RoomWorld } from "@/world/RoomWorld";
@@ -50,7 +51,7 @@ function BoxCard({ box, items, balance, side, gacha, featured, onClose }: { box:
       {box.odds.length > 0 ? (
         <>
           <ul className={own.previews} aria-label="아직 없는 아이템">
-            {best.map(({ id }) => <li key={id} className={own.piece}><ItemPicture worn={items} slot={findItem(id)!.slot} id={id} /><span>{findItem(id)!.name}</span></li>)}
+            {best.map(({ id }) => <li key={id} className={own.piece}><ItemPicture worn={items} slot={findItem(id)!.slot} id={id} view={listView(findBox(box.id)!.items.map((i) => findItem(i)!.slot))} /><span>{findItem(id)!.name}</span></li>)}
           </ul>
           <p className={own.chances}>{grades.map((g) => <span key={g.rarity} data-rarity={g.rarity}>{RARITY_NAMES[g.rarity]} <b>{Math.round(g.chance * 100)}%</b></span>)}</p>
           <p className={own.count}>{box.total}개 가운데 {box.total - box.odds.length}개를 모았어요. 이미 가진 것은 나오지 않아요.</p>

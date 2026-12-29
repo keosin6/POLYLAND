@@ -45,6 +45,41 @@ test("포인트가 모자라면 얼마나 부족한지 알려 주고 사기 단�
   await expect(page.getByRole("button", { name: /로 사기/ })).toHaveCount(0);
 });
 
+test("오늘의 진열대에서 상자 아이템을 골라 사고, 새로 고쳐도 목록이 그대로다", async ({ page }) => {
+  await grant(await enterPlaza(page), 5000);
+  await page.goto("/shop");
+  const shelf = page.getByRole("region", { name: "오늘의 진열대" }), tiles = shelf.getByRole("button"), names = () => tiles.locator("strong").allTextContents();
+  await expect(tiles).toHaveCount(6);
+  await expect(shelf.getByText("뒤에 바뀌어요")).toBeVisible();
+  const before = await names();
+  await tiles.first().click();
+  const stage = page.getByLabel("내 모습");
+  await expect(stage.getByRole("heading")).toHaveText(before[0]!);
+  await stage.getByRole("button", { name: "포인트로 사기" }).click();
+  await expect(stage.getByText("샀어요")).toBeVisible();
+  await page.reload();
+  expect(await names()).toEqual(before);
+  await expect(tiles.first()).toContainText("보유 중");
+  await expect(tiles.nth(1)).not.toContainText("보유 중");
+  await page.goto("/avatar");
+  await expect(page.getByRole("button", { name: "저장하기" })).toBeVisible();
+});
+
+test("머리와 얼굴은 갈래로 나누어 고른다", async ({ page }) => {
+  await enterPlaza(page);
+  await page.goto("/shop?slot=hair");
+  const kinds = page.getByRole("group", { name: "머리 갈래" });
+  await kinds.getByRole("button", { name: "단발" }).click();
+  await expect(page.getByRole("button", { name: "별 핀 단발" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "댄디 컷" })).toHaveCount(0);
+  await page.getByRole("button", { name: "얼굴", exact: true }).click();
+  await expect(kinds).toHaveCount(0);
+  await page.getByRole("group", { name: "얼굴 갈래" }).getByRole("button", { name: "신비한 눈" }).click();
+  await expect(page.getByRole("button", { name: "자수정 눈" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "강아지 눈매" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
 test("화면을 연 사이 포인트를 써 버렸으면 서버가 구매를 막는다", async ({ page, context }) => {
   await grant(await enterPlaza(page), 300);
   await page.goto("/shop?slot=hat");

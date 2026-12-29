@@ -2,12 +2,15 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db";
 import { avatarEquips, items, purchases, userItems } from "@/db/schema";
+import { BOXES } from "@/modules/avatar/boxes";
+import { findItem } from "@/modules/avatar/catalog";
 import { getOwnedItems, saveLook } from "@/modules/avatar/wardrobe";
 import { auditPoints } from "@/modules/points/audit";
 import { getPointHistory } from "@/modules/points/history";
 import { applyPoints, getBalance } from "@/modules/points/ledger";
 import { getEquippedItems } from "@/modules/profile/profile";
-import { getShopItems, purchaseItem } from "@/modules/shop/shop";
+import { dailyOffer, dailyPicks } from "@/modules/shop/rotation";
+import { getDailyShop, getShopItems, purchaseItem } from "@/modules/shop/shop";
 import { createTestDb, createUser } from "./helpers";
 
 const NOW = new Date("2027-01-10T00:00:00Z");
@@ -113,4 +116,36 @@ it("원장 검사는 맞을 때 조용하고, 잔액이나 판매 수량이 어�
     { check: "잔액과 원장 합계", subject: user, expected: 500, actual: 777 },
     { check: "판매 수량과 구매 내역", subject: "hat.b" },
   ]);
+});
+
+describe("오늘의 진열대", () => {
+  const none = new Set<string>();
+  /** 오늘 파는 아이템과 팔지 않는 상자 아이템 하나를 DB에 넣는다. */
+  async function stock(userId: string) {
+    const picks = dailyPicks(userId, NOW, none), other = BOXES[0]!.items.find((id) => !picks.includes(id))!;
+    await db.insert(items).values([...picks, other].map((id) => ({ id, slot: findItem(id)!.slot, name: findItem(id)!.name, rarity: findItem(id)!.rarity }))).onConflictDoNothing();
+    return { picks, other };
+  }
+
+  it("보이는 값으로 사고, 산 뒤에도 그날 목록은 그대로이며 다음 날에는 빠진다", async () => {
+    const user = await member(5000), { picks } = await stock(user), shelf = await getDailyShop(db, user, NOW);
+    expect(shelf.map((i) => i.id)).toEqual(picks);
+    const { id, price } = shelf[0]!;
+    expect(await purchaseItem(db, user, id, price, NOW)).toMatchObject({ ok: true, balance: 5000 - price });
+    await db.update(userItems).set({ acquiredAt: NOW }).where(eq(userItems.itemId, id));
+    const after = await getDailyShop(db, user, NOW);
+    expect(after.map((i) => i.id)).toEqual(picks);
+    expect(after.filter((i) => i.owned).map((i) => i.id)).toEqual([id]);
+    expect(await purchaseItem(db, user, id, price, NOW)).toMatchObject({ ok: false, message: expect.stringContaining("이미 가지고") });
+    expect((await getDailyShop(db, user, new Date(NOW.getTime() + DAY))).map((i) => i.id)).not.toContain(id);
+    expect((await getShopItems(db, user, NOW)).map((i) => i.id)).not.toContain(id);
+    expect((await auditPoints(db)).problems.filter((p) => JSON.stringify(p).includes(id))).toEqual([]);
+  });
+
+  it("오늘 진열하지 않은 상자 아이템과, 할인 전후로 값이 다른 구매는 막는다", async () => {
+    const user = await member(5000), { picks, other } = await stock(user), offer = dailyOffer(user, NOW, picks[0]!)!;
+    expect(await purchaseItem(db, user, other, dailyOffer(user, NOW, other)!.price, NOW)).toMatchObject({ ok: false, message: expect.stringContaining("오늘의 진열대에 없는") });
+    expect(await purchaseItem(db, user, offer.id, offer.price - 10, NOW)).toMatchObject({ ok: false, message: expect.stringContaining("바뀌었") });
+    expect(await getBalance(db, user)).toBe(5000);
+  });
 });
