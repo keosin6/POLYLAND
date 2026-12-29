@@ -110,6 +110,7 @@ test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다"
   await grant(await enterPlaza(page), 400);
   await page.goto("/");
   await page.getByLabel("주 메뉴").getByRole("link", { name: "뽑기" }).click();
+  await page.getByRole("link", { name: "상자 목록으로 보기" }).click();
   const box = page.getByRole("region", { name: "머리 상자", exact: true });
   await expect(box.getByText("42개 가운데 0개를 모았어요")).toBeVisible();
   await box.getByRole("button", { name: "300포인트로 뽑기" }).click();

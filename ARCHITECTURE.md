@@ -187,7 +187,7 @@ E2E는 디스코드 API만 가짜로 바꾼다(`tests/e2e/support/mock-discord.m
 
 오락실, 도박장, 대결장 안의 자리는 `world/parlors.ts`, 그림은 `stages/parlor.ts`에 있다. 새 게임은 `CABINETS`(기계) 또는 `OUTDOOR_GAMES`(바깥 게시판), 새 도박은 `CASINO_STATIONS`, 새 대결은 `DUEL_TABLES`에 더한다(빠뜨리면 `rooms.test.ts`가 알려 준다). 오락실 게임은 방 안에서 `GameShell`을 그대로 띄우고 그동안 방을 그리지 않는다. 도박과 대결은 제 화면으로 가되 주소에 `from=inside`를 붙여, `BackLink`가 떠난 자리(`?at=`)로 돌려보낸다.
 
-방을 더하려면 `rooms.ts`의 `ROOMS`와 `SPACE_IDS`에 바닥, 막힌 자리, 문을 적고, `stages/`에 그림을, `src/app/<건물>/inside`에 `RoomWorld`를 쓰는 화면을 만든 뒤 `navigation.ts`의 `inside`를 채운다. 광장의 간판은 방으로, 아래 메뉴는 목록 화면으로 간다. 3D를 그릴 수 없으면 목록 화면을 안내한다. 낚시나 윷놀이처럼 바깥이 어울리는 놀이는 방으로 옮기지 않는다.
+방을 더하려면 `rooms.ts`의 `ROOMS`와 `SPACE_IDS`에 바닥, 막힌 자리, 문을 적고, `stages/`에 그림을, `src/app/<건물>/inside`에 `RoomWorld`를 쓰는 화면을 만든 뒤 `navigation.ts`의 `inside`를 채운다. 광장의 간판과 아래 메뉴(`Dock.tsx`)는 모두 방으로 간다. 걷지 않고 한눈에 보는 목록 화면은 방 오른쪽 위의 "목록"에서 열고, 3D를 그릴 수 없으면 바로 안내한다. 의상실과 도감 서고는 저마다 가진 것이 달라 혼자 걷는 방이고(`wardrobe.ts`, `library.ts`), `SPACE_IDS`에 넣지 않는다. 의상실의 거울은 벽 너머에 지은 방에 앞뒤가 바뀐 내 캐릭터를 하나 더 세운 것이다(`Stage.mirror`). 낚시나 윷놀이처럼 바깥이 어울리는 놀이는 방으로 옮기지 않는다.
 
 ### 함께 걷기
 

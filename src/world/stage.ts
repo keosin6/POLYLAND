@@ -20,6 +20,8 @@ export interface Stage {
   folk: readonly Standing[];
   /** 등불의 자리. 가까운 네 개만 실제로 비춘다. */
   lamps: readonly (readonly [x: number, y: number, z: number])[];
+  /** 뒷벽의 거울. 앞에 서면 벽 너머 depth 안에 내 비친 모습이 선다. */
+  mirror?: { x: number; z: number; w: number; depth: number };
   /** 매 프레임 움직이는 것. 움직임 줄이기를 켠 사람에게는 elapsed가 늘 0.6이다. */
   tick(elapsed: number, still: boolean): void;
 }

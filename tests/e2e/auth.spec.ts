@@ -9,7 +9,7 @@ import { enterPlaza, expect, login, newDiscordId, test, withoutWebGL } from "./s
 test.beforeEach(({ page }) => withoutWebGL(page));
 
 test("로그인하지 않으면 어떤 화면도 볼 수 없다", async ({ request }) => {
-  for (const path of ["/", "/arcade", "/avatar", "/hall", "/collection", "/shop", "/welcome"]) {
+  for (const path of ["/", "/arcade", "/avatar", "/avatar/inside", "/hall", "/collection", "/shop", "/welcome"]) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(307);
     expect(response.headers().location, path).toBe("/login");

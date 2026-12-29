@@ -82,7 +82,7 @@ const awning = ([a, b]: readonly [string, string], units: number) => paint(Math.
   for (let x = 0; x < w; x += 8) { const color = (x / 8) % 2 ? b : a; ctx.fillStyle = color; ctx.fillRect(x, 0, 8, 18); ctx.fillRect(x + 1, 18, 6, 2); ctx.fillRect(x + 2, 20, 4, 1); ctx.fillStyle = "rgba(60,20,30,.26)"; ctx.fillRect(x, 13, 8, 1); ctx.fillStyle = "rgba(255,246,214,.3)"; ctx.fillRect(x, 0, 8, 2); }
 });
 /** 리본을 묶은 상자 */
-const parcel = (seed: string, ribbon: string) => {
+export const parcel = (seed: string, ribbon: string) => {
   const r = createRandom(seed), w = 12 + r.int(5), h = 9 + r.int(5), [light, main, low] = ([["#f0e0c2", "#dcc79f", "#a88a66"], ["#c9b0a0", "#ac8a7e", "#7a5a56"], ["#b8c0a0", "#949e7c", "#66705a"]] as const)[r.int(3)]!;
   return paint(w, h + 2, (ctx) => {
     ctx.fillStyle = "#2b2038"; ctx.fillRect(0, 1, w, h + 1); ctx.fillStyle = main; ctx.fillRect(1, 2, w - 2, h - 1); ctx.fillStyle = light; ctx.fillRect(1, 2, w - 2, 3); ctx.fillStyle = low; ctx.fillRect(1, 5, w - 2, 1); ctx.fillRect(w - 3, 6, 2, h - 5);
@@ -91,7 +91,7 @@ const parcel = (seed: string, ribbon: string) => {
 };
 interface Laid { canvas: HTMLCanvasElement; x: number; y: number }
 /** 물건들을 한 장의 투명한 그림에 놓는다. */
-const spread = (row: readonly HTMLCanvasElement[], width: number, height: number, hang: boolean): HTMLCanvasElement => {
+export const spread = (row: readonly HTMLCanvasElement[], width: number, height: number, hang: boolean): HTMLCanvasElement => {
   const total = row.reduce((sum, c) => sum + c.width, 0), gap = (width - total) / (row.length + 1);
   let x = gap;
   const laid: Laid[] = row.map((canvas) => { const at = { canvas, x: Math.round(x), y: hang ? 3 : height - canvas.height }; x += canvas.width + gap; return at; });

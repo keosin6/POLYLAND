@@ -79,7 +79,7 @@ export const herringbone = (w: number, h: number, tones: readonly string[] = ["#
 });
 
 /** 서고와 놀이 건물이 함께 쓰는 재료, 바닥, 옆벽, 등 */
-export function shellOf({ add, box, matte }: StageKit, half: number, wall: HTMLCanvasElement, glow: HTMLCanvasElement | null, side: HTMLCanvasElement, door = 0, own: { floor?: HTMLCanvasElement; shade?: readonly string[] } = {}) {
+export function shellOf({ add, box, matte }: StageKit, half: number, wall: HTMLCanvasElement, glow: HTMLCanvasElement | null, side: HTMLCanvasElement, door = 0, own: { floor?: HTMLCanvasElement; shade?: readonly string[]; /** 뒷벽의 그림에 비운 곳을 실제로 뚫는다. */ hole?: boolean } = {}) {
   const gold = new THREE.MeshStandardMaterial({ color: "#e2ad50", roughness: 0.35, metalness: 0.55, emissive: "#7a4a18", emissiveIntensity: 0.4 });
   const grain = (colors: readonly string[], n = 5) => matte(pixelTexture(speckled(colors, 48, n)));
   const wood = grain(["#7a5244", "#6c463b", "#875d4b"]), dark = grain(["#4a3034", "#3f282e", "#573a3b"]), cream = grain(["#e6d3ae", "#dcc79f", "#eedcba"], 3), moss = grain(own.shade ?? ["#4a6454", "#415a4b", "#55705f"], 3);
@@ -88,7 +88,7 @@ export function shellOf({ add, box, matte }: StageKit, half: number, wall: HTMLC
   const cutout = (canvas: HTMLCanvasElement, strength: number) => { const map = pixelTexture(canvas); return matte(map, { alphaTest: 0.5, side: THREE.DoubleSide, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: strength }); };
   still(add(plane(half * 2, DEPTH), matte(pixelTexture(own.floor ?? herringbone(Math.round(half * 2 * PPU), Math.round(DEPTH * PPU))), { roughness: 0.6 }), 0, 0, MIDDLE)).rotation.x = -Math.PI / 2;
   still(add(box(half * 2 + 0.8, 0.5, 0.5), dark, 0, -0.26, FRONT + 0.25));
-  still(add(plane(half * 2, WALL_H), matte(pixelTexture(wall), glow ? { emissiveMap: pixelTexture(glow), emissive: new THREE.Color("#ffffff"), emissiveIntensity: 0.75 } : {}), 0, WALL_H / 2, WALL_Z));
+  still(add(plane(half * 2, WALL_H), matte(pixelTexture(wall), glow ? { emissiveMap: pixelTexture(glow), emissive: new THREE.Color("#ffffff"), emissiveIntensity: 0.75 } : own.hole ? { alphaTest: 0.5 } : {}), 0, WALL_H / 2, WALL_Z));
   for (const s of [-1, 1]) { still(add(plane(DEPTH, WALL_H), matte(pixelTexture(side)), s * half, WALL_H / 2, MIDDLE)).rotation.y = (-s * Math.PI) / 2; still(add(box(0.6, WALL_H + 0.3, 0.6), dark, s * (half + 0.3), WALL_H / 2, FRONT)); }
   const rug = (cloth: THREE.Material, x: number, z: number, w: number, d: number) => { still(add(box(w, 0.05, d), cream, x, 0.01, z)); still(add(box(w - 0.24, 0.06, d - 0.24), cloth, x, 0.015, z)); };
   const lamps: [number, number, number][] = [], shade = new THREE.MeshStandardMaterial({ color: "#6a5238", emissive: "#ffcf8a", emissiveIntensity: 0.95 });

@@ -48,7 +48,7 @@ export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, tu
   onOpen(id: string | null): void;
   /** 화면을 덮는 연출이 나오는 동안 방을 그리지 않는다. */
   paused?: boolean;
-  /** 3D를 그릴 수 없을 때 대신 갈 곳 */
+  /** 걷지 않고 한눈에 보는 화면. 3D를 그릴 수 없을 때도 이리로 안내한다. */
   fallback: { href: string; label: string };
   children?: ReactNode;
 }) {
@@ -179,6 +179,7 @@ export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, tu
       <header className={styles.top}>
         <h1>{room.title}</h1>
         {status === "ready" && shared && <p role="status">{together.resting ? "오늘은 함께 걷기를 쉬어요" : together.others ? `${together.others}명과 함께 있어요` : "지금은 혼자예요"}</p>}
+        {status !== "failed" && <Link href={fallback.href} data-list>목록</Link>}
         <Link href={exit.href}>나가기</Link>
       </header>
       {children}

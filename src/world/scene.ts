@@ -174,6 +174,15 @@ export function createWorld({ canvas, place, look, reducedMotion, start, quality
   };
   const position: Vec2 = start && !place.blocked(start.x, start.z) ? { ...start } : { ...place.start };
   let player = look && actor(look, position.x, position.z);
+  /** 거울에 비친 나. 앞뒤가 바뀌어 보인다. */
+  const { mirror } = stage;
+  const reflect = (look: AvatarLook) => {
+    if (!mirror) return null;
+    const twin = actor(look, position.x, mirror.z - 1);
+    if (player) twin.dressed.phase = player.dressed.phase;
+    return twin;
+  };
+  let twin = look && reflect(look);
   interface Other { nickname: string; key: string; actor: ReturnType<typeof actor>; walker: ReturnType<typeof createWalker>; heading: ReturnType<typeof turn>; x: number; z: number; phase: number }
   const others = new Map<string, Other>();
   /** 아직 그리지 않은 사람. 여럿이 한꺼번에 보여도 화면이 멈추지 않게 한 장면에 한 명씩 그린다. */
@@ -207,7 +216,7 @@ export function createWorld({ canvas, place, look, reducedMotion, start, quality
   };
   for (const who of folk) void loadSheets(who.look).then(() => { who.loaded = true; });
   const particles = createParticles(scene, UNIT), plates = createPlates(scene, UNIT);
-  function* everyone() { if (player) yield player.dressed; for (const who of folk) if (who.actor?.mesh.visible && who.actor.dressed.effects.length) yield who.actor.dressed; for (const o of others.values()) yield o.actor.dressed; }
+  function* everyone() { if (player) yield player.dressed; if (twin?.mesh.visible) yield twin.dressed; for (const who of folk) if (who.actor?.mesh.visible && who.actor.dressed.effects.length) yield who.actor.dressed; for (const o of others.values()) yield o.actor.dressed; }
 
   // ---- 후처리 ----
   let width = 1, height = 1;
@@ -330,6 +339,13 @@ export function createWorld({ canvas, place, look, reducedMotion, start, quality
     if (arrival) { coming.delete(arrival.nickname); welcome(arrival); }
     player?.place(position.x, position.z, dt);
     if (player) pose(player, heading, moving, elapsed);
+    if (twin && mirror) {
+      twin.mesh.visible = Math.abs(position.x - mirror.x) < mirror.w / 2 + 1;
+      // 멀리서는 실제보다 거울에 붙여 얼굴이 잘 보이게 하고, 바로 앞에서는 내 몸에 가리지 않게 조금 물려 세운다.
+      twin.place(position.x, mirror.z - Math.min(mirror.depth - 0.6, 1.7 + (position.z - mirror.z) * 0.45), dt);
+      const { facing, flip } = heading;
+      pose(twin, { facing: facing === "front" ? "back" : facing === "back" ? "front" : "side", flip }, moving, elapsed);
+    }
     for (const other of others.values()) {
       const step = other.walker.step(dt * 1000);
       if (step.moving) other.heading = turn(step.dx, step.dz);
@@ -414,6 +430,8 @@ export function createWorld({ canvas, place, look, reducedMotion, start, quality
       if (!player) return;
       player.remove();
       player = actor(next, position.x, position.z);
+      twin?.remove();
+      twin = reflect(next);
       heading = { facing: "front", flip: false };
     },
     spin() {

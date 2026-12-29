@@ -82,7 +82,20 @@ test("WebGL이 없어도 메뉴로 이동할 수 있다", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('[data-status="failed"]')).toBeVisible();
   await page.getByLabel("주 메뉴").getByRole("link", { name: "오락실" }).click();
+  await expect(page).toHaveURL(/\/arcade\/inside$/);
+  await page.getByRole("link", { name: "게임 목록으로 보기" }).click();
   await expect(page).toHaveURL(/\/arcade$/);
+});
+
+test("아래 메뉴는 건물 안으로 가고, 어느 방에서든 목록으로 볼 수 있다", async ({ page }) => {
+  await page.goto("/attendance");
+  const menu = page.getByLabel("주 메뉴");
+  await expect(menu.getByRole("link")).toHaveCount(9);
+  expect(await menu.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")))).toEqual(["/", ...["arcade", "duel", "casino", "avatar", "hall", "collection", "shop", "gacha"].map((id) => `/${id}/inside`)]);
+  await menu.getByRole("link", { name: "전당" }).click();
+  await expect(page.locator('[data-room="hall"][data-status="ready"]')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("link", { name: "목록", exact: true }).click();
+  await expect(page).toHaveURL(/\/hall$/);
 });
 
 for (const [title, path] of SECTIONS) {
@@ -90,7 +103,7 @@ for (const [title, path] of SECTIONS) {
     const errors = collectErrors(page);
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page.getByLabel("주 메뉴").locator('[aria-current="page"]')).toHaveAttribute("href", path);
+    await expect(page.getByLabel("주 메뉴").locator('[aria-current="page"]')).toHaveAttribute("href", `${path}/inside`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
