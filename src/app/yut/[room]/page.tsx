@@ -20,7 +20,7 @@ export default async function YardPage({ params }: Props) {
   const user = await requireUser(), db = getDb();
   const [start, items] = await Promise.all([playRoom(db, user, room.id, { kind: "look", step: -1, roster: -1 }), getEquippedItems(db, user.id)]);
   return (
-    <SectionPage href="/arcade" title={`윷놀이 ${room.title}`} summary={room.tagline} icon="yut">
+    <SectionPage chat href="/arcade" title={`윷놀이 ${room.title}`} summary={room.tagline} icon="yut">
       <Link href="/yut" className={styles.back}>다른 마당 보기</Link>
       <Yard id={room.id} me={user.id} items={items} leads={hasRole(user, "moderator")} start={start} />
       <details className={styles.rules}>

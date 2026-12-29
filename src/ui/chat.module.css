@@ -1,0 +1,40 @@
+/* 아래 메뉴의 왼쪽 위에 둔다. 걷는 화면에서는 전시와 대화 카드가 이 위를 덮는다. */
+.chat { position: fixed; z-index: 1; left: 24px; bottom: max(18px, env(safe-area-inset-bottom)); display: grid; justify-items: start; gap: 8px; pointer-events: none; }
+.chat > * { pointer-events: auto; }
+.opener { appearance: none; border: 0; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; font: 15px/1 var(--font-pixel-15); color: var(--parchment); background: #39446d; clip-path: var(--pixel-corner); }
+.opener:hover { background: #4a578a; }
+.opener b { padding: 4px 6px; font: 12px/1 var(--font-pixel); color: #2a1b22; background: var(--lamp); }
+.chat .flashes { list-style: none; display: grid; justify-items: start; gap: 4px; max-width: 300px; margin: 0; padding: 0; pointer-events: none; }
+.flashes li { max-width: 100%; padding: 6px 10px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; color: var(--parchment); background: var(--ink-glass); clip-path: var(--pixel-corner); animation: arrive 0.16s ease-out; }
+.flashes b { color: var(--lamp); }
+@keyframes arrive { from { transform: translateY(8px); opacity: 0; } }
+.panel { width: 320px; height: min(380px, calc(100dvh - 420px)); min-height: 220px; display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); color: var(--parchment); background: rgb(23 28 48 / 0.94); clip-path: var(--pixel-corner); }
+.panel header { display: flex; justify-content: space-between; align-items: center; padding: 6px 6px 6px 16px; background: var(--ink-raised); }
+.panel h2 { font: 15px/1 var(--font-pixel-15); color: var(--lamp); }
+.panel button { appearance: none; border: 0; cursor: pointer; min-height: 40px; padding: 0 12px; font: 15px/1 var(--font-pixel-15); color: var(--parchment); background: none; }
+.panel button:hover { color: var(--lamp); }
+.panel ol { list-style: none; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 10px 16px; }
+.panel li { padding: 5px 0; font-size: 15px; line-height: 1.45; }
+.panel li b { font-size: 13px; font-weight: 700; color: #a9c4ec; }
+.panel li[data-mine] b { color: var(--lamp); }
+.panel time { margin-left: 7px; font-size: 12px; color: var(--mist); }
+.panel li button { min-height: 0; margin-left: 4px; padding: 4px 6px; font: 12px/1 var(--font-pixel); color: var(--mist); }
+.panel p { overflow-wrap: anywhere; }
+.panel .empty { padding: 14px 0; font-size: 14px; color: var(--mist); }
+.panel .note { padding: 8px 16px; font-size: 13px; line-height: 1.4; color: #2a1b22; background: #f3e2c0; }
+.panel form { display: flex; gap: 6px; padding: 8px; background: var(--ink-raised); }
+.panel input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; font: 16px/1.2 var(--font-body); color: #2b2330; background: #f6ead2; clip-path: var(--pixel-corner); }
+.panel input::placeholder { color: #75636b; }
+.panel form button { color: #2a1b22; background: var(--lamp); clip-path: var(--pixel-corner); }
+.panel form button:hover { color: #2a1b22; background: #f8cb7c; }
+.chat button:focus-visible, .panel input:focus-visible, .panel ol:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--parchment); }
+.panel input:focus-visible { box-shadow: inset 0 0 0 3px var(--brick); }
+/* 가운데 메뉴와 닿는 너비에서는 메뉴 위로 올린다. */
+@media (max-width: 1520px) { .chat { bottom: calc(112px + env(safe-area-inset-bottom)); } }
+@media (max-width: 720px) {
+  .chat { left: 8px; bottom: calc(122px + env(safe-area-inset-bottom)); }
+  .chat[data-open="true"] { bottom: calc(84px + env(safe-area-inset-bottom)); right: 8px; justify-items: stretch; }
+  .chat .flashes { max-width: min(270px, 72vw); }
+  .panel { width: auto; height: min(44dvh, 340px); }
+}
+@media (prefers-reduced-motion: reduce) { .flashes li { animation: none; } }

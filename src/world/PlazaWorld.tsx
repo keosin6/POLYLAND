@@ -8,6 +8,8 @@ import { lookFromItems } from "@/modules/avatar/catalog";
 import { loadSheets } from "@/modules/avatar/sprite";
 import { findResident, RESIDENTS } from "@/modules/folk/catalog";
 import type { FolkStatus } from "@/modules/folk/folk";
+import { ChatBox } from "@/ui/ChatBox";
+import { hearChat } from "@/ui/chat";
 import { PixelIcon } from "@/ui/PixelIcon";
 import { SPOTS, zoneAt } from "./map";
 import { lastPlace, savePlace } from "./lastPlace";
@@ -82,6 +84,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
     let observer: ResizeObserver | undefined;
     let plaza: ReturnType<typeof joinPlaza> | undefined;
     const move = createTags(), names = createNames(namesRef.current, move);
+    const deaf = hearChat((m) => names.say(m.mine ? "" : m.nickname, m.body));
 
     void (async () => {
       try {
@@ -127,7 +130,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
             const spoken = talkRef.current;
             if (spoken && Math.hypot(player.x - spoken.x, player.z - spoken.z) > WALK_AWAY) endTalk();
             if (closest !== nearRef.current) { nearRef.current = closest; setNear(closest); }
-            const others = names.place(people, project);
+            const others = names.place(people, project, player);
             placesRef.current = { me: { x: player.x, z: player.z }, others };
             const now = zoneAt(player.x, player.z)?.title;
             if (now && now !== title) { title = now; setZone(now); }
@@ -153,6 +156,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
       cancelled = true;
       observer?.disconnect();
       plaza?.stop();
+      deaf();
       names.clear();
       if (plaza) savePlace(placesRef.current.me);
       worldRef.current?.dispose();
@@ -224,6 +228,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
           ))}
         </nav>
       )}
+      {!backdrop && status !== "loading" && <ChatBox walking asks={status === "failed"} />}
       {talk && folk && <ResidentTalk key={talk} resident={findResident(talk)!} status={folk} onStatus={setFolk} onPoints={() => router.refresh()} onClose={endTalk} />}
       {!backdrop && status === "ready" && (
         <div className={styles.whereabouts}>

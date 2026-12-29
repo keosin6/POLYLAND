@@ -4,7 +4,8 @@ import type { Db } from "@/db";
 import { items, plazaPresence, plazaUsage, users } from "@/db/schema";
 import { ITEMS } from "@/modules/avatar/catalog";
 import { saveLook } from "@/modules/avatar/wardrobe";
-import { MONTHLY_REQUESTS, plazaInput, syncPlaza, todayLimit, waitFor } from "@/modules/plaza/plaza";
+import { plazaInput, syncPlaza, waitFor } from "@/modules/plaza/plaza";
+import { MONTHLY_REQUESTS, todayLimit } from "@/modules/plaza/usage";
 import { completeWelcome, getEquippedItems } from "@/modules/profile/profile";
 import { createTestDb, createUser, pgErrorCode } from "./helpers";
 
@@ -21,7 +22,7 @@ async function member() {
   const { id } = await createUser(db);
   await completeWelcome(db, id, { hair: "hair.crop", outfit: "outfit.patrol", hat: true });
   const [user] = await db.select().from(users).where(eq(users.id, id));
-  return { id, nickname: user!.nickname! };
+  return { id, nickname: user!.nickname!, role: "member" as const };
 }
 const at = (x: number, enter = true) => ({ room: "plaza" as const, trail: [[1000, x, 3] as [number, number, number]], enter, idle: 0 });
 

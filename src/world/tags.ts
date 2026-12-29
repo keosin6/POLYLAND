@@ -17,11 +17,23 @@ export function createTags(): MoveTag {
   };
 }
 
-/** 함께 있는 사람들의 이름표 */
+/** 말풍선이 떠 있는 시간 */
+const SAY_MS = 7000;
+/** 함께 있는 사람들의 이름표와 말풍선 */
 export function createNames(layer: HTMLElement | null, move: MoveTag) {
-  const names = new Map<string, HTMLElement>();
+  const names = new Map<string, HTMLElement>(), said = new Map<string, { body: string; until: number }>();
+  /** 내 캐릭터에는 이름표가 없고, 말할 때만 말풍선이 뜬다. */
+  let mine: HTMLElement | null = null;
+  const bubble = (el: HTMLElement, who: string) => {
+    const line = said.get(who), body = line && line.until > performance.now() ? line.body : "";
+    if (line && !body) said.delete(who);
+    if ((el.dataset.say ?? "") !== body) { if (body) el.dataset.say = body; else delete el.dataset.say; }
+    return !!body;
+  };
   return {
-    place(people: Iterable<{ nickname: string; x: number; z: number }>, project: Project) {
+    /** who가 비어 있으면 내가 한 말이다. */
+    say(who: string, body: string) { said.set(who, { body, until: performance.now() + SAY_MS }); },
+    place(people: Iterable<{ nickname: string; x: number; z: number }>, project: Project, me: { x: number; z: number }) {
       const others: { x: number; z: number }[] = [], here = new Set<string>();
       for (const { nickname, x, z } of people) {
         others.push({ x, z });
@@ -33,12 +45,18 @@ export function createNames(layer: HTMLElement | null, move: MoveTag) {
           layer?.append(name);
           names.set(nickname, name);
         }
+        bubble(name, nickname);
         const p = project(x, NAME_Y, z);
         move(name, p.visible, p.x, p.y, "translate(-50%, -100%)");
       }
       for (const [nickname, name] of names) if (!here.has(nickname)) { name.remove(); names.delete(nickname); }
+      if (said.has("") || mine) {
+        if (!mine) { mine = document.createElement("i"); layer?.append(mine); }
+        const talking = bubble(mine, ""), p = project(me.x, NAME_Y, me.z);
+        move(mine, talking && p.visible, p.x, p.y, "translate(-50%, -100%)");
+      }
       return others;
     },
-    clear() { for (const name of names.values()) name.remove(); names.clear(); },
+    clear() { for (const name of names.values()) name.remove(); names.clear(); mine?.remove(); mine = null; },
   };
 }

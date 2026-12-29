@@ -162,6 +162,13 @@
       "when": 1798534644516,
       "tag": "0022_mythic",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798559950401,
+      "tag": "0023_chat",
+      "breakpoints": true
     }
   ]
 }

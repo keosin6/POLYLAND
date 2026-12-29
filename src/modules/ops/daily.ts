@@ -5,6 +5,7 @@ import { settleRaids } from "@/modules/casino/raids";
 import { settleCrashes } from "@/modules/casino/solo";
 import { sweepTables } from "@/modules/casino/tables";
 import { sweepRooms } from "@/modules/yut/rooms";
+import { sweepChat } from "@/modules/chat/chat";
 import { sweepDuels } from "@/modules/duel/duels";
 import { settleEvents } from "@/modules/events/events";
 import { auditPoints } from "@/modules/points/audit";
@@ -22,6 +23,7 @@ export async function runDaily(db: Db, now = new Date()) {
   await sweepTables(db, now.getTime());
   await sweepRooms(db, now.getTime());
   await sweepDuels(db, now.getTime());
+  await sweepChat(db, now);
   await settleEvents(db, now);
   const { problems } = await auditPoints(db);
   if (problems.length) {

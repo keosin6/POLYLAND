@@ -7,5 +7,5 @@ export const POST = (request: Request) =>
   respond(request, (db, _userId, body, user) => {
     const parsed = plazaInput.safeParse(body);
     if (!parsed.success) throw new RunError("illegal_input");
-    return syncPlaza(db, { id: user.id, nickname: user.nickname! }, parsed.data);
+    return syncPlaza(db, { id: user.id, nickname: user.nickname!, role: user.role }, parsed.data);
   });

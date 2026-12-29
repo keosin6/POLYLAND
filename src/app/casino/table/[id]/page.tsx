@@ -21,7 +21,7 @@ export default async function TablePage({ params, searchParams }: Props) {
   const user = await requireUser();
   const view = await playTable(getDb(), { id: user.id, nickname: user.nickname! }, table.id, { kind: "look" });
   return (
-    <SectionPage href="/casino" title={table.title} summary={tableGroup(table.group).tagline} icon={table.group}>
+    <SectionPage chat href="/casino" title={table.title} summary={tableGroup(table.group).tagline} icon={table.group}>
       <BackLink from={searchParams} home="/casino" list={`/casino#${table.group}`} at={table.group} title="도박장" className={styles.back} />
       <Table id={table.id} real={table.real} start={view} />
       <details className={styles.rules}>

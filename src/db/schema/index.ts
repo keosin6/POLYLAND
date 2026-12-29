@@ -10,3 +10,4 @@ export * from "./folk";
 export * from "./events";
 export * from "./notices";
 export * from "./suggestions";
+export * from "./chat";

@@ -29,7 +29,7 @@ const TABS = [["", "살펴볼 기록"], ["members", "회원"], ["games", "게임
 const ROLES = { member: "조직원", moderator: "운영자", admin: "관리자" } as const;
 const STATUS = { active: "활동 중", pending: "닉네임 정하기 전", suspended: "정지됨", deleted: "탈퇴" } as const;
 const WIPED_AT = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
-const ACTIONS: Record<string, string> = { "user.suspend": "회원 정지", "user.restore": "정지 해제", "user.withdraw": "탈퇴 처리", "user.role": "역할 변경", "run.revoke": "기록 취소", "system.reset": "시험 기록 초기화", "game.open": "게임 열기", "game.close": "게임 닫기", "event.pause": "이벤트 멈추기", "event.resume": "이벤트 다시 열기", "event.opening": "개장일 바꾸기", "notice.post": "공지 올리기", "notice.remove": "공지 내리기", "suggestion.reply": "건의 답장", "points.grant": "포인트 보내기", "points.mismatch": "포인트 검사 경고" };
+const ACTIONS: Record<string, string> = { "user.suspend": "회원 정지", "user.restore": "정지 해제", "user.withdraw": "탈퇴 처리", "user.role": "역할 변경", "run.revoke": "기록 취소", "system.reset": "시험 기록 초기화", "game.open": "게임 열기", "game.close": "게임 닫기", "event.pause": "이벤트 멈추기", "event.resume": "이벤트 다시 열기", "event.opening": "개장일 바꾸기", "notice.post": "공지 올리기", "notice.remove": "공지 내리기", "suggestion.reply": "건의 답장", "chat.hide": "채팅 가리기", "points.grant": "포인트 보내기", "points.mismatch": "포인트 검사 경고" };
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const DAY = 86_400_000;
 const REVOKE_NOTE = "순위를 다시 계산하고 이 판의 보상을 회수해요. 되돌릴 수 없어요.";
@@ -198,7 +198,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <h2>시험 기록 초기화</h2>
             <p>시험 기간에 모은 것을 모두 지우고 같은 출발선에서 시작해요. {when === "after" ? "이미 개장했기 때문에 개장하고 사흘 안에 한 번만 할 수 있어요." : "개장한 뒤에는 사흘 안에 한 번만 할 수 있어요."}</p>
             {when === "after" && <p><strong>개장일도 오늘로 옮겨요</strong> 개장 축제가 오늘부터 열흘 동안 처음부터 다시 열려요.</p>}
-            <p><strong>지우는 것</strong> 포인트와 내역, 게임 기록과 순위, 얻은 아이템과 칭호, 출석, 미션, 업적, 이벤트 보상, 주민 친밀도, 도박장, 대결, 윷놀이 기록</p>
+            <p><strong>지우는 것</strong> 포인트와 내역, 게임 기록과 순위, 얻은 아이템과 칭호, 출석, 미션, 업적, 이벤트 보상, 주민 친밀도, 도박장, 대결, 윷놀이 기록, 채팅</p>
             <p><strong>남기는 것</strong> 회원과 닉네임, 역할, 첫 입장 때 받은 옷과 머리, 공지, 건의, 운영 기록, 이벤트 일정</p>
             <p>지금 지우면 회원 {now.people}명의 {now.points.toLocaleString("ko-KR")}포인트, 게임 기록 {now.runs.toLocaleString("ko-KR")}개, 아이템 {now.items.toLocaleString("ko-KR")}개가 사라져요.</p>
             <ResetForm phrase={RESET_PHRASE} />

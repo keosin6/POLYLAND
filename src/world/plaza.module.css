@@ -16,6 +16,9 @@
 .sign kbd { font: 12px/1 var(--font-pixel); padding: 3px 5px; color: var(--parchment); background: var(--ink); }
 .names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .names span { position: absolute; left: 0; top: 0; padding: 4px 7px; font: 12px/1 var(--font-pixel); white-space: nowrap; color: var(--parchment); background: rgb(24 18 44 / 0.62); }
+.names i { position: absolute; left: 0; top: 0; }
+.names [data-say] { z-index: 1; }
+.names [data-say]::after { content: attr(data-say); position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); width: max-content; max-width: 210px; padding: 8px 11px; font: normal 14px/1.35 var(--font-body); white-space: normal; overflow-wrap: anywhere; color: #2a1b22; background: #fbf1dc; clip-path: var(--pixel-corner); }
 .folk { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.4s 0.3s; }
 .world[data-status="ready"] .folk { opacity: 1; }
 .folk button { appearance: none; border: 0; cursor: pointer; position: absolute; left: 0; top: 0; pointer-events: auto; padding: 6px 9px; font: 12px/1 var(--font-pixel); white-space: nowrap; color: #ffe2ae; background: rgb(66 40 46 / 0.82); }

@@ -12,7 +12,7 @@ import { AdminError } from "./admin";
 export const WIPED = [
   "point_accounts", "point_transactions", "point_grants", "purchases", "box_opens", "game_runs", "game_bests", "mission_progress", "user_achievements",
   "attendance", "event_rewards", "folk_bonds", "folk_errands", "casino_rounds", "casino_tables", "casino_transfers", "casino_raids",
-  "duels", "duel_seats", "duel_results", "yut_rooms", "yut_members", "yut_throws",
+  "duels", "duel_seats", "duel_results", "yut_rooms", "yut_members", "yut_throws", "chat_messages",
 ] as const;
 /** 그대로 두는 표. user_items와 avatar_equips는 첫 입장 때 받은 것만 남기고, items는 판매 수량만 되돌린다. */
 export const KEPT = [

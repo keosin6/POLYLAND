@@ -19,7 +19,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
   try { if (UUID.test(id)) start = await playDuel(getDb(), user.id, id, { kind: "look", step: -1 }); } catch (error) { if (!(error instanceof DuelError)) throw error; }
   const game = start && findDuel(start.view!.gameId)!;
   return (
-    <SectionPage href="/duel" title={game ? `${game.title} 대결` : "대결"} summary={game?.tagline ?? "이 방은 닫혔어요"} icon="duel">
+    <SectionPage chat href="/duel" title={game ? `${game.title} 대결` : "대결"} summary={game?.tagline ?? "이 방은 닫혔어요"} icon="duel">
       <BackLink from={searchParams} home="/duel" at={game?.id} title="대결장" className={styles.back} />
       {start && game ? <><Duel id={id} me={user.id} start={start} /><RulesNote game={game.id} turn={game.turnMs} /></> : <p>두 사람이 모두 나가서 닫힌 방이에요. 대결장에서 상대를 새로 찾아 주세요.</p>}
     </SectionPage>

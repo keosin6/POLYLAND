@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { lookFromItems } from "@/modules/avatar/catalog";
 import { loadSheets } from "@/modules/avatar/sprite";
+import { ChatBox } from "@/ui/ChatBox";
+import { hearChat } from "@/ui/chat";
 import Link from "@/ui/Link";
 import { savePlace } from "./lastPlace";
 import { loadChoice, loadFound, saveFound } from "./quality";
@@ -77,7 +79,7 @@ export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, tu
   const spots = [...exhibits, { id: EXIT, title: exit.label, at: room.exit, tag: [room.exit[0], 0.9, room.exit[1]] as const }];
   const getWorn = useEffectEvent(() => wornKey), getPlace = useEffectEvent(loadPlace), close = useEffectEvent(() => onOpen(null)), getSpots = useEffectEvent(() => spots), getOutside = useEffectEvent(() => room.outside);
   useEffect(() => {
-    const outside = getOutside(), canvas = canvasRef.current!, move = createTags(), names = createNames(namesRef.current, move);
+    const outside = getOutside(), canvas = canvasRef.current!, move = createTags(), names = createNames(namesRef.current, move), deaf = hearChat((m) => names.say(m.mine ? "" : m.nickname, m.body));
     let cancelled = false, observer: ResizeObserver | undefined, group: ReturnType<typeof joinPlaza> | undefined;
     void (async () => {
       try {
@@ -99,7 +101,7 @@ export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, tu
               if (openRef.current === id && d > WALK_AWAY) { openRef.current = null; close(); }
             });
             if (closest !== nearRef.current) { nearRef.current = closest; setNear(closest); }
-            names.place(people, project);
+            names.place(people, project, player);
             if (pointerRef.current) worldRef.current?.walkTo(pointerRef.current.x, pointerRef.current.y);
             group?.move(player.x, player.z);
             if (first) { first = false; setStatus("ready"); }
@@ -123,6 +125,7 @@ export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, tu
       cancelled = true;
       observer?.disconnect();
       group?.stop();
+      deaf();
       names.clear();
       // 광장으로 돌아가면 이 건물 문 앞에 선다.
       savePlace(outside);
@@ -182,6 +185,7 @@ export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, tu
         {status !== "failed" && <Link href={fallback.href} data-list>목록</Link>}
         <Link href={exit.href}>나가기</Link>
       </header>
+      {status !== "loading" && !paused && <ChatBox walking asks={!shared || status === "failed"} />}
       {children}
       {status === "loading" && <p className={plaza.notice} role="status">{room.title}의 문을 여는 중</p>}
       {status === "failed" && <p className={plaza.notice} role="alert">이 브라우저에서는 방 안을 그릴 수 없어요. <Link href={fallback.href}>{fallback.label}</Link></p>}
