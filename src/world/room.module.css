@@ -15,7 +15,9 @@
 .tags a:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
 @media (max-width: 720px) {
   .top { top: 14px; left: 14px; right: 14px; }
-  .top h1 { font-size: 24px; }
-  .top p { font-size: 13px; padding-inline: 9px; }
+  .top { gap: 5px; }
+  .top h1 { font-size: 20px; }
+  .top a, .top .sound { padding: 11px 10px; font-size: 14px; }
+  .top p { order: 1; margin-left: auto; font-size: 13px; padding-inline: 9px; }
   .tags b { font: 12px/1 var(--font-pixel); }
 }

@@ -28,8 +28,8 @@
 .folk button[data-mark]::before { content: attr(data-mark); margin-right: 6px; padding: 0 5px; font-weight: 700; color: #2a1b22; background: var(--lamp); }
 .folk button[data-say] { z-index: 1; }
 .folk button[data-say]::after { content: attr(data-say); position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); padding: 8px 11px; font: 14px/1.2 var(--font-body); color: #2a1b22; background: #fbf1dc; clip-path: var(--pixel-corner); }
-.whereabouts { position: absolute; top: 88px; right: 24px; display: grid; justify-items: end; gap: 6px; }
-.whereabouts button { appearance: none; border: 0; cursor: pointer; padding: 13px 18px; font: 15px/1 var(--font-pixel-15); color: #2a1b22; background: var(--lamp); clip-path: var(--pixel-corner); }
+.whereabouts { position: absolute; top: 88px; right: 24px; display: grid; justify-items: end; gap: 6px; pointer-events: none; }
+.whereabouts button { pointer-events: auto; appearance: none; border: 0; cursor: pointer; padding: 13px 18px; font: 15px/1 var(--font-pixel-15); color: #2a1b22; background: var(--lamp); clip-path: var(--pixel-corner); }
 .whereabouts button:hover { background: #f8cb7c; }
 .whereabouts button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--ink); }
 .tools { display: flex; gap: 6px; }

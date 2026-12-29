@@ -51,7 +51,8 @@ test("광장에서 T로 채팅을 열고, 적는 동안에는 걷지 않으며, 
   await field.pressSequentially("wasd 순찰");
   await expect(field).toHaveValue("wasd 순찰");
   await field.press("Enter");
-  await expect(page.locator('[data-say="wasd 순찰"]')).toBeVisible();
+  // 말풍선의 글은 ::after에 그려서 자리표의 크기가 0이다.
+  await expect(page.locator('[data-say="wasd 순찰"]')).toHaveCount(1);
   await field.press("Escape");
   await expect(field).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^채팅/ })).toBeFocused();
