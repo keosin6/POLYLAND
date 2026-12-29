@@ -23,7 +23,7 @@ const GAMES: Record<QuickId, { Stage: (p: StageProps) => React.ReactNode; ms: nu
 };
 const CALM_MS = 250;
 
-export function Quick({ game, ...start }: { game: QuickId; balance: number; left: number }) {
+export function Quick({ game, ...start }: { game: QuickId; balance: number }) {
   const { Stage, ms, go, ready } = GAMES[game], picks = QUICK[game].picks;
   const [money, setMoney] = usePurse(start);
   const [bet, setBet] = useState(0);
@@ -39,11 +39,11 @@ export function Quick({ game, ...start }: { game: QuickId; balance: number; left
     setBusy(true);
     setError("");
     try {
-      const { view, balance, left } = await ask<QuickView>(game, { bet, pick });
+      const { view, balance } = await ask<QuickView>(game, { bet, pick });
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       setRound((old) => ({ view, run: (old?.run ?? 0) + 1, moving: true }));
-      setMoney((m) => ({ balance: m.balance - bet, left: m.left }));
-      timer.current = setTimeout(() => { setRound((r) => r && { ...r, moving: false }); setMoney({ balance, left }); setBusy(false); }, calm ? CALM_MS : ms);
+      setMoney((m) => ({ balance: m.balance - bet }));
+      timer.current = setTimeout(() => { setRound((r) => r && { ...r, moving: false }); setMoney({ balance }); setBusy(false); }, calm ? CALM_MS : ms);
     } catch (e) { setError(messageOf(e)); setBusy(false); }
   };
   const stage = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ export function Quick({ game, ...start }: { game: QuickId; balance: number; left
               )}
             </fieldset>
           )}
-          <button type="button" className={ui.primary} disabled={busy || bet > Math.min(money.balance, money.left)} onClick={play}>{bet ? `${bet}포인트 걸고 ${go}` : `연습으로 ${go}`}</button>
+          <button type="button" className={ui.primary} disabled={busy || bet > money.balance} onClick={play}>{bet ? `${bet}포인트 걸고 ${go}` : `연습으로 ${go}`}</button>
           {error && <p className={ui.error} role="alert">{error}</p>}
           <Bets value={bet} onChange={setBet} {...money} disabled={busy} />
         </div>

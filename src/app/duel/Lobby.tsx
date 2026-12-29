@@ -10,16 +10,16 @@ import { GAME_ART } from "./art";
 import styles from "./duel.module.css";
 import { Match } from "./Match";
 
-interface Props { rooms: DuelSummary[]; tallies: Partial<Record<DuelGameId, Tally>>; balance: number; left: number }
+interface Props { rooms: DuelSummary[]; tallies: Partial<Record<DuelGameId, Tally>>; balance: number }
 /** 걸 포인트를 고르고 놀이를 고른다. 같은 놀이, 같은 포인트를 고른 사람끼리 짝이 된다. */
-export function Lobby({ rooms, tallies, balance, left }: Props) {
+export function Lobby({ rooms, tallies, balance }: Props) {
   const [stake, setStake] = useState(0), waiting = rooms.filter((r) => !r.playing && !r.mine);
   return (
     <>
       {waiting.length > 0 && <section className={styles.waiting}><h2>상대를 기다리는 조직원</h2><ul>{waiting.map((r) => <li key={r.id}><Link href={`/duel/${r.id}`}>{r.names[0]}, {r.title}, {stakeText(r.stake)}</Link></li>)}</ul></section>}
       <div className={styles.stakes}>
-        <p>얼마를 걸고 둘까요? <span>보유 {balance.toLocaleString("ko-KR")}포인트, 오늘 {left}포인트까지 더 걸 수 있어요</span></p>
-        <div role="group" aria-label="걸 포인트">{STAKES.map((n) => <button key={n} type="button" aria-pressed={stake === n} disabled={n > Math.min(balance, left)} onClick={() => setStake(n)}>{n || "안 걸기"}</button>)}</div>
+        <p>얼마를 걸고 둘까요? <span>보유 {balance.toLocaleString("ko-KR")}포인트</span></p>
+        <div role="group" aria-label="걸 포인트">{STAKES.map((n) => <button key={n} type="button" aria-pressed={stake === n} disabled={n > balance} onClick={() => setStake(n)}>{n || "안 걸기"}</button>)}</div>
         {stake > 0 && <p className={styles.note}>시작할 때 두 사람이 {stake}포인트씩 내고, 이긴 사람이 {stake * 2}포인트를 받아요. 비기면 그대로 돌려받아요.</p>}
       </div>
       <ul className={styles.games}>

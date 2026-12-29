@@ -15,7 +15,7 @@ import { drawSky, SKY_H, SKY_W, type SkyState } from "./sky";
 
 const show = (n: number) => `${n.toFixed(2)}배`;
 
-export function Crash({ start, ...purse }: { start: { current: CrashView | null; recent: { point: number; taken: number }[] }; balance: number; left: number }) {
+export function Crash({ start, ...purse }: { start: { current: CrashView | null; recent: { point: number; taken: number }[] }; balance: number }) {
   const [round, setRound] = useState(start.current);
   const [recent, setRecent] = useState(start.recent);
   const [money, setMoney] = usePurse(purse);
@@ -29,7 +29,7 @@ export function Crash({ start, ...purse }: { start: { current: CrashView | null;
   const clock = useRef({ from: 0, end: 0, rise: 0 });
   const done = useRef<string | null>(null);
 
-  const accept = useCallback(({ view, balance, left }: { view: CrashView; balance: number; left: number }) => {
+  const accept = useCallback(({ view, balance }: { view: CrashView; balance: number }) => {
     if (done.current === view.id) return;
     if (view.done) {
       done.current = view.id;
@@ -37,7 +37,7 @@ export function Crash({ start, ...purse }: { start: { current: CrashView | null;
       setRecent((list) => [{ point: view.point, taken: view.taken }, ...list].slice(0, 10));
     } else clock.current = { from: performance.now() - view.elapsed, end: 0, rise: 0 };
     setRound(view);
-    setMoney({ balance, left });
+    setMoney({ balance });
   }, [setMoney]);
 
   const flying = !!round && !round.done, id = round?.id;
@@ -128,7 +128,7 @@ export function Crash({ start, ...purse }: { start: { current: CrashView | null;
               : <><strong>{show(round.point)}에 꺼졌어요</strong><p className={styles.note}>{round.bet ? `${round.bet}포인트를 잃었어요.` : "연습이라 잃은 것은 없어요."}</p></>}
           </div>
           {flying ? <button type="button" className={ui.primary} disabled={busy} onClick={() => send({ do: "take", id })}>지금 받기</button>
-            : <button type="button" className={ui.primary} disabled={busy || badAuto || bet > Math.min(money.balance, money.left)} onClick={() => send({ do: "start", bet, auto: auto ? target : null })}>{bet ? `${bet}포인트 걸고 띄우기` : "연습으로 띄우기"}</button>}
+            : <button type="button" className={ui.primary} disabled={busy || badAuto || bet > money.balance} onClick={() => send({ do: "start", bet, auto: auto ? target : null })}>{bet ? `${bet}포인트 걸고 띄우기` : "연습으로 띄우기"}</button>}
           {error && <p className={ui.error} role="alert">{error}</p>}
           <Bets value={bet} onChange={setBet} {...money} disabled={flying || busy} />
           <fieldset className={styles.auto} disabled={flying || busy}>

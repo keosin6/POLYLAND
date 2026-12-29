@@ -5,7 +5,7 @@ import type { CasinoReply } from "../api/casino/reply";
 export const RAID_EVENT = "polyland:raid";
 
 /** 도박장 요청. 거절되거나 연결이 끊기면 보여 줄 문장을 담은 오류를 던진다. */
-export async function ask<T>(path: string, body: unknown): Promise<{ view: T; balance: number; left: number }> {
+export async function ask<T>(path: string, body: unknown): Promise<{ view: T; balance: number }> {
   let response: Response;
   try {
     response = await fetch(`/api/casino/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });

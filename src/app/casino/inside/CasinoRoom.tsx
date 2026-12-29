@@ -13,9 +13,9 @@ import { type Exhibit, RoomWorld } from "@/world/RoomWorld";
 import { ROOMS } from "@/world/rooms";
 
 interface Table { id: string; people: readonly string[]; mine: boolean }
-interface Props { items: readonly string[]; balance: number; left: number; running: boolean; tables: readonly Table[]; start?: { x: number; z: number } }
+interface Props { items: readonly string[]; balance: number; running: boolean; tables: readonly Table[]; start?: { x: number; z: number } }
 
-export function CasinoRoom({ items, balance, left, running, tables, start }: Props) {
+export function CasinoRoom({ items, balance, running, tables, start }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
   const groupOf = (id: string | null) => TABLE_GROUPS.find((g) => g.id === id);
@@ -30,7 +30,7 @@ export function CasinoRoom({ items, balance, left, running, tables, start }: Pro
   // 탁자에 누가 앉았는지는 살펴볼 때 다시 읽는다.
   const look = (id: string | null) => { setOpen(id); if (groupOf(id)) router.refresh(); };
   const close = <button type="button" className={ui.secondary} onClick={() => setOpen(null)}>닫기</button>;
-  const purse = <dl className={play.facts}><div><dt>보유</dt><dd data-testid="balance">{balance.toLocaleString("ko-KR")}포인트</dd></div><div><dt>오늘 더 걸 수 있는 포인트</dt><dd>{left}</dd></div></dl>;
+  const purse = <dl className={play.facts}><div><dt>보유</dt><dd data-testid="balance">{balance.toLocaleString("ko-KR")}포인트</dd></div></dl>;
   return (
     <RoomWorld room={ROOMS.casino} shared="casino" start={start} items={items} exhibits={exhibits} open={open} onOpen={look} fallback={{ href: "/casino", label: "도박장 목록으로 보기" }}
       loadPlace={async () => (await import("@/world/stages/parlor")).casinoPlace()}>

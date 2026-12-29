@@ -8,7 +8,6 @@ test("메뉴에서 도박장으로 가서 크래시에 포인트를 걸고 결�
   await page.goto("/arcade");
   await page.getByLabel("주 메뉴").getByRole("link", { name: "도박장" }).click();
   await page.getByRole("link", { name: "도박장 목록으로 보기" }).click();
-  await expect(page.getByTestId("left")).toHaveText("500");
   await page.getByRole("link", { name: /크래시/ }).click();
   await page.getByText("50", { exact: true }).click();
   // 1.1배에 저절로 받게 해 두면 받았든 꺼졌든 1초 안에 끝난다.

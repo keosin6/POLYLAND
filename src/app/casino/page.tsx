@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "@/ui/Link";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/session";
-import { getCasinoDay, isCasinoOpen } from "@/modules/casino/bank";
-import { BUY_IN, CASINO_GAMES, DAILY_LOSS_LIMIT, DAILY_TABLE_WIN_STOP, SEATS, TABLE_GROUPS, TABLES } from "@/modules/casino/config";
+import { isCasinoOpen } from "@/modules/casino/bank";
+import { BUY_IN, CASINO_GAMES, SEATS, TABLE_GROUPS, TABLES } from "@/modules/casino/config";
 import { getTables } from "@/modules/casino/tables";
 import { getBalance } from "@/modules/points/ledger";
 import { PixelIcon } from "@/ui/PixelIcon";
@@ -20,12 +20,12 @@ export default async function CasinoPage() {
   const user = await requireUser(), db = getDb();
   // 탁자를 먼저 정리해야 자리를 비운 사이에 돌아온 칩이 잔액에 들어 있다.
   const tables = await getTables(db, user.id);
-  const [balance, day, open, items] = await Promise.all([getBalance(db, user.id), getCasinoDay(db, user.id), isCasinoOpen(db), getEquippedItems(db, user.id)]);
+  const [balance, open, items] = await Promise.all([getBalance(db, user.id), isCasinoOpen(db), getEquippedItems(db, user.id)]);
   return (
     <SectionPage href="/casino" title="도박장" summary="배짱과 셈으로 겨루는 곳. 모든 판은 연습으로도 할 수 있어요" icon="casino">
       {!open && <p className={styles.note}>도박장은 지금 쉬는 중이에요. 이미 시작한 판은 끝까지 할 수 있어요.</p>}
       <p className={styles.enter}><Link href="/casino/inside">도박장 안으로 들어가기</Link></p>
-      <Purse balance={balance} left={day.left} />
+      <Purse balance={balance} />
       <ul className={styles.games}>
         {[...CASINO_GAMES.filter((g) => g.kind !== "table"), ...TABLE_GROUPS.map((g) => ({ ...g, href: `/casino#${g.id}` }))].map((g) => <li key={g.id}><Link href={g.href}><PixelIcon name={g.id} size={60} /><div><h2>{g.title}</h2><p>{g.tagline}</p></div></Link></li>)}
       </ul>
@@ -58,9 +58,8 @@ export default async function CasinoPage() {
       <details className={styles.rules} open>
         <summary>도박장 약속</summary>
         <ul>
-          <li>하루에 <b>{DAILY_LOSS_LIMIT}포인트</b>까지만 걸어서 잃을 수 있어요. 1대1 대결에서 잃은 것도 함께 세요. 밤 12시에 다시 시작해요. 연습은 끝없이 할 수 있어요.</li>
-          <li>경찰에게 낸 벌금은 이 한도와 따로 세요. 대신 하루에 한 번 잡히면 그날은 더 오지 않아요.</li>
-          <li>포인트를 거는 탁자와 1대1 대결에서 하루에 {DAILY_TABLE_WIN_STOP.toLocaleString("ko-KR")}포인트를 따면 그날은 새로 앉을 수 없어요.</li>
+          <li>하루에 걸 수 있는 포인트에는 제한이 없어요. 잃은 포인트는 돌려받을 수 없으니 잃어도 괜찮은 만큼만 거세요. 연습은 포인트 없이 할 수 있어요.</li>
+          <li>경찰에게는 하루에 한 번 잡히면 그날은 더 오지 않아요.</li>
           <li>모든 패와 결과는 서버가 정해요. 일부러 잃어 주는 판은 운영실에 표시돼요.</li>
           <li>포인트는 폴리랜드 안에서만 쓰고, 현금이나 다른 재화로 바꾸거나 사고팔 수 없어요.</li>
           <li>여기서 딴 포인트와 승패는 순위, 미션, 업적에 들어가지 않아요.</li>

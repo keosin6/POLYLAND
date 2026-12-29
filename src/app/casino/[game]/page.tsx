@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/session";
-import { getCasinoDay } from "@/modules/casino/bank";
 import { casinoGame } from "@/modules/casino/config";
 import { isQuick, quickGame, SYMBOLS, type QuickId } from "@/modules/casino/quick";
 import { getStep } from "@/modules/casino/solo";
@@ -31,11 +30,11 @@ export default async function CasinoGamePage({ params, searchParams }: Props) {
   const { game } = await params, about = casinoGame(game);
   if (!about || !(isQuick(game) || isStep(game))) notFound();
   const user = await requireUser(), db = getDb();
-  const [round, balance, day] = await Promise.all([isStep(game) ? getStep(db, user.id, game) : null, getBalance(db, user.id), getCasinoDay(db, user.id)]);
+  const [round, balance] = await Promise.all([isStep(game) ? getStep(db, user.id, game) : null, getBalance(db, user.id)]);
   return (
     <SectionPage href="/casino" title={about.title} summary={about.tagline} icon={about.id}>
       <BackLink from={searchParams} home="/casino" at={about.id === "race" ? "yard" : about.id} title="도박장" className={styles.back} />
-      {isStep(game) ? <Steps game={game} start={round} balance={balance} left={day.left} /> : <Quick game={game} balance={balance} left={day.left} />}
+      {isStep(game) ? <Steps game={game} start={round} balance={balance} /> : <Quick game={game} balance={balance} />}
       <details className={styles.rules}>
         <summary>규칙</summary>
         <ul>

@@ -111,7 +111,7 @@ export const moveBlackjack = (db: Db, userId: string, id: string, move: Blackjac
     if (state.outcome || state.player.length !== count) return viewBlackjack(round);
     if (move === "double") {
       if (count !== 2) throw new CasinoError("두 장일 때만 두 배로 걸 수 있어요.");
-      round = await doubleBet(tx, round, now);
+      round = await doubleBet(tx, round);
     }
     return saveBlackjack(tx, round, playBlackjack(state, move), now);
   });

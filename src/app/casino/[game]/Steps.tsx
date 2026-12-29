@@ -16,7 +16,7 @@ import { showSpoils } from "../spoils";
 import { CHEST_ART, GEM_ART, TRAP_ART } from "./art";
 import own from "./games.module.css";
 
-export function Steps({ game, start, ...purse }: { game: StepId; start: StepView | null; balance: number; left: number }) {
+export function Steps({ game, start, ...purse }: { game: StepId; start: StepView | null; balance: number }) {
   const [round, setRound] = useState(start);
   const [money, setMoney] = usePurse(purse);
   const [bet, setBet] = useState(0);
@@ -27,9 +27,9 @@ export function Steps({ game, start, ...purse }: { game: StepId; start: StepView
     setBusy(true);
     setError("");
     try {
-      const { view, balance, left } = await ask<StepView>(game, body);
+      const { view, balance } = await ask<StepView>(game, body);
       setRound(view);
-      setMoney({ balance, left });
+      setMoney({ balance });
     } catch (e) { setError(messageOf(e)); } finally { setBusy(false); }
   };
   const stage = useRef<HTMLDivElement>(null);
@@ -87,7 +87,7 @@ export function Steps({ game, start, ...purse }: { game: StepId; start: StepView
               {game === "hilo" && <><button type="button" className={ui.primary} disabled={busy || !round.next.up} onClick={() => move("up")}>같거나 높다{round.next.up ? ` (${round.next.up.toFixed(2)}배)` : ""}</button><button type="button" className={ui.primary} disabled={busy || !round.next.down} onClick={() => move("down")}>같거나 낮다{round.next.down ? ` (${round.next.down.toFixed(2)}배)` : ""}</button></>}
               <button type="button" className={game === "hilo" ? ui.secondary : ui.primary} disabled={busy || !round.count} onClick={() => move("take")}>{round.bet && round.count ? `${worth}포인트 받고 끝내기` : "받고 끝내기"}</button>
             </div>
-          ) : <button type="button" className={ui.primary} disabled={busy || bet > Math.min(money.balance, money.left)} onClick={() => send({ do: "start", bet, traps })}>{bet ? `${bet}포인트 걸고 시작` : "연습으로 시작"}</button>}
+          ) : <button type="button" className={ui.primary} disabled={busy || bet > money.balance} onClick={() => send({ do: "start", bet, traps })}>{bet ? `${bet}포인트 걸고 시작` : "연습으로 시작"}</button>}
           {error && <p className={ui.error} role="alert">{error}</p>}
           <Bets value={bet} onChange={setBet} {...money} disabled={playing || busy} />
           {game === "chests" && (

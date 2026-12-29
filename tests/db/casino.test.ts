@@ -2,8 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Db } from "@/db";
 import { casinoRounds, casinoTables, casinoTransfers, games } from "@/db/schema";
-import { getCasinoDay } from "@/modules/casino/bank";
-import { BUY_IN, CASINO_ID, DAILY_LOSS_LIMIT, DAILY_TABLE_WIN_STOP } from "@/modules/casino/config";
+import { BUY_IN, CASINO_ID } from "@/modules/casino/config";
 import { timeOf } from "@/modules/casino/crash";
 import { getBlackjack, getCrash, moveBlackjack, startBlackjack, startCrash, takeCrash, watchCrash } from "@/modules/casino/solo";
 import { ABSENT_MS } from "@/modules/casino/table";
@@ -64,16 +63,13 @@ it("크래시: 꺼진 뒤에 받거나 남의 판을 건드릴 수 없고, 두�
   await sound();
 });
 
-it("하루에 정한 만큼만 잃고, 다음 날 다시 걸 수 있다. 연습은 언제나 된다", async () => {
-  const { id } = await member(2000), lose = async (bet: number, at = T) => { const r = await startCrash(db, id, bet, null, at, () => 0); return takeCrash(db, id, r.id, new Date(at.getTime() + 1)); };
-  for (let i = 0; i < DAILY_LOSS_LIMIT / 100; i++) await lose(100);
-  expect(await getCasinoDay(db, id, T)).toMatchObject({ lost: DAILY_LOSS_LIMIT, left: 0 });
-  await expect(lose(10)).rejects.toThrow("오늘 잃을 수 있는");
-  await expect(playTable(db, { id, nickname: "나" }, "seotda-1", { kind: "sit" }, T.getTime())).rejects.toThrow("오늘 잃을 수 있는");
+it("하루에 얼마를 잃어도 가진 만큼 계속 걸 수 있고, 가진 것보다 많이는 걸 수 없다", async () => {
+  const { id } = await member(1050), lose = async (bet: number) => { const r = await startCrash(db, id, bet, null, T, () => 0); return takeCrash(db, id, r.id, new Date(T.getTime() + 1)); };
+  for (let i = 0; i < 10; i++) await lose(100);
+  expect(await getBalance(db, id)).toBe(50);
+  await expect(lose(100)).rejects.toThrow("포인트가 50 부족해요");
   expect(await lose(0)).toMatchObject({ done: true, payout: 0 });
-  expect(await getBalance(db, id)).toBe(2000 - DAILY_LOSS_LIMIT);
-  // 한국 시간 자정(UTC 15시)이 지나면 새로 센다.
-  await lose(100, new Date("2027-01-05T15:00:01Z"));
+  expect(await getBalance(db, id)).toBe(50);
   await sound();
 });
 
@@ -159,10 +155,11 @@ it("연습 탁자는 포인트가 없어도 앉고, 포인트가 바뀌지 않�
   await sound();
 });
 
-it("탁자에서 하루에 많이 딴 사람은 새로 앉지 못하고, 한쪽으로 쏠린 짝은 운영실에 보인다", async () => {
+it("많이 딴 사람도 계속 앉을 수 있고, 한쪽으로 쏠린 짝은 운영실에 보인다", async () => {
   const winner = await member(100), loser = await member(100), at = new Date();
-  await db.insert(casinoRounds).values({ userId: winner.id, game: "poker", bet: 0, payout: DAILY_TABLE_WIN_STOP, startedAt: at, endedAt: at });
-  await expect(playTable(db, winner, "poker-1", { kind: "sit" }, at.getTime())).rejects.toThrow("내일 다시");
+  await db.insert(casinoRounds).values({ userId: winner.id, game: "poker", bet: 0, payout: 5000, startedAt: at, endedAt: at });
+  await playTable(db, winner, "poker-1", { kind: "sit" }, at.getTime());
+  await playTable(db, winner, "poker-1", { kind: "leave" }, at.getTime());
   await db.delete(casinoRounds).where(eq(casinoRounds.userId, winner.id));
   await playTable(db, loser, "poker-1", { kind: "sit" }, at.getTime());
   await db.insert(casinoTransfers).values([{ tableId: "poker-1", fromUser: loser.id, toUser: winner.id, amount: 400 }, { tableId: "poker-1", fromUser: winner.id, toUser: loser.id, amount: 50 }]);

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/session";
-import { getCasinoDay } from "@/modules/casino/bank";
 import { getBlackjack } from "@/modules/casino/solo";
 import { getBalance } from "@/modules/points/ledger";
 import { BackLink, type From } from "@/ui/BackLink";
@@ -13,11 +12,11 @@ export const metadata: Metadata = { title: "블랙잭" };
 
 export default async function BlackjackPage({ searchParams }: { searchParams: From }) {
   const user = await requireUser(), db = getDb();
-  const [round, balance, day] = await Promise.all([getBlackjack(db, user.id), getBalance(db, user.id), getCasinoDay(db, user.id)]);
+  const [round, balance] = await Promise.all([getBlackjack(db, user.id), getBalance(db, user.id)]);
   return (
     <SectionPage href="/casino" title="블랙잭" summary="21을 넘지 않으면서 딜러보다 높게" icon="blackjack">
       <BackLink from={searchParams} home="/casino" at="blackjack" title="도박장" className={styles.back} />
-      <Blackjack start={round} balance={balance} left={day.left} />
+      <Blackjack start={round} balance={balance} />
       <details className={styles.rules}>
         <summary>규칙</summary>
         <ul>

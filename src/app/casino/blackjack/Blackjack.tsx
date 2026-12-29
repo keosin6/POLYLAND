@@ -15,7 +15,7 @@ import { showSpoils } from "../spoils";
 
 const RESULT: Record<BlackjackOutcome, string> = { blackjack: "블랙잭! 이겼어요", win: "이겼어요", push: "비겼어요", lose: "딜러가 이겼어요", bust: "21을 넘었어요" };
 
-export function Blackjack({ start, ...purse }: { start: BlackjackView | null; balance: number; left: number }) {
+export function Blackjack({ start, ...purse }: { start: BlackjackView | null; balance: number }) {
   const [round, setRound] = useState(start);
   const [money, setMoney] = usePurse(purse);
   const [bet, setBet] = useState(0);
@@ -25,9 +25,9 @@ export function Blackjack({ start, ...purse }: { start: BlackjackView | null; ba
     setBusy(true);
     setError("");
     try {
-      const { view, balance, left } = await ask<BlackjackView>("blackjack", body);
+      const { view, balance } = await ask<BlackjackView>("blackjack", body);
       setRound(view);
-      setMoney({ balance, left });
+      setMoney({ balance });
     } catch (e) { setError(messageOf(e)); } finally { setBusy(false); }
   };
   const playing = !!round && !round.outcome, felt = useRef<HTMLDivElement>(null);
@@ -63,9 +63,9 @@ export function Blackjack({ start, ...purse }: { start: BlackjackView | null; ba
             <div className={styles.moves}>
               <button type="button" className={ui.primary} disabled={busy} onClick={() => move("hit")}>한 장 더</button>
               <button type="button" className={ui.primary} disabled={busy} onClick={() => move("stand")}>멈추기</button>
-              {round.canDouble && <button type="button" className={ui.secondary} disabled={busy || round.bet > Math.min(money.balance, money.left)} onClick={() => move("double")}>{round.bet ? `${round.bet}포인트 더 걸고 한 장만` : "두 배로 걸고 한 장만"}</button>}
+              {round.canDouble && <button type="button" className={ui.secondary} disabled={busy || round.bet > money.balance} onClick={() => move("double")}>{round.bet ? `${round.bet}포인트 더 걸고 한 장만` : "두 배로 걸고 한 장만"}</button>}
             </div>
-          ) : <button type="button" className={ui.primary} disabled={busy || bet > Math.min(money.balance, money.left)} onClick={() => send({ do: "start", bet })}>{bet ? `${bet}포인트 걸고 시작` : "연습으로 시작"}</button>}
+          ) : <button type="button" className={ui.primary} disabled={busy || bet > money.balance} onClick={() => send({ do: "start", bet })}>{bet ? `${bet}포인트 걸고 시작` : "연습으로 시작"}</button>}
           {error && <p className={ui.error} role="alert">{error}</p>}
           <Bets value={bet} onChange={setBet} {...money} disabled={playing || busy} />
         </div>

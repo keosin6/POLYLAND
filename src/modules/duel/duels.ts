@@ -85,7 +85,7 @@ export async function findMatch(db: Db, userId: string, game: DuelGameId, setup:
   const busy = await leaveOld(db, userId, now);
   if (busy) return busy;
   if (!(await isDuelOpen(db))) throw new DuelError("대결은 지금 쉬는 중이에요.");
-  if (stake) await refuseUnlessBettable(db, userId, stake, new Date(now)).catch((error) => { throw refused(error); });
+  if (stake) await refuseUnlessBettable(db, userId, stake).catch((error) => { throw refused(error); });
   const findWaiting = (tx: Pick<Db, "select">) => tx.select({ id: duels.id }).from(duels).innerJoin(duelSeats, eq(duelSeats.duelId, duels.id)).where(and(eq(duels.gameId, game), eq(duels.stake, stake), eq(duels.phase, "wait"), gt(duelSeats.seenAt, new Date(now - ABSENT_MS)))).orderBy(duels.createdAt).limit(5);
   for (let attempt = 0; ; attempt++) {
     for (const { id } of await findWaiting(db)) {

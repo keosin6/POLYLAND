@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/session";
-import { getCasinoDay } from "@/modules/casino/bank";
 import { getCrash } from "@/modules/casino/solo";
 import { getBalance } from "@/modules/points/ledger";
 import { BackLink, type From } from "@/ui/BackLink";
@@ -14,11 +13,11 @@ export const metadata: Metadata = { title: "크래시" };
 export default async function CrashPage({ searchParams }: { searchParams: From }) {
   const user = await requireUser(), db = getDb();
   const crash = await getCrash(db, user.id);
-  const [balance, day] = await Promise.all([getBalance(db, user.id), getCasinoDay(db, user.id)]);
+  const [balance] = await Promise.all([getBalance(db, user.id)]);
   return (
     <SectionPage href="/casino" title="크래시" summary="풍등이 높이 오를수록 배수가 커져요. 불이 꺼지기 전에 받으세요" icon="crash">
       <BackLink from={searchParams} home="/casino" at="yard" title="도박장" className={styles.back} />
-      <Crash start={crash} balance={balance} left={day.left} />
+      <Crash start={crash} balance={balance} />
       <details className={styles.rules}>
         <summary>규칙</summary>
         <ul>

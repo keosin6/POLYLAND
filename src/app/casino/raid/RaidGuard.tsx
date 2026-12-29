@@ -27,8 +27,8 @@ export function RaidGuard({ start, items }: { start: RaidView | null; items: rea
   }, []);
   if (!raid) return null;
   const send = async (body: object) => {
-    const { view, balance, left } = await ask<RaidView>("raid", { ...body, id: raid.id });
-    if (view.status === "caught") announcePurse(balance, left);
+    const { view, balance } = await ask<RaidView>("raid", { ...body, id: raid.id });
+    if (view.status === "caught") announcePurse(balance);
     return view;
   };
   return <Raid key={raid.id} first={raid} items={items} onStart={() => send({ do: "start" })} onFinish={(pressed) => send({ do: "finish", pressed })} onClose={() => { setRaid(null); router.refresh(); }} />;

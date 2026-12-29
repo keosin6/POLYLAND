@@ -4,7 +4,6 @@ import type { Db } from "@/db";
 import { duelResults, duels, duelSeats, games, users } from "@/db/schema";
 import { findMatch, getDuels, getRecentDuels, getTallies, playDuel, settleDuels, sweepDuels, type DuelRequest } from "@/modules/duel/duels";
 import { DUEL_ID } from "@/modules/duel/games";
-import { getCasinoDay } from "@/modules/casino/bank";
 import { getFlows } from "@/modules/casino/tables";
 import { auditPoints } from "@/modules/points/audit";
 import { getPointHistory } from "@/modules/points/history";
@@ -145,7 +144,7 @@ it("상대가 그사이 포인트를 써 버렸으면 그 자리만 비우고 �
   await sound();
 });
 
-it("하루에 500까지만 잃고, 한 사람에게 쏠린 포인트는 운영실에 보인다", async () => {
+it("하루에 500 넘게 잃어도 계속 걸 수 있고, 한 사람에게 쏠린 포인트는 운영실에 보인다", async () => {
   const [loser, winner] = await Promise.all([rich(2000), rich(2000)]) as [string, string];
   for (let i = 0; i < 5; i++) {
     const { id, order } = await match(100, loser, winner);
@@ -154,22 +153,19 @@ it("하루에 500까지만 잃고, 한 사람에게 쏠린 포인트는 운영�
     await send(loser, id, { kind: "leave" }); await send(winner, id, { kind: "leave" });
   }
   expect(await held(loser, winner)).toEqual([1500, 2500]);
-  await expect(findMatch(db, loser, "othello", "", 10, now)).rejects.toThrow("500포인트를 다 썼어요");
-  expect(await getCasinoDay(db, winner, new Date(now))).toMatchObject({ tableWon: 500, lost: 0 });
-  // 걸지 않는 대결은 계속할 수 있다.
-  const free = await findMatch(db, loser, "omok", "", 0, now);
-  await send(loser, free, { kind: "leave" });
+  const more = await findMatch(db, loser, "omok", "", 100, now);
+  await send(loser, more, { kind: "leave" });
   expect((await getFlows(db, new Date(now - 86_400_000))).filter((f) => f.fromId === loser)).toEqual([]);
   await db.update(users).set({ nickname: "진사람" }).where(eq(users.id, loser));
   await db.update(users).set({ nickname: "딴사람" }).where(eq(users.id, winner));
   expect(await getFlows(db, new Date(now - 86_400_000))).toMatchObject([{ from: "진사람", to: "딴사람", amount: 500, hands: 5 }]);
-  // 여러 사람이 한 사람에게 몰아주어도 1,000에서 멈춘다.
   const other = await rich(500);
   for (let i = 0; i < 5; i++) {
     const { id, order } = await match(100, other, winner);
     await open2(id, order);
     await send(other, id, { kind: "leave" }); await send(winner, id, { kind: "leave" });
   }
-  await expect(findMatch(db, winner, "othello", "", 10, now)).rejects.toThrow("1000포인트를 땄어요");
+  // 많이 딴 사람도 계속 걸 수 있다.
+  await send(winner, await findMatch(db, winner, "othello", "", 100, now), { kind: "leave" });
   await sound();
 });

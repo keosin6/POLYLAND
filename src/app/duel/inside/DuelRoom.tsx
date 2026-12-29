@@ -15,9 +15,9 @@ import { type Exhibit, RoomWorld } from "@/world/RoomWorld";
 import { ROOMS } from "@/world/rooms";
 import { Match } from "../Match";
 
-interface Props { items: readonly string[]; rooms: readonly DuelSummary[]; tallies: Partial<Record<DuelGameId, Tally>>; running: boolean; balance: number; left: number; start?: { x: number; z: number } }
+interface Props { items: readonly string[]; rooms: readonly DuelSummary[]; tallies: Partial<Record<DuelGameId, Tally>>; running: boolean; balance: number; start?: { x: number; z: number } }
 
-export function DuelRoom({ items, rooms, tallies, running, balance, left, start }: Props) {
+export function DuelRoom({ items, rooms, tallies, running, balance, start }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null), [stake, setStake] = useState(0);
   const at = (id: string) => rooms.filter((r) => r.gameId === id);
@@ -40,7 +40,7 @@ export function DuelRoom({ items, rooms, tallies, running, balance, left, start 
             </ul>
           )}
           {!running && <p className={play.text}>조직원과의 대결은 지금 쉬는 중이에요. AI와는 둘 수 있어요.</p>}
-          <div className={play.stakes} role="group" aria-label="걸 포인트">{STAKES.map((n) => <button key={n} type="button" aria-pressed={stake === n} disabled={n > Math.min(balance, left)} onClick={() => setStake(n)}>{n || "안 걸기"}</button>)}</div>
+          <div className={play.stakes} role="group" aria-label="걸 포인트">{STAKES.map((n) => <button key={n} type="button" aria-pressed={stake === n} disabled={n > balance} onClick={() => setStake(n)}>{n || "안 걸기"}</button>)}</div>
           <p className={play.text}>{stake ? `두 사람이 ${stake}포인트씩 내고 이긴 사람이 모두 받아요.` : `보유 ${balance.toLocaleString("ko-KR")}포인트. AI와는 걸지 않고 둬요.`}</p>
           <div className={play.match}><Match key={game.id} inside game={game.id} title={game.title} stake={stake} waiting={waiting.find((r) => r.stake === stake)?.names[0] ?? null} /></div>
         </section>
