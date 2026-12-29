@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { PixelCanvas, type Paint } from "../play/PixelCanvas";
 import { RealtimeFrame, useKeys, useRealtime } from "../play/realtime";
@@ -43,6 +44,7 @@ export default function SnakeView({ seed, mode, finish }: GameViewProps) {
   useChange(state, (now, before) => {
     const at = (cell: number) => pointIn(stage.current, ((cell % SIZE) + 0.5) / SIZE, (Math.floor(cell / SIZE) + 0.5) / SIZE), head = at(now.body[0]!);
     if (now.score > before.score) {
+      sfx("eat", { pitch: 1 + Math.min(0.5, now.body.length * 0.01) });
       fx.burst(head, { n: 14, colors: ["#e77a5a", "#b8432f", "#ffd9b0"], speed: 260, size: 2.6 });
       fx.burst(head, { n: 6, colors: HUES.leaf, shape: "paper", speed: 200, size: 3, fall: 260, life: 0.8 });
       fx.ring(head, "#ffd9b0", 46);

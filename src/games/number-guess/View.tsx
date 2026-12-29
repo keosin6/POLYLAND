@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import ui from "@/ui/controls.module.css";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import play from "../play/play.module.css";
 import { useKeys } from "../play/realtime";
@@ -19,8 +20,9 @@ export default function NumberGuessView(props: GameViewProps) {
     if (now.guesses.length === before.guesses.length) return;
     const g = now.guesses.at(-1)!, row = board.current?.querySelector("ol")?.lastElementChild;
     if (now.over && now.won) { fx.cheer(board.current, 3); fx.word(board.current, "정답!", { size: 56, life: 1500 }); return; }
-    if (now.over) { fx.shake(board.current, 8, 360); return; }
-    if (!g.strikes && !g.balls) { fx.shake(row, 5, 220); fx.puff(row, 6); return; }
+    if (now.over) { sfx("lose"); fx.shake(board.current, 8, 360); return; }
+    if (!g.strikes && !g.balls) { sfx("wrong"); fx.shake(row, 5, 220); fx.puff(row, 6); return; }
+    sfx("star", { pitch: stair(g.strikes * 2 + g.balls) });
     fx.burst(row, { n: g.strikes * 14, shape: "star", colors: HUES.gold, speed: 320, size: 4, life: 0.7, spread: 30 });
     fx.burst(row, { n: g.balls * 7, colors: HUES.water, speed: 220, size: 3, spread: 30 });
     if (g.strikes) fx.word(pointIn(row, 0.5, 0), `${g.strikes} 스트라이크!`, { size: 22 + g.strikes * 5, life: 900 });

@@ -8,6 +8,7 @@ import ui from "@/ui/controls.module.css";
 import { ChestScene } from "./ChestScene";
 import styles from "./gacha.module.css";
 import { toneOf, type Phase } from "./scene";
+import { sfx, type SoundName } from "@/ui/sound";
 
 const BURST = 620;
 
@@ -39,6 +40,15 @@ export function Opening({ boxId, prizeId, look, note, actions, onClose }: Props)
     const timers = [setTimeout(() => setPhase(quick ? "reveal" : "burst"), wait), setTimeout(() => setPhase("reveal"), wait + (quick ? 0 : BURST))];
     return () => timers.forEach(clearTimeout);
   }, [rarity, skip]);
+
+  // 상자가 점점 빠르고 높게 덜컹거리다가 열리고, 등급이 높을수록 화려한 소리가 난다.
+  useEffect(() => {
+    if (phase !== "shake") { sfx(phase === "burst" ? "burst" : `prize-${rarity ?? "uncommon"}` as SoundName); return; }
+    let timer: ReturnType<typeof setTimeout>, n = 0;
+    const knock = () => { sfx("rattle", { pitch: 1 + Math.min(0.8, n * 0.05) }); timer = setTimeout(knock, Math.max(110, 420 - n++ * 32)); };
+    knock();
+    return () => clearTimeout(timer);
+  }, [phase, rarity]);
 
   const shown = phase === "reveal" && prize;
   return (

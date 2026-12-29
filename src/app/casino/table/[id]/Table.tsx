@@ -6,6 +6,7 @@ import type { Action, Options, SeatView, TableView } from "@/modules/casino/tabl
 import { AvatarPreview } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { ask, messageOf } from "../../api";
 import { Card, Hwatu } from "../../Cards";
@@ -84,11 +85,16 @@ export function Table({ id, real, start }: { id: string; real: boolean; start: T
     const place = (n: number) => felt.current?.querySelector(`[data-place="${PLACES[(n - first + SEATS) % SEATS]}"]`), middle = pointIn(felt.current, 0.5, 0.5);
     now.seats.forEach((seat, i) => {
       const old = before.seats[i];
-      if (seat && old && seat.id === old.id && seat.bet > old.bet) { fx.fly(place(i), middle, { n: Math.min(16, 3 + Math.ceil((seat.bet - old.bet) / 4)) }); if (seat.stack === 0 && old.stack > 0) { fx.word(place(i), "올인!", { size: 38, color: "#ffc566", life: 1300 }); fx.ring(place(i), HUES.fire[1], 110); fx.shake(felt.current, 6, 300); } }
+      if (seat && old && seat.id === old.id && seat.bet > old.bet) { sfx("chip"); fx.fly(place(i), middle, { n: Math.min(16, 3 + Math.ceil((seat.bet - old.bet) / 4)) }); if (seat.stack === 0 && old.stack > 0) { fx.word(place(i), "올인!", { size: 38, color: "#ffc566", life: 1300 }); fx.ring(place(i), HUES.fire[1], 110); fx.shake(felt.current, 6, 300); } }
     });
+    if (now.board.length > before.board.length || (now.seats.some((s) => s?.playing) && !before.seats.some((s) => s?.playing))) { sfx("card"); sfx("card", { wait: 0.1, pitch: 0.9 }); }
+    const mineNow = now.seats.some((s) => s?.turn && s.id === now.me);
+    if (mineNow && !before.seats.some((s) => s?.turn && s.id === before.me)) sfx("turn", { always: true });
     if (now.board.length > before.board.length && now.pot) felt.current?.querySelectorAll(`.${styles.board} > *`).forEach((card, i) => { if (i >= before.board.length) fx.burst(card, { n: 8, shape: "star", colors: HUES.star, speed: 200, size: 2.8, life: 0.45, wait: (i - before.board.length) * 0.08 }); });
     const ended = now.last && now.last !== before.last && before.seats.some((s) => s?.playing) && !now.seats.some((s) => s?.playing);
     if (!ended) return;
+    sfx("chip", { wait: 0.5 });
+    if (now.last!.rows.some((r) => r.id === now.me && r.net < 0)) sfx("lose", { wait: 0.3 });
     for (const row of now.last!.rows) {
       if (row.net <= 0) continue;
       const seat = place(row.seat), mine = row.id === now.me;

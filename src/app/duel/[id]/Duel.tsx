@@ -8,6 +8,7 @@ import { stakeText, swap, type DuelAction } from "@/modules/duel/room";
 import type { Side } from "@/modules/duel/types";
 import ui from "@/ui/controls.module.css";
 import { fx, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { askDuel, messageOf } from "../api";
 import { BOARDS } from "../boards";
@@ -56,6 +57,8 @@ export function Duel({ id, me, start }: { id: string; me: string; start: DuelNew
   // 다른 창을 보고 있어도 상대가 왔거나 내 차례인 것을 알 수 있게 창 제목을 바꾼다.
   useEffect(() => {
     if (!myTurn) return;
+    // 보고 있으면 두는 소리로 충분하다.
+    if (document.hidden) sfx("turn", { always: true });
     const before = document.title;
     document.title = "내 차례예요! 대결";
     return () => { document.title = before; };
@@ -80,7 +83,7 @@ export function Duel({ id, me, start }: { id: string; me: string; start: DuelNew
     if (!now) return;
     const won = now.winner === seat;
     if (won || (!seated && now.winner !== null)) { fx.cheer(duel.current, 3); fx.word(pointIn(duel.current, 0.5, 0.3), won ? "이겼다!" : "승부가 났어요!", { size: 58, life: 1800, wait: 0.5 }); }
-    else if (now.winner !== null) fx.shake(duel.current, 6, 320);
+    else if (now.winner !== null) { sfx("lose"); fx.shake(duel.current, 6, 320); }
   });
   // 건 포인트가 있으면 이긴 사람에게 동전이 쏟아진다.
   useChange(ended, (now) => { if (now && stake && seat !== null && result?.winner === seat) fx.coins(pointIn(duel.current, 0.5, 0.5), 30, 0.3); });

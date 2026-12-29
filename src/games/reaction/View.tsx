@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import type { ReplayEvent } from "../sdk/types";
 import type { GameViewProps } from "../views";
@@ -62,9 +63,11 @@ export default function ReactionView({ seed, finish }: GameViewProps) {
   useChange(stage, (now) => {
     const lamp = pointIn(box.current?.firstElementChild, 0.5, 0.5);
     if (now === "waiting") fx.clear();
-    if (now === "early") { fx.puff(lamp, 12); fx.shake(box.current, 6, 240); }
+    if (now === "early") { sfx("wrong"); fx.puff(lamp, 12); fx.shake(box.current, 6, 240); }
     if (now !== "shown") return;
     const quick = last! < 200 ? 3 : last! < 260 ? 2 : 1;
+    // 불이 켜질 때는 소리를 내지 않는다. 귀가 눈보다 빨라서 소리를 켠 사람만 유리해진다.
+    sfx("star", { pitch: stair(quick * 2 - 2) });
     fx.glow(lamp, HUES.gold[2], 90 + quick * 50);
     fx.ring(lamp, HUES.gold[1], 80 + quick * 60);
     fx.burst(lamp, { n: 14 * quick, shape: "spark", colors: HUES.gold, speed: 400 + quick * 160, size: 2.4, fall: 200 });

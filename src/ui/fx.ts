@@ -1,4 +1,5 @@
 import styles from "./fx.module.css";
+import { sfx } from "./sound";
 
 /**
  * 모든 게임이 함께 쓰는 화면 효과. 게임은 "여기서 무엇이 일어났다"만 알리고 그림은 이곳이 맡는다.
@@ -204,6 +205,7 @@ function pop(el: Element | null | undefined, scale = 1.18, ms = 220) {
 
 /** 터지는 폭발: 불꽃, 연기, 파편. */
 function blast(at: Where, power = 1, wait = 0) {
+  sfx("boom", { loud: Math.min(1, power), pitch: 1.25 - Math.min(1.5, power) * 0.25, wait });
   glow(at, HUES.fire[2], 110 * power, { life: 0.4, wait });
   ring(at, HUES.fire[1], 100 * power, { wait });
   burst(at, { n: 26 * power, colors: HUES.fire, shape: "ember", speed: 420 * power, size: 5, fall: 260, life: 0.65, wait });
@@ -215,6 +217,7 @@ function blast(at: Where, power = 1, wait = 0) {
 function cheer(el: Element | null | undefined, level: 1 | 2 | 3 = 2) {
   const middle = pointIn(el, 0.5, 0.45);
   if (!middle) return;
+  sfx(`cheer${level}`);
   if (level > 1) add(calm() ? [] : [bit({ shape: "rays", on: middle[2], color: "#e0a045", x: middle[0] / PX, y: middle[1] / PX, size: (level === 3 ? 420 : 260) / PX, life: level === 3 ? 2 : 1.3 })]);
   ring(middle, HUES.gold[1], 90 * level);
   burst(middle, { n: 12 * level, shape: "star", colors: HUES.star, speed: 330, size: 4, fall: 80, life: 0.9 });
@@ -223,6 +226,7 @@ function cheer(el: Element | null | undefined, level: 1 | 2 | 3 = 2) {
 
 /** 딴 만큼 쏟아지는 동전. */
 function coins(at: Where, n = 14, wait = 0) {
+  sfx("coins", { wait });
   glow(at, HUES.gold[2], 90, { wait });
   burst(at, { n, shape: "coin", colors: HUES.gold, speed: 520, size: 4.4, fall: 1100, to: -Math.PI / 2, wide: 1.7, life: 1, wait });
   burst(at, { n: n * 0.8, shape: "star", colors: HUES.star, speed: 260, size: 3, fall: 60, life: 0.7, wait });

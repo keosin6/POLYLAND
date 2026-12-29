@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { fx } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import Link from "@/ui/Link";
 import { takeWelcomeGift } from "./events/actions";
 import styles from "./page.module.css";
@@ -15,6 +16,7 @@ export function WelcomeGift({ waiting, points }: { waiting: boolean; points: num
     try {
       await takeWelcomeGift();
       fx.cheer(box.current, 3);
+      sfx("coins", { wait: 0.9 });
       setState("got");
     } catch {
       setState("failed");

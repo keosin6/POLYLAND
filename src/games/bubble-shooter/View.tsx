@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import { PixelCanvas, type Paint } from "../play/PixelCanvas";
 import { useKeys } from "../play/realtime";
 import play from "../play/play.module.css";
@@ -30,11 +31,13 @@ function bubble(paint: Paint, color: number, cx: number, cy: number) {
 function popped(stage: Element | null, before: BubbleState, after: BubbleState, end: { x: number; y: number }, color: number) {
   const at = (x: number, y: number) => pointIn(stage, x / WIDTH, y / HEIGHT), hit = at(end.x, end.y), gained = after.score - before.score;
   if (!gained) {
+    sfx(after.misses < before.misses ? "thud" : "stone", { loud: 0.7 });
     fx.burst(hit, { n: 6, colors: COLORS[color - 1]!, speed: 130, life: 0.3 });
     if (after.misses < before.misses) { fx.shake(stage, 7, 260); fx.flash(stage, HUES.bad[1], [0, 0, 1, ROW_H / HEIGHT]); }
     return;
   }
   let count = 1;
+  sfx("pop");
   fx.burst(hit, { n: 10, colors: COLORS[color - 1]!, speed: 260, size: 3 });
   // 판을 비워 새 줄이 나온 때는 있던 방울이 모두 터진 것이다.
   const cleared = gained >= 500;
@@ -42,6 +45,7 @@ function popped(stage: Element | null, before: BubbleState, after: BubbleState, 
     if (!was || (!cleared && after.rows[r]?.[c])) return;
     count++;
     const p = centerOf(r, c, before.shift), wait = Math.hypot(p.x - end.x, p.y - end.y) / 300, same = was === color;
+    sfx("pop", { pitch: stair(count / 1.5), wait });
     fx.burst(at(p.x, p.y), { n: 9, colors: COLORS[was - 1]!, speed: same ? 260 : 120, size: 3.4, fall: same ? 420 : 1100, life: same ? 0.6 : 0.9, wait });
     fx.ring(at(p.x, p.y), COLORS[was - 1]![1], 30, { wait, life: 0.3 });
   }));
@@ -91,6 +95,7 @@ export default function BubbleShooterView({ seed, mode, finish }: GameViewProps)
     if (flight || over) return;
     events.current.push({ tick: 0, input: aim });
     setStep(0);
+    sfx("shoot");
     fx.puff(pointIn(stage.current, SHOOTER.x / WIDTH, SHOOTER.y / HEIGHT), 5);
     setFlight({ before: state, path: trace(state, aim).path, color: state.current, after: bubbleCore.apply(state, aim) });
   }, [flight, over, state]);

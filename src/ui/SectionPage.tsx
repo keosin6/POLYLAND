@@ -4,6 +4,7 @@ import { ChatBox } from "./ChatBox";
 import { Dock } from "./Dock";
 import { DESTINATIONS } from "./navigation";
 import { isIconName, PixelIcon } from "./PixelIcon";
+import { SoundButton } from "./SoundButton";
 import styles from "./section.module.css";
 
 /** 광장 밖 화면의 공통 틀. 조직원만 볼 수 있다. href는 아래 메뉴에서 켜 둘 항목이다. */
@@ -22,6 +23,7 @@ export async function SectionPage({ href, children, chat = false, ...own }: { hr
             <h1>{title}</h1>
             <p>{summary}</p>
           </div>
+          <SoundButton />
         </div>
       </header>
       <main className={styles.content}>{children}</main>

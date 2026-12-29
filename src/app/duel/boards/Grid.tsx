@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { fx, HUES } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import styles from "./boards.module.css";
 
 /** 화면에 놓을 놀이판이 받는 것. side는 내가 두는 쪽이고 구경할 때는 null이다. */
@@ -10,11 +11,12 @@ interface Props { name: string; kind: string; cols: number; rows: number; /** �
 /** 놀이판에서 일어난 일을 보여 준다. 칸은 뒤집어 보아도 같은 번호로 찾는다. */
 export function showMove(board: HTMLElement | null, { at, captured = false, call, line = [], turned = [] }: { at: number; captured?: boolean; /** 외치는 말(장군, 체크) */ call?: string; /** 이어진 돌 */ line?: readonly number[]; /** 뒤집힌 돌 */ turned?: readonly number[] }) {
   const cell = (i: number) => board?.querySelector(`[data-cell="${i}"]`), to = cell(at);
+  sfx("stone", { pitch: captured ? 0.8 : 1 });
   if (captured) { fx.blast(to, 0.7); fx.shake(board, 7, 260); }
   else { fx.ring(to, HUES.dust[0], 36, { life: 0.3 }); fx.burst(to, { n: 9, colors: HUES.dust, speed: 190, life: 0.35 }); }
-  turned.forEach((i, k) => { fx.burst(cell(i), { n: 7, shape: "star", colors: HUES.star, speed: 180, size: 3, life: 0.5, wait: 0.05 + k * 0.05 }); fx.ring(cell(i), HUES.gold[1], 30, { wait: 0.05 + k * 0.05, life: 0.3 }); });
+  turned.forEach((i, k) => { sfx("flip", { pitch: stair(k), wait: 0.05 + k * 0.05 }); fx.burst(cell(i), { n: 7, shape: "star", colors: HUES.star, speed: 180, size: 3, life: 0.5, wait: 0.05 + k * 0.05 }); fx.ring(cell(i), HUES.gold[1], 30, { wait: 0.05 + k * 0.05, life: 0.3 }); });
   if (turned.length >= 6) { fx.word(to, `${turned.length}개 뒤집기!`, { size: 28, life: 1000 }); fx.shake(board, 5, 220); }
-  if (call) { fx.word(board, call, { size: 56, color: "#ffb79a", life: 1100 }); fx.ring(board, HUES.fire[1], 200); }
+  if (call) { sfx("call", { wait: 0.06 }); fx.word(board, call, { size: 56, color: "#ffb79a", life: 1100 }); fx.ring(board, HUES.fire[1], 200); }
   line.forEach((i, k) => { fx.burst(cell(i), { n: 14, shape: "star", colors: HUES.gold, speed: 280, size: 4, life: 0.9, wait: 0.1 + k * 0.1 }); fx.ring(cell(i), HUES.gold[1], 44, { wait: 0.1 + k * 0.1 }); });
 }
 

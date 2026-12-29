@@ -11,17 +11,20 @@ import type { FolkStatus } from "@/modules/folk/folk";
 import { ChatBox } from "@/ui/ChatBox";
 import { hearChat } from "@/ui/chat";
 import { PixelIcon } from "@/ui/PixelIcon";
+import { SoundButton } from "@/ui/SoundButton";
 import { SPOTS, zoneAt } from "./map";
 import { lastPlace, savePlace } from "./lastPlace";
 import { PlazaMap } from "./PlazaMap";
 import type { World } from "./scene";
 import { loadChoice, loadFound, saveChoice, saveFound, type Quality, type QualityChoice } from "./quality";
+import { createFootsteps } from "./footsteps";
 import { QualityPanel, SoftwareNotice } from "./QualityPanel";
 import { ResidentTalk, whereIs } from "./ResidentTalk";
 import { createNames, createTags, ENTER_DISTANCE } from "./tags";
 import { joinPlaza, type TogetherStatus } from "./together";
 import { useWalkKeys } from "./useWalkKeys";
 import styles from "./plaza.module.css";
+import { sfx } from "@/ui/sound";
 
 /** 이보다 먼 간판은 숨긴다. 다른 지역의 간판이 지평선에 몰려 겹치지 않게 한다. */
 const SIGN_DISTANCE = 17;
@@ -83,7 +86,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
     let cancelled = false;
     let observer: ResizeObserver | undefined;
     let plaza: ReturnType<typeof joinPlaza> | undefined;
-    const move = createTags(), names = createNames(namesRef.current, move);
+    const step = createFootsteps(), move = createTags(), names = createNames(namesRef.current, move);
     const deaf = hearChat((m) => names.say(m.mine ? "" : m.nickname, m.body));
 
     void (async () => {
@@ -136,6 +139,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
             if (now && now !== title) { title = now; setZone(now); }
             if (pointerRef.current) worldRef.current?.walkTo(pointerRef.current.x, pointerRef.current.y);
             plaza?.move(player.x, player.z);
+            if (!backdrop) step(player.x, player.z);
             if (first) { first = false; setSoftware(world.report().software); setStatus("ready"); }
           },
         });
@@ -176,6 +180,8 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
     pointerRef.current = null;
     talkRef.current = { id, ...placesRef.current.me };
     worldRef.current?.talkTo(id);
+    // 주민마다 목소리의 높이가 다르다.
+    sfx("talk", { pitch: 0.8 + (RESIDENTS.findIndex((r) => r.id === id) % 7) * 0.1 });
     setTalk(id);
   };
   const openMap = () => { pointerRef.current = null; setMap(placesRef.current); };
@@ -183,7 +189,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
   useWalkKeys(!backdrop, (x, z) => worldRef.current?.setDirection(x, z), () => {
     const near = nearRef.current;
     if (!near || talkRef.current) return false;
-    if (near.startsWith("folk:")) startTalk(near.slice(5)); else router.push(near);
+    if (near.startsWith("folk:")) startTalk(near.slice(5)); else { sfx("door"); router.push(near); }
     return true;
   });
 
@@ -211,7 +217,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
       {!backdrop && status !== "failed" && (
         <nav className={styles.signs} aria-label="둘러볼 곳">
           {SPOTS.map(({ href, title, icon }, i) => (
-            <Link key={href} href={href} ref={(el) => { signRefs.current[i] = el; }} className={styles.sign} data-near={near === href}>
+            <Link key={href} href={href} ref={(el) => { signRefs.current[i] = el; }} className={styles.sign} data-door data-near={near === href}>
               <PixelIcon name={icon} size={24} />
               <span>{title}</span>
               {near === href && <kbd>Enter</kbd>}
@@ -234,6 +240,7 @@ export function PlazaWorld({ items, folk: firstFolk, backdrop = false }: { items
         <div className={styles.whereabouts}>
           <div className={styles.tools}>
             <button type="button" className={styles.quiet} onClick={() => { pointerRef.current = null; setPanel(worldRef.current!.report()); }}>화질</button>
+            <SoundButton className={styles.quiet} />
             <button type="button" data-guide="map" onClick={openMap}>지도</button>
           </div>
           <p role="status">{zone}, {together.resting ? "오늘은 함께 걷기를 쉬어요" : together.others ? `${together.others}명과 함께 있어요` : "지금은 혼자예요"}</p>

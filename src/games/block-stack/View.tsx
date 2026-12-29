@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { PixelCanvas, type Paint } from "../play/PixelCanvas";
 import { PadButton, RealtimeFrame, useKeys, useRealtime } from "../play/realtime";
@@ -52,15 +53,22 @@ function celebrate(table: HTMLElement | null, now: BlockState, before: BlockStat
     now.board.forEach((v, i) => { if (v && i % 3 === 0) fx.burst(at(i % COLS, Math.floor(i / COLS)), { n: 2, colors: TILES[v - 1]!, speed: 160, size: 3, life: 0.8, wait: (ROWS - Math.floor(i / COLS)) * 0.02 }); });
     return;
   }
-  if (now.board === before.board) return;
+  if (now.board === before.board) {
+    if (now.hold !== before.hold) sfx("card");
+    else if (now.piece.turn !== before.piece.turn) sfx("flip", { loud: 0.7 });
+    else if (now.piece.x !== before.piece.x) sfx("slide", { loud: 0.6 });
+    return;
+  }
   const landed = landing(before.board, before.piece), cells = cellsOf(landed), fell = landed.y - before.piece.y, colors = TILES[landed.kind]!;
   for (const [x, y] of cells) if (!cells.some(([ox, oy]) => ox === x && oy > y)) {
     fx.burst(pointIn(board, (x + 0.5) / COLS, (y + 1) / ROWS), { n: fell > 1 ? 5 : 2, colors: HUES.dust, speed: fell > 1 ? 190 : 90, to: -Math.PI / 2, wide: 2.6, life: 0.35 });
     if (fell > 1) fx.flash(board, colors[1], [x / COLS, Math.max(0, y - fell) / ROWS, 1 / COLS, fell / ROWS], { life: 0.22 });
   }
+  sfx("lock", { loud: fell > 1 ? 1 : 0.7 });
   if (fell > 3) fx.shake(table, 3, 130);
   const lines = now.lines - before.lines;
   if (!lines) return;
+  sfx("line", { pitch: stair(lines - 1) });
   const full = Array.from({ length: ROWS }, (_, y) => y).filter((y) => Array.from({ length: COLS }, (_, x) => x).every((x) => before.board[y * COLS + x] || cells.some(([cx, cy]) => cx === x && cy === y)));
   for (const y of full) {
     fx.flash(board, "#fff4cf", [0, y / ROWS, 1, 1 / ROWS], { life: 0.4 });

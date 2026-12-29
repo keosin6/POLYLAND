@@ -5,6 +5,7 @@ import type { BlackjackMove, BlackjackOutcome } from "@/modules/casino/blackjack
 import type { BlackjackView } from "@/modules/casino/solo";
 import ui from "@/ui/controls.module.css";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { ask, messageOf } from "../api";
 import { Bets, Purse, usePurse } from "../Bets";
@@ -34,14 +35,15 @@ export function Blackjack({ start, ...purse }: { start: BlackjackView | null; ba
   useChange(round, (now, before) => {
     if (!now) return;
     if (now.id !== before?.id) fx.clear();
+    if (now.id !== before?.id || now.player.length > before.player.length || now.dealer.length > before.dealer.length) { sfx("card"); sfx("card", { wait: 0.12, pitch: 0.9 }); }
     const hands = felt.current?.querySelectorAll("section > div");
     if (now.id === before?.id && now.player.length > before.player.length) fx.burst(hands?.[1]?.lastElementChild, { n: 8, shape: "spark", colors: HUES.gold, speed: 220, life: 0.35 });
     if (!now.outcome || (now.id === before?.id && before.outcome)) return;
     if (now.outcome === "blackjack" || now.outcome === "win") {
       showSpoils(felt.current, { multiplier: now.outcome === "blackjack" ? 2.5 : 2, bet: now.bet, payout: now.payout });
       if (now.outcome === "blackjack") fx.word(pointIn(felt.current, 0.5, 0.16), "블랙잭!", { size: 44, life: 1700 });
-    } else if (now.outcome === "bust") { fx.shake(hands?.[1], 9, 340); fx.burst(hands?.[1], { n: 18, colors: HUES.bad, speed: 280, size: 3 }); }
-    else if (now.outcome === "lose") fx.puff(hands?.[1], 9);
+    } else if (now.outcome === "bust") { sfx("lose", { wait: 0.15 }); fx.shake(hands?.[1], 9, 340); fx.burst(hands?.[1], { n: 18, colors: HUES.bad, speed: 280, size: 3 }); }
+    else if (now.outcome === "lose") { sfx("lose", { wait: 0.2 }); fx.puff(hands?.[1], 9); }
   });
   const move = (name: BlackjackMove) => round && send({ do: "move", id: round.id, move: name, count: round.player.length });
   return (

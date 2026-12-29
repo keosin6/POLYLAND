@@ -7,6 +7,7 @@ import type { BoxStatus } from "@/modules/shop/box";
 import ui from "@/ui/controls.module.css";
 import { openMyBox } from "./actions";
 import { Opening } from "./Opening";
+import { sfx } from "@/ui/sound";
 
 export const points = (n: number) => `${n.toLocaleString("ko-KR")}포인트`;
 
@@ -39,6 +40,7 @@ export function useGacha(boxes: readonly BoxStatus[], equipped: readonly string[
   const wear = (boxId: string, itemId: string) => startTransition(async () => {
     try {
       const result = await saveMyLook(wearItem(equipped, itemId));
+      sfx(result.ok ? "wear" : "wrong");
       setMessage(result.ok ? { boxId, error: false, text: "입었어요. 광장에서도 이 모습이에요." } : { boxId, error: true, text: result.message });
     } catch {
       setMessage({ boxId, error: true, text: "서버에 연결하지 못했어요. 다시 눌러 주세요." });

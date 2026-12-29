@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { KeepStyles } from "@/ui/KeepStyles";
+import { Sounds } from "@/ui/Sounds";
 import "./globals.css";
 
 const galmuri = localFont({
@@ -31,7 +32,7 @@ export const viewport: Viewport = { themeColor: "#171c30", viewportFit: "cover" 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko" className={`${galmuri.variable} ${galmuriSmall.variable}`}>
-      <body><KeepStyles />{children}</body>
+      <body><KeepStyles /><Sounds />{children}</body>
     </html>
   );
 }

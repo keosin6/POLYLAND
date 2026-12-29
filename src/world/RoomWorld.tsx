@@ -17,6 +17,9 @@ import { joinPlaza, type TogetherStatus } from "./together";
 import { useWalkKeys } from "./useWalkKeys";
 import plaza from "./plaza.module.css";
 import styles from "./room.module.css";
+import { sfx } from "@/ui/sound";
+import { SoundButton } from "@/ui/SoundButton";
+import { createFootsteps } from "./footsteps";
 
 /** 방 안에서 다가가 볼 수 있는 것 */
 export interface Exhibit { id: string; title: string; note?: string; /** 다가서는 자리 */ at: readonly [x: number, z: number]; /** 이름표가 뜨는 자리 */ tag: readonly [x: number, y: number, z: number] }
@@ -79,7 +82,7 @@ export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, tu
   const spots = [...exhibits, { id: EXIT, title: exit.label, at: room.exit, tag: [room.exit[0], 0.9, room.exit[1]] as const }];
   const getWorn = useEffectEvent(() => wornKey), getPlace = useEffectEvent(loadPlace), close = useEffectEvent(() => onOpen(null)), getSpots = useEffectEvent(() => spots), getOutside = useEffectEvent(() => room.outside);
   useEffect(() => {
-    const outside = getOutside(), canvas = canvasRef.current!, move = createTags(), names = createNames(namesRef.current, move), deaf = hearChat((m) => names.say(m.mine ? "" : m.nickname, m.body));
+    const step = createFootsteps(), outside = getOutside(), canvas = canvasRef.current!, move = createTags(), names = createNames(namesRef.current, move), deaf = hearChat((m) => names.say(m.mine ? "" : m.nickname, m.body));
     let cancelled = false, observer: ResizeObserver | undefined, group: ReturnType<typeof joinPlaza> | undefined;
     void (async () => {
       try {
@@ -104,6 +107,7 @@ export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, tu
             names.place(people, project, player);
             if (pointerRef.current) worldRef.current?.walkTo(pointerRef.current.x, pointerRef.current.y);
             group?.move(player.x, player.z);
+            step(player.x, player.z);
             if (first) { first = false; setStatus("ready"); }
           },
         });
@@ -147,7 +151,7 @@ export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, tu
   useWalkKeys(!paused, (x, z) => worldRef.current?.setDirection(x, z), () => {
     const near = nearRef.current;
     if (!near || near === openRef.current) return false;
-    if (near === EXIT) router.push(exit.href); else visit(near);
+    if (near === EXIT) { sfx("door"); router.push(exit.href); } else visit(near);
     return true;
   });
 
@@ -176,14 +180,15 @@ export function RoomWorld({ room, shared, start, exit = PLAZA, items, trying, tu
               <b>{title}</b>{note && <span>{note}</span>}
             </button>
           ))}
-          <Link href={exit.href} ref={(el) => { tagRefs.current[exhibits.length] = el; }} data-near={near === EXIT} data-exit><b>{exit.label}</b></Link>
+          <Link href={exit.href} ref={(el) => { tagRefs.current[exhibits.length] = el; }} data-near={near === EXIT} data-exit data-door><b>{exit.label}</b></Link>
         </nav>
       )}
       <header className={styles.top}>
         <h1>{room.title}</h1>
         {status === "ready" && shared && <p role="status">{together.resting ? "오늘은 함께 걷기를 쉬어요" : together.others ? `${together.others}명과 함께 있어요` : "지금은 혼자예요"}</p>}
         {status !== "failed" && <Link href={fallback.href} data-list>목록</Link>}
-        <Link href={exit.href}>나가기</Link>
+        <SoundButton className={styles.sound} />
+        <Link href={exit.href} data-door>나가기</Link>
       </header>
       {status !== "loading" && !paused && <ChatBox walking asks={!shared || status === "failed"} />}
       {children}

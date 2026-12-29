@@ -53,6 +53,7 @@ export default async function GuidePage() {
         <details><summary>광장이 끊기거나 흐려요</summary><p>광장 오른쪽 위의 화질을 눌러 바꿔 보세요. 끊기면 낮음으로, 흐리면 높음으로 바꾸면 돼요.</p></details>
         <details><summary>닉네임을 바꾸고 싶어요</summary><p>조직 디스코드 서버의 별명을 바꾼 뒤 폴리랜드에서 나갔다가 다시 로그인하면 새 이름으로 바뀌어요.</p></details>
         <details><summary>옷에 붙은 게임 포인트 +%는 무엇인가요?</summary><p>특급과 한정 아이템은 2%, 신화 아이템은 6%씩, 입고 있는 동안 게임 보상을 더 받아요. 모두 더해 30%까지예요. 도박장, 대결, 출석, 미션에는 붙지 않아요.</p></details>
+        <details><summary>소리를 줄이거나 끄고 싶어요</summary><p>화면 오른쪽 위의 소리를 누르면 효과음의 크기를 바꾸거나 끌 수 있어요. 이 기기에만 저장돼요.</p></details>
         <details><summary>채팅은 어디서 하나요?</summary><p>광장과 건물 안, 대결장과 도박 탁자, 윷놀이 마당에서 왼쪽 아래의 채팅을 누르세요. 컴퓨터에서는 T를 눌러도 열려요. 모든 회원이 함께 보고, 글은 이레 뒤에 지워져요.</p></details>
         <details><summary>포인트로 무엇을 할 수 있나요?</summary><p>아이템을 사거나 상자를 열고, 주민에게 선물하고, 대결과 도박장에서 걸 수 있어요. 현금이나 게임 속 돈으로는 바꿀 수 없어요.</p></details>
         <details><summary>오류를 찾았거나 바라는 점이 있어요</summary><p><Link href="/suggestions">건의함</Link>에 적어 주세요. 운영자가 읽고 답장해요.</p></details>

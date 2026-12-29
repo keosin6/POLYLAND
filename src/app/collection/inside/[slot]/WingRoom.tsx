@@ -13,6 +13,7 @@ import styles from "@/world/inside.module.css";
 import { beforeBay, type WingSlot, wingOf, wingRoom } from "@/world/library";
 import { type Exhibit, RoomWorld } from "@/world/RoomWorld";
 import own from "./wing.module.css";
+import { sfx } from "@/ui/sound";
 
 export interface WingItem { id: string; owned: boolean; rarity: string; /** 얻은 날이나 얻는 방법 */ text: string; href: string | null }
 
@@ -31,7 +32,7 @@ export function WingRoom({ slot, title, kind, kinds, goods, worn }: { slot: Wing
   const here = bays.find((b) => b.id === open), pick = (id: string | null) => { setPicked(id); setMessage(null); };
   const visit = (id: string | null) => { if (id !== open) pick(null); setOpen(id); };
   const wear = () => startTransition(async () => {
-    try { const result = await saveMyLook(trying); setMessage(result.ok ? { error: false, text: "입었어요. 광장에서도 이 모습이에요." } : { error: true, text: result.message }); }
+    try { const result = await saveMyLook(trying); sfx(result.ok ? "wear" : "wrong"); setMessage(result.ok ? { error: false, text: "입었어요. 광장에서도 이 모습이에요." } : { error: true, text: result.message }); }
     catch { setMessage({ error: true, text: "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요." }); }
   });
   return (

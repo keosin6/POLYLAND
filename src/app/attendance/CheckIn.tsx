@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import ui from "@/ui/controls.module.css";
 import { checkInToday } from "./actions";
+import { sfx } from "@/ui/sound";
 
 export function CheckIn({ done, reward, streak }: { done: boolean; reward: number; streak: number }) {
   const [pending, start] = useTransition();
@@ -10,6 +11,7 @@ export function CheckIn({ done, reward, streak }: { done: boolean; reward: numbe
   const press = () => start(async () => {
     try {
       const r = await checkInToday();
+      if (r.granted) { sfx("stamp"); sfx("coins", { wait: 0.3 }); }
       setMessage({ error: false, text: r.granted ? `출석했어요. ${r.reward}포인트를 받았어요.` : "오늘은 이미 출석했어요." });
     } catch {
       setMessage({ error: true, text: "서버에 연결하지 못했어요. 다시 눌러 주세요. 두 번 받지는 않아요." });

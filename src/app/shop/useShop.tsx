@@ -7,6 +7,7 @@ import type { ShopItem } from "@/modules/shop/shop";
 import ui from "@/ui/controls.module.css";
 import { buyItem } from "./actions";
 import styles from "./shop.module.css";
+import { sfx } from "@/ui/sound";
 
 export const points = (n: number) => `${n.toLocaleString("ko-KR")}포인트`;
 
@@ -17,9 +18,10 @@ export function useShop(items: readonly ShopItem[], equipped: readonly string[],
   const [pending, startTransition] = useTransition();
   const selected = items.find((i) => i.id === selectedId);
 
-  const act = (work: () => Promise<{ ok: true; achievements?: readonly { title: string }[] } | { ok: false; message: string }>, success: string) => startTransition(async () => {
+  const act = (work: () => Promise<{ ok: true; achievements?: readonly { title: string }[] } | { ok: false; message: string }>, success: string, sound: "buy" | "wear") => startTransition(async () => {
     try {
       const result = await work();
+      sfx(result.ok ? sound : "wrong");
       setMessage(result.ok ? { error: false, text: [success, ...(result.achievements ?? []).map((a) => `업적 달성: ${a.title}.`)].join(" ") } : { error: true, text: result.message });
     } catch {
       setMessage({ error: true, text: "서버에 연결하지 못했어요. 새로 고쳐서 샀는지 먼저 확인해 주세요." });
@@ -36,12 +38,12 @@ export function useShop(items: readonly ShopItem[], equipped: readonly string[],
     action: (
       <>
         {selected && !selected.owned && selected.left !== 0 && balance >= selected.price && (
-          <button type="button" className={ui.primary} disabled={pending} onClick={() => act(() => buyItem(selected.id, selected.price), "샀어요. 바로 입을 수 있어요.")}>
+          <button type="button" className={ui.primary} disabled={pending} onClick={() => act(() => buyItem(selected.id, selected.price), "샀어요. 바로 입을 수 있어요.", "buy")}>
             {pending ? "사는 중" : `${points(selected.price)}로 사기`}
           </button>
         )}
         {selected?.owned && !equipped.includes(selected.id) && (
-          <button type="button" className={ui.primary} disabled={pending} onClick={() => act(() => saveMyLook(wearItem(equipped, selected.id)), "입었어요. 광장에서도 이 모습이에요.")}>
+          <button type="button" className={ui.primary} disabled={pending} onClick={() => act(() => saveMyLook(wearItem(equipped, selected.id)), "입었어요. 광장에서도 이 모습이에요.", "wear")}>
             {pending ? "입는 중" : "지금 입기"}
           </button>
         )}

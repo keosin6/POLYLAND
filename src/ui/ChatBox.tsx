@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { CHAT_MAX, type ChatMessage } from "@/modules/chat/config";
 import styles from "./chat.module.css";
 import { askChat, hearChat, openChat, touchChat, useChat } from "./chat";
+import { sfx } from "./sound";
 
 const TIME = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit" });
 /** 접어 두었을 때 새 글이 떠 있는 시간과 줄 수 */
@@ -16,11 +17,14 @@ const FLASH_MS = 7000, FLASHES = 3, RETRY_MS = 15_000;
 export function ChatBox({ asks = false, walking = false }: { asks?: boolean; /** 걷는 화면이라 Enter나 T로 연다. */ walking?: boolean }) {
   const { messages, unread, open, staff, resting } = useChat();
   const [flashes, setFlashes] = useState<readonly ChatMessage[]>([]), [error, setError] = useState(""), [busy, setBusy] = useState(false);
-  const input = useRef<HTMLInputElement>(null), list = useRef<HTMLOListElement>(null), opener = useRef<HTMLButtonElement>(null), sending = useRef<{ id: string; body: string } | null>(null);
+  const input = useRef<HTMLInputElement>(null), list = useRef<HTMLOListElement>(null), opener = useRef<HTMLButtonElement>(null), sending = useRef<{ id: string; body: string } | null>(null), wantsFocus = useRef(false);
+  // 창이 그려진 다음에 커서를 옮긴다.
+  useEffect(() => { if (open && wantsFocus.current) input.current?.focus(); wantsFocus.current = false; }, [open]);
 
   useEffect(() => {
     const timers = new Set<ReturnType<typeof setTimeout>>();
     const stop = hearChat((m) => {
+      if (!m.mine) sfx("chat");
       setFlashes((all) => [...all, m].slice(-FLASHES));
       const timer = setTimeout(() => { timers.delete(timer); setFlashes((all) => all.filter((f) => f.id !== m.id)); }, FLASH_MS);
       timers.add(timer);
@@ -48,7 +52,7 @@ export function ChatBox({ asks = false, walking = false }: { asks?: boolean; /**
       if ((e.code !== "Enter" && e.code !== "KeyT") || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target instanceof Element && e.target.closest("a, button, input, textarea, select, [role=dialog]")) return;
       // Enter는 가까운 문이나 주민이 먼저 쓴다.
-      setTimeout(() => { if (!e.defaultPrevented && !document.querySelector("dialog[open]")) { openChat(true); input.current?.focus(); } });
+      setTimeout(() => { if (!e.defaultPrevented && !document.querySelector("dialog[open]")) { wantsFocus.current = true; openChat(true); } });
     };
     addEventListener("keydown", down);
     return () => removeEventListener("keydown", down);
@@ -73,7 +77,7 @@ export function ChatBox({ asks = false, walking = false }: { asks?: boolean; /**
     if (await run(() => askChat({ say: sending.current! }))) { sending.current = null; if (field.value.trim() === body) field.value = ""; }
     field.focus();
   };
-  const show = () => { bottom.current = true; openChat(true); if (matchMedia("(hover: hover)").matches) requestAnimationFrame(() => input.current?.focus()); };
+  const show = () => { bottom.current = true; openChat(true); wantsFocus.current = matchMedia("(hover: hover)").matches; };
   const hide = () => { openChat(false); requestAnimationFrame(() => opener.current?.focus()); };
 
   return (

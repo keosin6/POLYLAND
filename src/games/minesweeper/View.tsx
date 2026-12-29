@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { fx, HUES } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { PixelIcon } from "@/ui/PixelIcon";
 import ui from "@/ui/controls.module.css";
@@ -36,11 +37,13 @@ export default function MinesweeperView({ initial, send }: GameViewProps) {
       return;
     }
     const from = fresh.includes(focus) ? focus : (fresh[0] ?? 0);
+    if (fresh.length) sfx("dig", { pitch: 1.1 - Math.min(0.4, fresh.length * 0.01) });
+    if (fresh.length >= 12) sfx("good", { wait: 0.12 });
     fresh.sort((a, b) => far(a, from) - far(b, from)).slice(0, 70).forEach((i) => fx.burst(cell(i), { n: fresh.length > 12 ? 3 : 7, colors: ["#9fb36c", "#7f9b57", "#c9b389"], speed: 170, size: 2.6, life: 0.45, wait: Math.min(0.5, far(i, from) * 0.035) }));
     if (fresh.length >= 12) { fx.ring(cell(from), HUES.leaf[0], Math.min(320, 60 + fresh.length * 4)); fx.word(cell(from), `${fresh.length}칸!`, { size: 26, color: "#dcefb0", life: 800 }); }
     if (now.won && !before.won) { fx.cheer(grid.current, 3); fx.word(grid.current, "마당을 다 치웠어요!", { size: 36, life: 1600 }); }
   });
-  useChange(flags, (now, before) => { if (now.size > before.size) for (const i of now) if (!before.has(i)) { fx.pop(grid.current?.children[i], 1.25); fx.burst(grid.current?.children[i], { n: 6, shape: "spark", colors: HUES.gold, speed: 200, life: 0.3 }); } });
+  useChange(flags, (now, before) => { if (now.size) sfx("flag", { pitch: now.size > before.size ? 1 : 0.7 }); if (now.size > before.size) for (const i of now) if (!before.has(i)) { fx.pop(grid.current?.children[i], 1.25); fx.burst(grid.current?.children[i], { n: 6, shape: "spark", colors: HUES.gold, speed: 200, life: 0.3 }); } });
 
   // 화면의 시계는 참고용이다. 기록은 서버가 잰 시간으로 남는다.
   useEffect(() => {

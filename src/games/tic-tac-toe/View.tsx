@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import ui from "@/ui/controls.module.css";
 import { fx, HUES } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import play from "../play/play.module.css";
 import { useGrid } from "../play/grid";
@@ -19,11 +20,11 @@ export default function TicTacToeGame(props: GameViewProps) {
   const last = view.outcomes.at(-1), board = useRef<HTMLDivElement>(null);
   useChange(view, (now, before) => {
     const at = (i: number) => board.current?.children[i];
-    if (now.round === before.round) [...now.board].forEach((mark, i) => { if (mark !== before.board[i] && mark !== ".") { fx.burst(at(i), { n: 9, colors: mark === "o" ? HUES.gold : HUES.water, speed: 220, size: 3, life: 0.45 }); fx.ring(at(i), mark === "o" ? HUES.gold[1] : HUES.water[1], 54); } });
+    if (now.round === before.round) [...now.board].forEach((mark, i) => { if (mark !== before.board[i] && mark !== ".") { sfx("stone", { pitch: mark === "o" ? 1.15 : 0.9 }); fx.burst(at(i), { n: 9, colors: mark === "o" ? HUES.gold : HUES.water, speed: 220, size: 3, life: 0.45 }); fx.ring(at(i), mark === "o" ? HUES.gold[1] : HUES.water[1], 54); } });
     if (now.outcomes.length === before.outcomes.length) return;
     const won = now.outcomes.at(-1) === "win";
     now.line?.forEach((i, k) => fx.burst(at(i), { n: 14, shape: "star", colors: won ? HUES.star : HUES.bad, speed: 300, size: 4, life: 0.8, wait: 0.1 + k * 0.1 }));
-    if (won) { fx.cheer(board.current, now.over ? 3 : 2); fx.word(board.current, "+3점!", { size: 46, life: 1200, wait: 0.2 }); } else if (now.outcomes.at(-1) === "lose") fx.shake(board.current, 7, 300);
+    if (won) { fx.cheer(board.current, now.over ? 3 : 2); fx.word(board.current, "+3점!", { size: 46, life: 1200, wait: 0.2 }); } else if (now.outcomes.at(-1) === "lose") { sfx("lose"); fx.shake(board.current, 7, 300); }
   });
   return (
     <div className={play.game}>

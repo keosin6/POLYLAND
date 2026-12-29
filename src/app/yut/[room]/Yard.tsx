@@ -8,6 +8,7 @@ import type { RoomNews } from "@/modules/yut/rooms";
 import { DONE, THROW_NAMES, WAIT, type Option, type Sticks as Four, type Throw } from "@/modules/yut/rules";
 import type { YutReply } from "@/app/api/yut/[room]/route";
 import { fx, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { AvatarPreview } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
@@ -160,7 +161,9 @@ export function Yard({ id, me, items, leads, start }: { id: string; me: string; 
   // 윷가락이 떨어져 결과가 보이는 순간
   useChange(sticks, (now, before) => {
     const mat = yard.current?.querySelector(`.${styles.sticks}`);
+    if (now.rolling && !before.rolling) sfx("puff", { pitch: 1.6 });
     if (now.rolling || !before.rolling || now.value === null || !mat) return;
+    sfx("sticks");
     fx.puff(pointIn(mat, 0.5, 0.8), 10);
     if (now.value >= 4) { fx.cheer(mat, now.value === 5 ? 3 : 2); fx.shake(mat, 8, 300); }
     fx.word(mat, `${THROW_NAMES[now.value]}!`, { size: now.value >= 4 ? 64 : 38, color: now.value === -1 ? "#c4c2da" : undefined, life: now.value >= 4 ? 1400 : 800 });
@@ -180,7 +183,7 @@ export function Yard({ id, me, items, leads, start }: { id: string; me: string; 
         fx.shake(yard.current?.querySelector(`.${styles.board}`), 10, 380);
         fx.word(spot(old), "잡았다!", { size: 48, color: "#ffc566", life: 1300 });
       } else if (at === DONE) { const home = spot(old === WAIT || old === DONE ? 20 : old); fx.cheer(yard.current?.querySelector(`.${styles.board}`), 2); fx.burst(home, { n: 26, shape: "star", colors, speed: 380, size: 4, life: 1 }); fx.word(home, "났다!", { size: 48, life: 1300 }); }
-      else if (at !== WAIT) { fx.burst(spot(at), { n: 6, colors, speed: 160, size: 2.8, life: 0.35 }); fx.ring(spot(at), colors[0], 34, { life: 0.3 }); }
+      else if (at !== WAIT) { sfx("hop"); fx.burst(spot(at), { n: 6, colors, speed: 160, size: 2.8, life: 0.35 }); fx.ring(spot(at), colors[0], 34, { life: 0.3 }); }
     });
   });
   useChange(view.phase === "over" && !playing, (won) => {

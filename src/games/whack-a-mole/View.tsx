@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import { PixelIcon } from "@/ui/PixelIcon";
 import { RealtimeFrame, useKeys, useRealtime } from "../play/realtime";
 import type { GameViewProps } from "../views";
@@ -21,6 +22,8 @@ export default function WhackView({ seed, mode, finish }: GameViewProps) {
     const cell = field.current?.children[hole], at = pointIn(cell, 0.5, 0.45);
     if (kind === "mole" || kind === "gold") {
       const row = ++streak.current;
+      sfx("thud", { pitch: 1.3 });
+      sfx("star", { pitch: stair((row - 1) % 10), loud: 0.7, wait: 0.03 });
       fx.burst(at, { n: 12, shape: "star", colors: HUES.star, speed: 300, size: 4 });
       fx.burst(at, { n: 10, colors: HUES.dust, speed: 260, to: -Math.PI / 2, wide: 2.4 });
       fx.ring(at, HUES.gold[1], 62);
@@ -29,8 +32,8 @@ export default function WhackView({ seed, mode, finish }: GameViewProps) {
       if (row % 5 === 0) { fx.word(pointIn(field.current, 0.5, 0.5), `${row}번 연속!`, { size: Math.min(48, 26 + row), life: 900 }); fx.cheer(field.current, row % 20 === 0 ? 2 : 1); }
     } else {
       streak.current = 0;
-      if (kind === "cat") { fx.flash(cell, HUES.bad[1]); fx.burst(at, { n: 14, colors: HUES.bad, speed: 280 }); fx.shake(field.current, 8, 280); fx.word(at, "야옹!", { size: 28, color: "#ffb79a", life: 800 }); }
-      else fx.puff(pointIn(cell, 0.5, 0.75), 6);
+      if (kind === "cat") { sfx("meow"); fx.flash(cell, HUES.bad[1]); fx.burst(at, { n: 14, colors: HUES.bad, speed: 280 }); fx.shake(field.current, 8, 280); fx.word(at, "야옹!", { size: 28, color: "#ffb79a", life: 800 }); }
+      else { sfx("puff"); fx.puff(pointIn(cell, 0.5, 0.75), 6); }
     }
     setPops((old) => ({ ...old, [hole]: { id: (old[hole]?.id ?? 0) + 1, points: POINTS[kind] } }));
   };

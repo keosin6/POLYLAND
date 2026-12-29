@@ -1,8 +1,10 @@
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 
 /** 판이 끝났을 때의 효과. 딴 배수가 클수록 화려하고, 잃었을 때는 짧게 끝낸다. */
 export function showSpoils(stage: Element | null, { multiplier, bet, payout }: { multiplier: number; bet: number; payout: number }) {
   if (multiplier <= 1) {
+    sfx(multiplier ? "stop" : "lose");
     if (!multiplier) fx.puff(pointIn(stage, 0.5, 0.55), 10);
     return;
   }

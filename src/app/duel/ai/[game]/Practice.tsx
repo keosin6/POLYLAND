@@ -6,6 +6,7 @@ import { SETUPS } from "@/modules/duel/janggi";
 import type { Level, Side } from "@/modules/duel/types";
 import ui from "@/ui/controls.module.css";
 import { fx, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import type { Question } from "../../ai.worker";
 import { BOARDS } from "../../boards";
@@ -34,7 +35,7 @@ export function Practice({ game, items }: { game: DuelGameId; items: string[] })
   useChange(ended, (over) => {
     if (!over || !result || !play) return;
     if (result.winner === play.me) { fx.cheer(duel.current, 3); fx.word(pointIn(duel.current, 0.5, 0.3), "이겼다!", { size: 58, life: 1800, wait: 0.5 }); }
-    else if (result.winner !== null) fx.shake(duel.current, 6, 320);
+    else if (result.winner !== null) { sfx("lose"); fx.shake(duel.current, 6, 320); }
   });
   const waiting = !!play && !result && state!.turn !== play.me;
   useEffect(() => {

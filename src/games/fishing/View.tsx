@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { FRAME_H, FRAME_W, GROUND_Y, PAD_X } from "@/modules/avatar/sprite";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { PixelCanvas, useAvatarSheet, type Paint } from "../play/PixelCanvas";
 import { RealtimeFrame, useKeys, useRealtime } from "../play/realtime";
@@ -57,17 +58,19 @@ export default function FishingView({ seed, mode, avatar, finish }: GameViewProp
     if (now.phase !== before.phase) changed.current = now.ticks;
     const bob = pointIn(stage.current, BOB.x / W, (BOB.y + 4) / H), up = { to: -Math.PI / 2, wide: 1.3, colors: HUES.water, shape: "drop" } as const;
     const pull = now.phase === "reel" ? pointIn(stage.current, (BOB.x + (50 - now.fishAt) / 6) / W, (BOB.y + 4) / H) : bob;
-    if (now.phase === "wait" && before.phase === "idle") { fx.burst(bob, { n: 12, ...up, speed: 260, life: 0.5, wait: 0.05 }); fx.ring(bob, HUES.water[1], 44, { wait: 0.05 }); }
-    if (now.phase === "bite" && before.phase !== "bite") { fx.burst(bob, { n: 16, ...up, speed: 340 }); fx.ring(bob, HUES.gold[1], 70); fx.word(pointIn(stage.current, BOB.x / W, 0.42), "물었다!", { size: 34, life: 800 }); fx.shake(stage.current, 3, 160); }
+    if (now.phase === "wait" && before.phase === "idle") { sfx("splash", { loud: 0.7, pitch: 1.2 }); fx.burst(bob, { n: 12, ...up, speed: 260, life: 0.5, wait: 0.05 }); fx.ring(bob, HUES.water[1], 44, { wait: 0.05 }); }
+    if (now.phase === "bite" && before.phase !== "bite") { sfx("bite"); fx.burst(bob, { n: 16, ...up, speed: 340 }); fx.ring(bob, HUES.gold[1], 70); fx.word(pointIn(stage.current, BOB.x / W, 0.42), "물었다!", { size: 34, life: 800 }); fx.shake(stage.current, 3, 160); }
     if (now.phase === "reel") {
       const inside = now.fishAt >= now.band && now.fishAt <= now.band + BAND;
+      if (now.ticks % 3 === 0 && now.ticks !== before.ticks) sfx("reel", { pitch: 0.8 + now.progress / 125 });
       if (now.ticks % 3 === 0 && now.ticks !== before.ticks) fx.burst(pull, { n: inside ? 4 : 2, ...up, speed: inside ? 280 : 150, life: 0.4 });
       if (inside && now.ticks % 5 === 0 && now.ticks !== before.ticks) fx.burst(pointIn(stage.current, 243 / W, 0.9 - (now.progress / 100) * 0.79), { n: 2, shape: "star", colors: HUES.gold, speed: 90, size: 2.4, fall: 0, life: 0.35 });
     }
     if (now.catches.length === before.catches.length) return;
     const got = now.catches.at(-1);
-    if (!got) { fx.puff(bob, 6); fx.word(bob, "놓쳤어요", { size: 24, color: "#c4c2da", life: 900 }); return; }
+    if (!got) { sfx("lose"); fx.puff(bob, 6); fx.word(bob, "놓쳤어요", { size: 24, color: "#c4c2da", life: 900 }); return; }
     const rare = got.fish >= 4 ? 3 : got.fish >= 2 ? 2 : 1;
+    sfx("splash");
     fx.burst(bob, { n: 16 + rare * 12, ...up, speed: 420 + rare * 90, size: 3, life: 0.9 });
     fx.ring(bob, HUES.water[0], 60 + rare * 26);
     fx.cheer(stage.current, rare);

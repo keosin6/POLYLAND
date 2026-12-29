@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BOARD, flick, PULL_MAX, PULL_MIN, RADIUS, sideOf, type AlkkagiState, type Spot } from "@/modules/duel/alkkagi";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import styles from "./boards.module.css";
 import type { BoardProps } from "./Grid";
 
@@ -19,8 +20,8 @@ export function AlkkagiBoard({ state, side, active, onMove, onSettled }: BoardPr
     for (let n = Math.max(2, from); n <= to; n++) frames[n]!.forEach((now, i) => {
       const old = frames[n - 1]![i], older = frames[n - 2]![i];
       if (!old) return;
-      if (!now) { fx.burst(at(old), { n: 24, colors: sideOf(i) ? ["#f3ead8", "#a8977c", "#ffffff"] : ["#2b2836", "#7c7892", "#4c465e"], speed: 420, size: 4, life: 0.9 }); fx.ring(at(old), HUES.gold[1], 90); fx.puff(at(old), 9); fx.shake(svg.current, 8, 300); fx.word(at(old), "탈락!", { size: 32, life: 1000 }); return; }
-      if (older && old[0] === older[0] && old[1] === older[1] && (now[0] !== old[0] || now[1] !== old[1]) && n > 2) { fx.burst(at(old), { n: 14, shape: "spark", colors: HUES.gold, speed: 420, life: 0.35 }); fx.ring(at(old), HUES.star[0], 40, { life: 0.25 }); fx.shake(svg.current, 4, 140); }
+      if (!now) { sfx("puff"); sfx("star", { wait: 0.05 }); fx.burst(at(old), { n: 24, colors: sideOf(i) ? ["#f3ead8", "#a8977c", "#ffffff"] : ["#2b2836", "#7c7892", "#4c465e"], speed: 420, size: 4, life: 0.9 }); fx.ring(at(old), HUES.gold[1], 90); fx.puff(at(old), 9); fx.shake(svg.current, 8, 300); fx.word(at(old), "탈락!", { size: 32, life: 1000 }); return; }
+      if (older && old[0] === older[0] && old[1] === older[1] && (now[0] !== old[0] || now[1] !== old[1]) && n > 2) { sfx("stone", { pitch: 1.2 }); fx.burst(at(old), { n: 14, shape: "spark", colors: HUES.gold, speed: 420, life: 0.35 }); fx.ring(at(old), HUES.star[0], 40, { life: 0.25 }); fx.shake(svg.current, 4, 140); }
     });
   };
   const clashRef = useRef(clash), settledRef = useRef(onSettled);
@@ -32,6 +33,7 @@ export function AlkkagiBoard({ state, side, active, onMove, onSettled }: BoardPr
     before.current = state;
     const frames: Spot[][] = [];
     if (state.last && state.shots === old.shots + 1 && old.stones[state.last.stone] && !matchMedia("(prefers-reduced-motion: reduce)").matches) flick(old.stones, state.last, (s) => frames.push(s));
+    if (frames.length) sfx("stone", { pitch: 0.85 });
     const start = performance.now();
     let seen = 0;
     let id = requestAnimationFrame(function draw(now) {

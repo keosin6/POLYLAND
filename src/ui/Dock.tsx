@@ -16,7 +16,7 @@ export function Dock({ current }: { current: string }) {
       <ul>
         {LINKS.map(({ href, inside, title, short, icon }) => (
           <li key={href}>
-            <Link href={inside ?? href} aria-current={href === current ? "page" : undefined}>
+            <Link href={inside ?? href} data-door aria-current={href === current ? "page" : undefined}>
               <PixelIcon name={icon} size={24} />
               <span>{short ?? title}</span>
             </Link>

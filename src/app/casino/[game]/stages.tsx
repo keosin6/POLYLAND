@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CUPS, isRed, RACERS, ROWS, SYMBOLS, WHEEL } from "@/modules/casino/quick";
 import type { QuickView } from "@/modules/casino/solo";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { Pixels } from "@/ui/Pixels";
 import { useChange } from "@/ui/useChange";
 import { RACER_ART, SYMBOL_ART } from "./art";
@@ -29,8 +30,11 @@ const ease = (t: number) => 1 - (1 - t) ** 3;
 
 export function SlotsStage({ view, run, ms, moving }: StageProps) {
   const t = useProgress(run, ms, moving), reels = view?.detail ?? [0, 0, 0], won = view && !moving && view.multiplier > 0, box = useRef<HTMLDivElement>(null);
+  useBeat(Math.floor(t * ms / 70), moving && t < 0.94, () => sfx("tick"));
   useBeat(reels.filter((_, i) => t >= 0.4 + i * 0.27).length, moving && t < 1, (n) => {
     const reel = box.current?.children[n - 1], pair = n > 1 && reels.slice(0, n).every((r) => r === reels[0]);
+    sfx("stop", { pitch: 1 + n * 0.12 });
+    if (pair) sfx("star", { pitch: 1 + n * 0.15, wait: 0.08 });
     fx.shake(reel, 4, 140);
     fx.burst(pointIn(reel, 0.5, 1), { n: 8, shape: "spark", colors: HUES.gold, speed: 260, to: -Math.PI / 2, wide: 2.8, life: 0.35 });
     // 앞의 그림이 모두 같으면 마지막 하나를 기다리는 마음을 돋운다.
@@ -54,8 +58,9 @@ const SIZE = 150, STEP = (Math.PI * 2) / WHEEL.length;
 export function RouletteStage({ view, run, ms, moving }: StageProps) {
   const ref = useRef<HTMLCanvasElement>(null), t = useProgress(run, ms, moving), n = view?.detail[0];
   const index = n === undefined ? 0 : WHEEL.indexOf(n as (typeof WHEEL)[number]);
+  useBeat(Math.floor(ease(t) * 44), moving, () => sfx("tick", { pitch: 1.2 - t * 0.4, loud: 1.3 }));
   useBeat(Math.floor(t * 22), moving, (k) => { if (k < 20) fx.burst(ref.current && pointIn(ref.current, 0.5 + Math.cos(k * 2.4) * 0.45, 0.5 + Math.sin(k * 2.4) * 0.45), { n: 2, shape: "star", colors: HUES.gold, speed: 50, size: 2, fall: 0, life: 0.3 }); });
-  useChange(moving, (now) => { if (now || n === undefined) return; const a = 1.6 + index * STEP, at = pointIn(ref.current, 0.5 + (Math.cos(a) * 52) / SIZE, 0.5 + (Math.sin(a) * 52) / SIZE); fx.ring(at, HUES.gold[0], 44); fx.burst(at, { n: 14, shape: "star", colors: HUES.star, speed: 240, size: 3 }); });
+  useChange(moving, (now) => { if (now || n === undefined) return; sfx("stone"); const a = 1.6 + index * STEP, at = pointIn(ref.current, 0.5 + (Math.cos(a) * 52) / SIZE, 0.5 + (Math.sin(a) * 52) / SIZE); fx.ring(at, HUES.gold[0], 44); fx.burst(at, { n: 14, shape: "star", colors: HUES.star, speed: 240, size: 3 }); });
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
@@ -89,7 +94,7 @@ export function RouletteStage({ view, run, ms, moving }: StageProps) {
 const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 export function DiceStage({ view, run, ms, moving }: StageProps) {
   const t = useProgress(run, ms, moving), dice = view?.detail ?? [1, 6], box = useRef<HTMLDivElement>(null);
-  useBeat(dice.filter((_, i) => t >= 0.75 + i * 0.2).length, moving && t < 1, (n) => { const die = box.current?.children[n - 1]; fx.puff(pointIn(die, 0.5, 1), 9); fx.ring(pointIn(die, 0.5, 1), HUES.dust[0], 50, { life: 0.3 }); fx.shake(box.current, 5, 160); });
+  useBeat(dice.filter((_, i) => t >= 0.75 + i * 0.2).length, moving && t < 1, (n) => { const die = box.current?.children[n - 1]; sfx("dice", { pitch: 1.1 - n * 0.1 }); fx.puff(pointIn(die, 0.5, 1), 9); fx.ring(pointIn(die, 0.5, 1), HUES.dust[0], 50, { life: 0.3 }); fx.shake(box.current, 5, 160); });
   return (
     <div className={own.dice}>
       <div ref={box} role="img" aria-label={moving ? "구르는 중" : `${dice[0]}과 ${dice[1]}`}>
@@ -106,8 +111,9 @@ export function DiceStage({ view, run, ms, moving }: StageProps) {
 export function RaceStage({ view, run, ms, moving }: StageProps) {
   const t = useProgress(run, ms, moving), track = useRef<HTMLOListElement>(null);
   const racer = (i: number) => track.current?.children[i]?.querySelector("div > span");
+  useBeat(Math.floor(t * 40), moving && t < 0.95, (n) => sfx("hoof", { pitch: n % 2 ? 1.1 : 0.9 }));
   useBeat(Math.floor(t * 34), moving, (n) => RACERS.forEach((_, i) => { if (t < 0.8 && (n + i) % 2) fx.burst(pointIn(racer(i), 0.1, 0.95), { n: 2, colors: HUES.dust, speed: 150, to: Math.PI * 1.1, wide: 0.7, fall: 160, life: 0.4 }); }));
-  useBeat(Number(t >= 0.8), moving, () => { const first = racer(view!.detail[0]!); fx.burst(first, { n: 30, shape: "paper", colors: HUES.party, speed: 480, size: 3.4, life: 1.3 }); fx.word(pointIn(first, 0, 0.5), "1등!", { size: 30, life: 1100 }); });
+  useBeat(Number(t >= 0.8), moving, () => { const first = racer(view!.detail[0]!); sfx("cheer1"); fx.burst(first, { n: 30, shape: "paper", colors: HUES.party, speed: 480, size: 3.4, life: 1.3 }); fx.word(pointIn(first, 0, 0.5), "1등!", { size: 30, life: 1100 }); });
   return (
     <ol ref={track} className={own.race} aria-label="경주로">
       {RACERS.map((r, i) => {
@@ -132,8 +138,8 @@ export function PlinkoStage({ view, run, ms, moving }: StageProps) {
   const xAt = (n: number) => W / 2 + path.slice(0, n).reduce((s, d) => s + (d ? GAP / 2 : -GAP / 2), 0);
   const x = xAt(row) + (row < ROWS ? (xAt(row + 1) - xAt(row)) * part : 0), y = row < ROWS ? TOP - 8 + (row + part) * DROP - Math.sin(part * Math.PI) * 6 : TOP + ROWS * DROP + 2 + part * 8;
   const cup = path.reduce((a, b) => a + b, 0), board = useRef<SVGSVGElement>(null), high = TOP + ROWS * DROP + 34;
-  useBeat(row, moving, (r) => { if (r < ROWS) fx.burst(pointIn(board.current, xAt(r) / W, (TOP + r * DROP) / high), { n: 6, shape: "spark", colors: HUES.gold, speed: 210, life: 0.3 }); });
-  useBeat(Number(t >= ROWS / (ROWS + 0.6)), moving, () => { const at = pointIn(board.current, (W / 2 + (cup - ROWS / 2) * GAP) / W, (TOP + ROWS * DROP + 15) / high); fx.ring(at, HUES.gold[1], 50); fx.burst(at, { n: 12, shape: "star", colors: HUES.star, speed: 240, size: 3, to: -Math.PI / 2, wide: 2.4 }); });
+  useBeat(row, moving, (r) => { if (r < ROWS) sfx("flip", { pitch: 1.4 - r * 0.05 }); if (r < ROWS) fx.burst(pointIn(board.current, xAt(r) / W, (TOP + r * DROP) / high), { n: 6, shape: "spark", colors: HUES.gold, speed: 210, life: 0.3 }); });
+  useBeat(Number(t >= ROWS / (ROWS + 0.6)), moving, () => { sfx("stop"); const at = pointIn(board.current, (W / 2 + (cup - ROWS / 2) * GAP) / W, (TOP + ROWS * DROP + 15) / high); fx.ring(at, HUES.gold[1], 50); fx.burst(at, { n: 12, shape: "star", colors: HUES.star, speed: 240, size: 3, to: -Math.PI / 2, wide: 2.4 }); });
   return (
     <svg ref={board} className={own.plinko} viewBox={`0 0 ${W} ${TOP + ROWS * DROP + 34}`} role="img" aria-label={view && !moving ? `${CUPS[cup]}배 칸` : "구슬 떨구는 판"} shapeRendering="crispEdges">
       {Array.from({ length: ROWS }, (_, r) => Array.from({ length: r + 1 }, (_, k) => <rect key={`${r}-${k}`} x={W / 2 + (k - r / 2) * GAP - 2} y={TOP + r * DROP + 1} width="4" height="4" fill="#d9b98c" />))}

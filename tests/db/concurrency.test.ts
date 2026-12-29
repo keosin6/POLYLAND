@@ -52,7 +52,7 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     expect(results.filter((r) => r.granted)).toHaveLength(1);
   });
 
-  it("도박장: 여러 창에서 한꺼번에 걸고 받아도 상한과 잔액이 어긋나지 않는다", async () => {
+  it("도박장: 여러 창에서 한꺼번에 걸고 받아도 가진 것보다 많이 걸지 못하고 잔액이 어긋나지 않는다", async () => {
     const { id } = await createUser(db);
     await applyPoints(db, { userId: id, amount: 1000, reason: "admin_adjust", idempotencyKey: `admin:casino:${id}` });
     // 진행 중인 판은 하나뿐이라, 동시에 시작해도 한 번만 차감된다.
@@ -63,12 +63,12 @@ describe.skipIf(!url)("동시 요청 (실제 PostgreSQL)", () => {
     const taken = await Promise.all(Array.from({ length: 10 }, () => takeCrash(db, id, [...ids][0]!)));
     expect(new Set(taken.map((t) => (t.done ? t.payout : -1))).size).toBe(1);
     expect(await getBalance(db, id)).toBe(900 + (taken[0] as { payout: number }).payout);
-    // 서로 다른 게임에 동시에 걸어도 하루 상한을 넘지 않는다.
-    for (let i = 0; i < 4; i++) { const at = new Date(), r = await startCrash(db, id, 100, null, at, () => 0); await takeCrash(db, id, r.id); }
+    // 서로 다른 게임에 동시에 걸어도 가진 포인트까지만 걸린다.
+    await applyPoints(db, { userId: id, amount: 150 - (await getBalance(db, id)), reason: "admin_adjust", idempotencyKey: `admin:casino:${id}:low` });
     const user = { id, nickname: "동시손님" };
-    await Promise.allSettled([startCrash(db, id, 100, null, new Date(), () => 0), startBlackjack(db, id, 100), playTable(db, user, "seotda-2", { kind: "sit" }), playTable(db, user, "poker-2", { kind: "sit" })]);
-    const rows = await db.select().from(schema.casinoRounds).where(eq(schema.casinoRounds.userId, id));
-    expect(rows.reduce((n, r) => n + r.bet - (r.payout ?? 0), 0)).toBeLessThanOrEqual(500);
+    const tries = await Promise.allSettled([startCrash(db, id, 100, null, new Date(), () => 999_000), startBlackjack(db, id, 100), playTable(db, user, "seotda-2", { kind: "sit" }), playTable(db, user, "poker-2", { kind: "sit" })]);
+    expect(tries.some((t) => t.status === "rejected")).toBe(true);
+    expect(await getBalance(db, id)).toBeGreaterThanOrEqual(0);
   });
 
   it("윷놀이: 50명이 한꺼번에 들어와도 편이 고르고, 한꺼번에 던져도 한 번만 던져진다", async () => {

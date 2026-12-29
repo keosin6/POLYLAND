@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import ui from "@/ui/controls.module.css";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import play from "../play/play.module.css";
 import { useTurns } from "../play/turn";
@@ -25,10 +26,12 @@ export default function SolitaireGame(props: GameViewProps) {
   const [pick, setPick] = useState<Pick | null>(null);
   const table = useRef<HTMLDivElement>(null);
   useChange(view, (now, before) => {
+    sfx("card");
     // 앞의 세 자리는 더미, 버린 더미, 빈칸이다.
     now.foundations.forEach((n, suit) => {
       if (n <= before.foundations[suit]!) return;
       const el = table.current?.children[3 + suit];
+      sfx("star", { pitch: stair(n - 1) });
       fx.burst(el, { n: 14, shape: "star", colors: HUES.gold, speed: 280, size: 3.4, life: 0.7 });
       fx.ring(el, HUES.gold[1], 60);
       fx.pop(el, 1.1);

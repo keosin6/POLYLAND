@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { FRAME_H, FRAME_W, PAD_TOP, PAD_X } from "@/modules/avatar/sprite";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { PixelCanvas, useAvatarSheet, type Paint } from "../play/PixelCanvas";
 import { PadButton, RealtimeFrame, useKeys, useRealtime } from "../play/realtime";
@@ -74,8 +75,8 @@ export default function EndlessRunView({ seed, mode, avatar, finish }: GameViewP
       fx.word(body, "쿵!", { size: 44, color: "#ffb79a", life: 1000 });
       return;
     }
-    if (aloft && !was) { fx.puff(foot, 6); fx.burst(foot, { n: 6, colors: HUES.dust, speed: 200, ...back, life: 0.35 }); }
-    if (!aloft && was) { fx.puff(foot, 8); fx.ring(foot, HUES.dust[0], 30, { life: 0.25 }); }
+    if (aloft && !was) { sfx("jump"); fx.puff(foot, 6); fx.burst(foot, { n: 6, colors: HUES.dust, speed: 200, ...back, life: 0.35 }); }
+    if (!aloft && was) { sfx("land"); fx.puff(foot, 8); fx.ring(foot, HUES.dust[0], 30, { life: 0.25 }); }
     if (!aloft && Math.floor(now.dist / 26) > Math.floor(before.dist / 26)) fx.burst(foot, { n: now.ducking ? 4 : 2, colors: now.ducking ? HUES.gold : HUES.dust, shape: now.ducking ? "spark" : "dot", speed: 230, ...back, fall: 240, life: 0.4 });
     if (Math.floor(m / 100) > Math.floor(old / 100)) {
       const far = Math.floor(m / 100) * 100, big = far % 500 === 0;

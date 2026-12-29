@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { fx, HUES } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { PixelIcon, type IconName } from "@/ui/PixelIcon";
 import play from "../play/play.module.css";
@@ -23,6 +24,8 @@ export default function MemoryCardsView(props: GameViewProps) {
   const table = useRef<HTMLDivElement>(null);
   useChange(view, (now, before) => {
     const card = (i: number) => table.current?.children[i], fresh = now.matched.filter((i) => !before.matched.includes(i));
+    if (now.open.length > before.open.length || (now.open.length && !before.open.length) || fresh.length) sfx("card");
+    if (fresh.length) sfx("good", { wait: 0.08, pitch: stair(now.matched.length / 2 - 1) });
     fresh.forEach((i, k) => {
       fx.burst(card(i), { n: 16, shape: "star", colors: HUES.star, speed: 300, size: 4, fall: 120, life: 0.8, wait: k * 0.08 });
       fx.burst(card(i), { n: 8, shape: "paper", colors: HUES.party, speed: 320, size: 3, life: 1, wait: k * 0.08 });
@@ -30,7 +33,7 @@ export default function MemoryCardsView(props: GameViewProps) {
       fx.pop(card(i), 1.12);
     });
     if (fresh.length) fx.word(card(fresh.at(-1)!), "짝!", { size: 28, life: 700 });
-    else if (now.open.length === 2 && now.turns > before.turns) for (const i of now.open) fx.shake(card(i), 4, 220);
+    else if (now.open.length === 2 && now.turns > before.turns) { sfx("wrong", { wait: 0.12, loud: 0.7 }); for (const i of now.open) fx.shake(card(i), 4, 220); }
     if (now.over && !before.over) { fx.cheer(table.current, 3); fx.word(table.current, "모두 맞혔어요!", { size: 40, life: 1500, wait: 0.2 }); }
   });
   const open = view.open.length === 2 ? [] : view.open;

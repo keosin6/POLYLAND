@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import ui from "@/ui/controls.module.css";
 import { fx, HUES } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import play from "../play/play.module.css";
 import { useGrid } from "../play/grid";
@@ -48,10 +49,12 @@ export default function SudokuGame(props: GameViewProps) {
     if (!before.replaceAll(".", "")) return;
     const cell = (i: number) => board.current?.children[i], changed = [...now].findIndex((d, i) => d !== before[i] && d !== ".");
     if (changed < 0) return;
-    if (clash[changed]) { fx.shake(cell(changed), 4, 220); fx.burst(cell(changed), { n: 6, colors: HUES.bad, speed: 160 }); return; }
+    if (clash[changed]) { sfx("wrong"); fx.shake(cell(changed), 4, 220); fx.burst(cell(changed), { n: 6, colors: HUES.bad, speed: 160 }); return; }
+    sfx("pencil");
     fx.pop(cell(changed), 1.2);
     fx.burst(cell(changed), { n: 5, shape: "star", colors: HUES.star, speed: 150, size: 2.4, life: 0.4 });
     const full = UNITS.filter((unit) => unit.includes(changed) && unit.every((i) => now[i] !== "." && !clash[i]));
+    if (full.length) sfx("cheer1", { pitch: stair(full.length - 1) });
     for (const unit of full) unit.forEach((i, k) => { fx.flash(cell(i), HUES.gold[1], undefined, { wait: k * 0.045, life: 0.45 }); fx.burst(cell(i), { n: 4, shape: "star", colors: HUES.gold, speed: 170, size: 3, life: 0.6, wait: k * 0.045 }); });
     if (full.length > 1) fx.word(cell(changed), `${full.length}곳 완성!`, { size: 24, life: 900 });
   });

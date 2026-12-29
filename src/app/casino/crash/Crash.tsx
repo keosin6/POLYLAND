@@ -5,6 +5,7 @@ import { MAX_MULTIPLIER, multiplierAt } from "@/modules/casino/crash";
 import type { CrashView } from "@/modules/casino/solo";
 import ui from "@/ui/controls.module.css";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { ask, messageOf } from "../api";
 import { Bets, Purse, usePurse } from "../Bets";
@@ -82,7 +83,7 @@ export function Crash({ start, ...purse }: { start: { current: CrashView | null;
 
   const sky = useRef<HTMLDivElement>(null), passed = useRef(1);
   useChange(round, (now, before) => {
-    if (now && now.id !== before?.id) fx.clear();
+    if (now && now.id !== before?.id) { fx.clear(); sfx("shoot", { pitch: 0.6 }); }
     if (!now || now.id !== before?.id || !now.done || before.done) return;
     if (now.taken) showSpoils(sky.current, { multiplier: now.taken, bet: now.bet, payout: now.payout });
     else { fx.blast(pointIn(sky.current, 0.5, 0.45), 0.9); fx.shake(sky.current, 9, 380); }
@@ -91,9 +92,14 @@ export function Crash({ start, ...purse }: { start: { current: CrashView | null;
   useEffect(() => {
     if (!flying) return;
     passed.current = 1;
+    let climbed = 0;
     const timer = setInterval(() => {
       const now = multiplierAt(performance.now() - clock.current.from), mark = [2, 3, 5, 10, 20, 30, 50].findLast((m) => now >= m) ?? 1;
+      // 오를수록 높고 잦은 소리가 난다.
+      const rung = Math.floor(Math.log(Math.max(1, now)) * 9);
+      if (rung > climbed) { climbed = rung; sfx("climb", { pitch: Math.min(4, 2 ** (rung / 14)) }); }
       if (mark <= passed.current) return;
+      sfx("star", { wait: 0.05 });
       passed.current = mark;
       fx.pop(label.current, 1.3);
       fx.ring(label.current, HUES.gold[1], 60 + mark * 5);

@@ -5,6 +5,7 @@ import type { StepView } from "@/modules/casino/solo";
 import { CHESTS, TRAPS, type StepId, type StepMove } from "@/modules/casino/steps";
 import ui from "@/ui/controls.module.css";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { Pixels } from "@/ui/Pixels";
 import { ask, messageOf } from "../api";
@@ -39,6 +40,7 @@ export function Steps({ game, start, ...purse }: { game: StepId; start: StepView
     const box = (i: number) => stage.current?.querySelectorAll("button")[i], card = stage.current?.querySelector(`.${own.big}`);
     if (now.over === "taken") { showSpoils(stage.current, now); return; }
     if (now.over) {
+      sfx("lose", { wait: 0.15 });
       const at = game === "chests" ? box(now.opened.at(-1) ?? 0) : card;
       fx.shake(stage.current, 11, 440);
       if (game === "chests") { fx.blast(at, 1.2); now.trapsAt?.forEach((i, k) => { if (!now.opened.includes(i)) fx.puff(box(i), 5, 0.2 + k * 0.05); }); }
@@ -47,6 +49,7 @@ export function Steps({ game, start, ...purse }: { game: StepId; start: StepView
     }
     if (now.count <= before.count) return;
     // 이어서 맞힐수록 조금씩 화려해진다.
+    sfx("star", { pitch: stair(now.count - 1) });
     const at = game === "chests" ? box(now.opened.find((i) => !before.opened.includes(i)) ?? 0) : card, n = Math.min(10, now.count);
     fx.burst(at, { n: 12 + n * 2, shape: "star", colors: HUES.gold, speed: 260 + n * 18, size: 3.4, life: 0.7 });
     fx.ring(at, HUES.gold[1], 54 + n * 7);

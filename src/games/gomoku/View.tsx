@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { fx, HUES } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import play from "../play/play.module.css";
 import { useGrid } from "../play/grid";
@@ -21,11 +22,11 @@ export default function GomokuGame(props: GameViewProps) {
   const board = useRef<HTMLDivElement>(null);
   useChange(view, (now, before) => {
     const at = (i: number) => board.current?.children[i];
-    if (now.stones > before.stones && now.last !== null) { fx.ring(at(now.last), HUES.dust[0], 34); fx.burst(at(now.last), { n: 8, colors: HUES.dust, speed: 170, life: 0.35 }); }
+    if (now.stones > before.stones && now.last !== null) { sfx("stone"); fx.ring(at(now.last), HUES.dust[0], 34); fx.burst(at(now.last), { n: 8, colors: HUES.dust, speed: 170, life: 0.35 }); }
     if (!now.winner || before.winner) return;
     const won = now.winner === "b";
     now.line.forEach((i, k) => { fx.burst(at(i), { n: 12, shape: "star", colors: won ? HUES.gold : HUES.bad, speed: 260, size: 3.6, life: 0.8, wait: 0.15 + k * 0.1 }); fx.ring(at(i), won ? HUES.gold[1] : HUES.bad[0], 40, { wait: 0.15 + k * 0.1 }); });
-    if (won) { fx.cheer(board.current, 3); fx.word(board.current, "오목!", { size: 56, life: 1500, wait: 0.4 }); } else fx.shake(board.current, 7, 340);
+    if (won) { fx.cheer(board.current, 3); fx.word(board.current, "오목!", { size: 56, life: 1500, wait: 0.4 }); } else { sfx("lose"); fx.shake(board.current, 7, 340); }
   });
   const put = async (i: number) => {
     if (busy || view.winner || view.board[i] !== ".") return;

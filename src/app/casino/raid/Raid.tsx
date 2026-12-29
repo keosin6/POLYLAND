@@ -6,6 +6,7 @@ import type { RaidView } from "@/modules/casino/raids";
 import { AvatarPreview } from "@/ui/AvatarPreview";
 import ui from "@/ui/controls.module.css";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import { messageOf } from "../api";
 import { CHASE_H, CHASE_W, createChase } from "./chase";
@@ -99,13 +100,14 @@ export function Raid({ first, items, practice = false, onStart, onFinish, onClos
   const keys = useRef<HTMLOListElement>(null);
   useChange(read, (now, before) => {
     if (!running) return;
-    if (now.at > before.at) { const key = keys.current?.children[now.at - 1]; fx.burst(key, { n: 12, shape: "star", colors: HUES.gold, speed: 280, size: 3.2, life: 0.5 }); fx.ring(key, HUES.gold[1], 46); fx.pop(key, 1.25); }
-    if (now.slips > before.slips) { fx.shake(dialog.current, 12, 360); fx.flash(canvas.current, HUES.bad[1]); fx.word(canvas.current, "넘어졌다!", { size: 36, color: "#ffb79a", life: 800 }); }
+    if (now.at > before.at) { sfx("good", { pitch: stair(now.at / 2) }); const key = keys.current?.children[now.at - 1]; fx.burst(key, { n: 12, shape: "star", colors: HUES.gold, speed: 280, size: 3.2, life: 0.5 }); fx.ring(key, HUES.gold[1], 46); fx.pop(key, 1.25); }
+    if (now.slips > before.slips) { sfx("thud"); sfx("wrong"); fx.shake(dialog.current, 12, 360); fx.flash(canvas.current, HUES.bad[1]); fx.word(canvas.current, "넘어졌다!", { size: 36, color: "#ffb79a", life: 800 }); }
   });
+  useEffect(() => { if (raid.status === "called") sfx("siren"); }, [raid.status]);
   useChange(raid.status, (now) => {
-    if (now === "running") { fx.word(canvas.current, "달려!", { size: 52, life: 700 }); fx.puff(pointIn(canvas.current, 0.5, 0.85), 14); }
+    if (now === "running") { sfx("go"); fx.word(canvas.current, "달려!", { size: 52, life: 700 }); fx.puff(pointIn(canvas.current, 0.5, 0.85), 14); }
     if (now === "escaped") { fx.cheer(dialog.current, 3); fx.word(pointIn(dialog.current, 0.5, 0.3), "따돌렸다!", { size: 52, life: 1500 }); }
-    if (now === "caught") { fx.shake(dialog.current, 14, 520); fx.burst(pointIn(dialog.current, 0.5, 0.35), { n: 30, colors: HUES.smoke, shape: "smoke", speed: 300, size: 9, fall: -30, life: 0.9 }); fx.word(pointIn(dialog.current, 0.5, 0.3), "철컹!", { size: 56, color: "#c4c2da", life: 1400 }); }
+    if (now === "caught") { sfx("caught"); sfx("lose", { wait: 0.45 }); fx.shake(dialog.current, 14, 520); fx.burst(pointIn(dialog.current, 0.5, 0.35), { n: 30, colors: HUES.smoke, shape: "smoke", speed: 300, size: 9, fall: -30, life: 0.9 }); fx.word(pointIn(dialog.current, 0.5, 0.3), "철컹!", { size: 56, color: "#c4c2da", life: 1400 }); }
   });
 
   const over = raid.status === "escaped" || raid.status === "caught";

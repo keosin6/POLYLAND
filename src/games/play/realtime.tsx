@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import ui from "@/ui/controls.module.css";
 import { fx, pointIn } from "@/ui/fx";
+import { sfx } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import type { GameCore, ReplayEvent, ReplayLog } from "../sdk/types";
 import styles from "./play.module.css";
@@ -139,7 +140,8 @@ export function useKeys(onDown: (code: string, repeat: boolean) => boolean | voi
 /** 실시간 게임의 공통 틀: 점수, 일시 정지 단추, 준비와 멈춤 안내. */
 export function RealtimeFrame({ game, status, size = "square", controls, children }: { game: Pick<Realtime<unknown, never>, "phase" | "over" | "toggle">; status: ReactNode; size?: "square" | "wide" | "tall"; controls?: ReactNode; children: ReactNode }) {
   const { phase, over, toggle } = game, stage = useRef<HTMLDivElement>(null);
-  useChange(phase, (now) => { if (now === "running" && !over) { fx.word(pointIn(stage.current, 0.5, 0.5), "시작!", { size: 40, life: 600 }); fx.ring(stage.current, undefined, 110); } });
+  useChange(phase, (now) => { if (now === "running" && !over) { sfx("go"); fx.word(pointIn(stage.current, 0.5, 0.5), "시작!", { size: 40, life: 600 }); fx.ring(stage.current, undefined, 110); } });
+  useChange(over, (now) => { if (now) sfx("over", { wait: 0.12 }); });
   return (
     <div className={styles.game} data-size={size} data-paused={(phase === "paused" && !over) || undefined}>
       <div className={styles.bar}>
@@ -179,6 +181,7 @@ export function PadButton({ label, onPress, onRelease, every, wide }: { label: s
     <button
       type="button"
       className={styles.pad}
+      data-quiet-tap
       data-wide={wide || undefined}
       onPointerDown={(e) => { e.preventDefault(); if (e.button !== 0 || finger.current !== null) return; finger.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); onPress(); if (every) repeat(220); }}
       onPointerUp={release}

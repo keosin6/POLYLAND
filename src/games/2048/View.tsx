@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import ui from "@/ui/controls.module.css";
 import { fx, HUES, pointIn } from "@/ui/fx";
+import { sfx, stair } from "@/ui/sound";
 import { useChange } from "@/ui/useChange";
 import type { ReplayEvent } from "../sdk/types";
 import type { GameViewProps } from "../views";
@@ -86,6 +87,8 @@ export default function View2048({ seed, finish }: GameViewProps) {
   const board = useRef<HTMLDivElement>(null);
   useChange(game, (now, before) => {
     const merged = now.tiles.filter((t) => t.state === "merged"), top = Math.max(0, ...merged.map((t) => t.value));
+    sfx("slide");
+    if (top) sfx("merge", { pitch: stair(Math.log2(top) - 2), wait: 0.05 });
     for (const t of merged) {
       const at = pointIn(board.current, ((t.cell % SIZE) + 0.5) / SIZE, (Math.floor(t.cell / SIZE) + 0.5) / SIZE), level = Math.log2(t.value);
       fx.burst(at, { n: 3 + level * 2, colors: GLOW[Math.min(GLOW.length - 1, Math.floor(level / 3))]!, shape: level >= 6 ? "star" : "dot", speed: 120 + level * 28, size: level >= 6 ? 3 : 2.4, life: 0.4 + level * 0.03, spread: 14, wait: 0.08 });
