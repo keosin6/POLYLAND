@@ -5,14 +5,15 @@ import { stepOf, TUNES, unfold, type Beat, type Tune, type TuneName } from "./tu
 /** 이만큼 앞의 음까지 예약해 두고(초), 이만큼마다 다시 살핀다(ms). 화면이 잠깐 끊겨도 음악은 끊기지 않는다. */
 const AHEAD = 1.5, EVERY_MS = 400, FADE = 0.5;
 /** 고른 크기가 효과음과 비슷하게 들리도록 맞춘 값 */
-const LIFT = 1.25;
+const LIFT = 1.6;
 
 interface Stage { input: AudioNode; volume: GainNode; duck: GainNode }
 /** 음악을 모으는 곳. 높은음을 깎아 포근하게 하고, 살짝 울리게 한다. */
 export function stage(ctx: BaseAudioContext, level: number): Stage {
   const input = ctx.createGain(), warm = ctx.createBiquadFilter(), echo = ctx.createDelay(1), back = ctx.createGain(), duck = ctx.createGain(), volume = ctx.createGain();
   warm.type = "lowpass";
-  warm.frequency.value = 3200;
+  warm.frequency.value = 1500;
+  warm.Q.value = -3;
   echo.delayTime.value = 0.32;
   back.gain.value = 0.22;
   input.connect(warm).connect(duck).connect(volume).connect(ctx.destination);
@@ -38,15 +39,16 @@ function tone(ctx: BaseAudioContext, out: AudioNode, wave: OscillatorType, hz: n
 export function playBeat(ctx: BaseAudioContext, out: AudioNode, tune: Tune, { part, drum, hz, length }: Beat, at: number) {
   const step = stepOf(tune);
   if (part === "lead") {
-    const hold = length * step, main = tone(ctx, out, tune.lead, hz, at, hold + 0.25, tune.loud, 0.02);
+    const hold = length * step, main = tone(ctx, out, tune.lead, hz, at, hold + 0.35, tune.loud, 0.045);
     // 길게 끄는 음은 끝에서 가늘게 떤다.
-    if (length >= 3) for (let t = 0.3, up = true; t < hold; t += 0.09, up = !up) main.detune.linearRampToValueAtTime(up ? 9 : -9, at + t);
-    tone(ctx, out, "sine", hz * 2, at, Math.min(0.35, hold), tune.loud * 0.22);
-  } else if (part === "arp") tone(ctx, out, "triangle", hz, at, 0.5, 0.075);
-  else if (part === "bass") tone(ctx, out, "triangle", hz, at, length * step + 0.1, 0.24, 0.015);
-  else if (drum === "k") { const s = tone(ctx, out, "sine", 105, at, 0.16, 0.26, 0.003); s.frequency.exponentialRampToValueAtTime(48, at + 0.14); }
-  else if (drum === "s") bandNoise(ctx, out, 1500, at, 0.09, 0.16);
-  else bandNoise(ctx, out, 5200, at, 0.035, 0.09);
+    if (length >= 3) main.detune.setValueAtTime(0, at + 0.25);
+    if (length >= 3) for (let t = 0.35, up = true; t < hold; t += 0.09, up = !up) main.detune.linearRampToValueAtTime(up ? 5 : -5, at + t);
+    tone(ctx, out, "sine", hz * 2, at, Math.min(0.4, hold), tune.loud * 0.12, 0.03);
+  } else if (part === "arp") tone(ctx, out, "sine", hz, at, 0.6, 0.07, 0.025);
+  else if (part === "bass") tone(ctx, out, "triangle", hz, at, length * step + 0.15, 0.22, 0.03);
+  else if (drum === "k") { const s = tone(ctx, out, "sine", 105, at, 0.18, 0.2, 0.012); s.frequency.exponentialRampToValueAtTime(48, at + 0.14); }
+  else if (drum === "s") bandNoise(ctx, out, 800, at, 0.08, 0.1);
+  else bandNoise(ctx, out, 1800, at, 0.04, 0.05);
 }
 
 let wanted: TuneName | null = null, now: { name: TuneName; stage: Stage; beats: Beat[][]; at: number; next: number } | null = null, timer: ReturnType<typeof setInterval> | undefined;

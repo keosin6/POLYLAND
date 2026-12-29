@@ -25,7 +25,7 @@ describe.each(Object.entries(TUNES) as [string, Tune][])("배경음악 %s", (_, 
     expect(beats).toHaveLength(chords.length * tune.steps);
     for (const beat of beats) {
       expect(beat.length).toBeLessThanOrEqual(4);
-      for (const { part, hz } of beat) if (part !== "drum") { expect(hz).toBeGreaterThan(60); expect(hz).toBeLessThan(1500); }
+      for (const { part, hz } of beat) if (part !== "drum") { expect(hz).toBeGreaterThan(60); expect(hz).toBeLessThan(800); }
     }
   });
 });

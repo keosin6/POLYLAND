@@ -29,9 +29,9 @@ const REST_MS = 20_000;
 let ctx: AudioContext | undefined, touched = false, playing = false, timer: ReturnType<typeof setTimeout> | undefined;
 const starters = new Set<() => void>();
 
-/** 효과음과 배경음악이 함께 쓰는 소리 장치. 브라우저는 사람이 한 번 누른 뒤에만 소리를 허락해서, 그 전에는 만들지 않는다. */
+/** 효과음과 배경음악이 함께 쓰는 소리 장치. 느린 기기에서 지직거리지 않게 여유를 조금 둔다. 브라우저는 사람이 한 번 누른 뒤에만 소리를 허락해서, 그 전에는 만들지 않는다. */
 export function device(make = false) {
-  if (!ctx && make && touched) { try { ctx = new AudioContext(); } catch { /* 소리가 없는 기기 */ } }
+  if (!ctx && make && touched) { try { ctx = new AudioContext({ latencyHint: "balanced" }); } catch { /* 소리가 없는 기기 */ } }
   if (make) wake();
   return ctx;
 }

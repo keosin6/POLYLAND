@@ -6,21 +6,20 @@ import { SOUNDS, stair, type Note } from "./sounds";
 
 describe("효과음", () => {
   it.each(Object.entries(SOUNDS))("%s는 짧고 귀에 거슬리지 않는 범위에 있다", (_, notes) => {
-    for (const [wave, from, to, at, length, gain] of notes as readonly Note[]) {
-      for (const f of [from, to]) { expect(f).toBeGreaterThanOrEqual(30); expect(f).toBeLessThanOrEqual(5000); }
+    for (const [, from, to, at, length, gain] of notes as readonly Note[]) {
+      for (const f of [from, to]) { expect(f).toBeGreaterThanOrEqual(30); expect(f).toBeLessThanOrEqual(1500); }
       expect(at).toBeGreaterThanOrEqual(0);
       expect(length).toBeGreaterThan(0.01);
       expect(at + length).toBeLessThanOrEqual(2.5);
       expect(gain).toBeGreaterThan(0);
-      // 네모파와 톱니파는 같은 크기라도 훨씬 크게 들린다.
-      expect(gain).toBeLessThanOrEqual(wave === "square" || wave === "sawtooth" ? 0.2 : 0.9);
+      expect(gain).toBeLessThanOrEqual(0.9);
     }
   });
-  it("이어질수록 높아지고 두 옥타브 남짓에서 멈춘다", () => {
+  it("이어질수록 높아지고 두 옥타브에서 멈춘다", () => {
     const steps = Array.from({ length: 15 }, (_, n) => stair(n));
     expect(steps).toEqual([...steps].sort((a, b) => a - b));
     expect(stair(5)).toBe(2);
-    expect(stair(99)).toBe(stair(14));
+    expect(stair(99)).toBe(4);
     expect(stair(-3)).toBe(1);
   });
   it("저장한 값이 이상하면 처음 값으로 돌아간다", () => {

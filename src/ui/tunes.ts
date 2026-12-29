@@ -1,6 +1,6 @@
 /**
  * 배경음악의 악보. 폴리랜드를 위해 새로 지은 짧은 곡들이고, 브라우저가 그 자리에서 연주한다.
- * 한 칸은 8분음표다. 가락에서 -는 앞의 음을 늘이고 .은 쉰다. 마디는 |로 나눈다.
+ * 한 칸은 8분음표다. 가락에서 -는 앞의 음을 늘이고 .은 쉰다. 가락은 적힌 것보다 한 옥타브 낮게, 포근하게 울린다. 마디는 |로 나눈다.
  */
 export interface Tune {
   bpm: number;
@@ -10,7 +10,7 @@ export interface Tune {
   chords: string;
   melody: string;
   /** 가락의 소리결과 크기 */
-  lead: "triangle" | "square" | "sine";
+  lead: "triangle" | "sine";
   loud: number;
   /** 칸마다 울리는 화음의 몇 번째 음인지. .은 쉰다. */
   arp: string;
@@ -39,9 +39,9 @@ export const TUNES = {
     melody: `C5 - F5 - A5 - | G5 - F5 - D5 - | D5 - F5 - Bb5 - | A5 - G5 - - - | E5 - A5 - C6 - | A5 - G5 - F5 - | G5 - Bb5 - A5 G5 | E5 - - - - -
       | F5 - Bb5 - D6 - | C6 - - - A5 - | Bb5 - A5 - G5 - | A5 - - - F5 - | D5 - F5 - Bb5 - | A5 - G5 - E5 - | F5 - - - D5 - | E5 - G5 - . .`,
   },
-  // 오락실: 통통 튀는 오락기 소리
+  // 오락실: 통통 튀는 걸음
   arcade: {
-    bpm: 116, steps: 8, lead: "square", loud: 0.075, arp: "0 . 2 . 1 . 2 .", bass: "0 . 0 . 2 . 0 .", drums: "k . h . s . h .",
+    bpm: 116, steps: 8, lead: "triangle", loud: 0.17, arp: "0 . 2 . 1 . 2 .", bass: "0 . 0 . 2 . 0 .", drums: "k . h . s . h .",
     chords: "G D Em C G D C D Em Bm C G Em Bm C D",
     melody: `D5 . G5 . B5 A5 G5 . | A5 . F#5 . D5 . E5 F#5 | G5 . E5 . B5 A5 G5 . | E5 - - . E5 F#5 G5 . | D5 . G5 . B5 . D6 . | A5 B5 A5 . F#5 . A5 . | G5 . E5 . C5 . E5 G5 | A5 - - - . . . .
       | B5 . B5 A5 G5 . E5 . | F#5 . D5 . B4 . D5 . | E5 . G5 . C6 . B5 A5 | B5 - - . G5 . . . | E5 . G5 . B5 . E6 . | D6 . B5 . F#5 . B5 . | C6 B5 A5 G5 E5 . G5 . | F#5 - A5 - D6 . . .`,
@@ -100,7 +100,7 @@ export function unfold(tune: Tune): Beat[][] {
   const chords = cells(tune.chords), melody = tune.melody.split("|").flatMap(cells), arp = cells(tune.arp), bass = cells(tune.bass), drums = cells(tune.drums);
   return Array.from({ length: chords.length * tune.steps }, (_, i) => {
     const at = i % tune.steps, { root, tones } = chordOf(chords[Math.floor(i / tune.steps)]!), out: Beat[] = [], note = melody[i]!;
-    if (note !== "-" && note !== ".") { let length = 1; while (melody[i + length] === "-") length++; out.push({ part: "lead", hz: HZ(pitchOf(note)), length }); }
+    if (note !== "-" && note !== ".") { let length = 1; while (melody[i + length] === "-") length++; out.push({ part: "lead", hz: HZ(pitchOf(note) - 12), length }); }
     if (arp[at] !== ".") out.push({ part: "arp", hz: HZ(60 + (root > 7 ? root - 12 : root) + tones[Number(arp[at])]!), length: 2 });
     if (bass[at] !== ".") { let length = 1; while (bass[at + length] === ".") length++; out.push({ part: "bass", hz: HZ(36 + (root < 4 ? root + 12 : root) + tones[Number(bass[at])]!), length: Math.min(length, 4) }); }
     if (drums[at] !== ".") out.push({ part: "drum", drum: drums[at], hz: 0, length: 1 });
