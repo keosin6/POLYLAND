@@ -128,10 +128,10 @@ describe("오늘의 진열대", () => {
   }
 
   it("보이는 값으로 사고, 산 뒤에도 그날 목록은 그대로이며 다음 날에는 빠진다", async () => {
-    const user = await member(5000), { picks } = await stock(user), shelf = await getDailyShop(db, user, NOW);
+    const user = await member(9000), { picks } = await stock(user), shelf = await getDailyShop(db, user, NOW);
     expect(shelf.map((i) => i.id)).toEqual(picks);
     const { id, price } = shelf[0]!;
-    expect(await purchaseItem(db, user, id, price, NOW)).toMatchObject({ ok: true, balance: 5000 - price });
+    expect(await purchaseItem(db, user, id, price, NOW)).toMatchObject({ ok: true, balance: 9000 - price });
     await db.update(userItems).set({ acquiredAt: NOW }).where(eq(userItems.itemId, id));
     const after = await getDailyShop(db, user, NOW);
     expect(after.map((i) => i.id)).toEqual(picks);

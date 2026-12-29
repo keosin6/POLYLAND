@@ -14,10 +14,10 @@ function Dial({ name, dial }: (typeof ROWS)[number]) {
   return (
     <div className={styles.dial}>
       <label className={styles.switch}><input type="checkbox" checked={on} onChange={(e) => { dial.set({ on: e.target.checked, volume: volume || dial.first.volume }); sample(); }} />{name} 켜기</label>
-      <label className={styles.volume}>
+      <div className={styles.volume}>
         <span>{name} 크기 <output>{volume}</output></span>
-        <input type="range" min="0" max="100" step="5" value={volume} disabled={!on} onChange={(e) => { dial.set({ on, volume: Number(e.target.value) }); sample(); }} />
-      </label>
+        <input type="range" aria-label={`${name} 크기`} min="0" max="100" step="5" value={volume} disabled={!on} onChange={(e) => { dial.set({ on, volume: Number(e.target.value) }); sample(); }} />
+      </div>
     </div>
   );
 }
