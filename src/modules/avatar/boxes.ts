@@ -1,5 +1,5 @@
 import { findItem, type Rarity } from "./catalog";
-import { BOXED_HAIR } from "./hairdos";
+import { BOXED_HAIR, STARLIT_HAIR } from "./hairdos";
 import { BOXED_LOOKS } from "./looks";
 import { HANGOUTS, MASCOTS, MIXED_BOXES, RELICS, SET_BOXES, setPieces, type ThemeSet } from "./sets";
 
@@ -24,6 +24,7 @@ export const BOXES: readonly Box[] = [
     ],
   },
   { id: "salon", name: "꽃단장 상자", summary: "은하수 긴 머리와 달토끼 똥머리, 용의 눈처럼 상점에 없는 머리와 얼굴이 들어 있어요", price: 300, items: [...BOXED_HAIR, ...BOXED_LOOKS] },
+  { id: "starlit", name: "별빛 미용실 상자", summary: "오로라 해파리 머리, 불새 깃 긴 머리, 은하 쌍당고처럼 품이 많이 든 머리만 모았어요", price: 300, items: STARLIT_HAIR },
   {
     ...MIXED_BOXES.outfit, price: 350,
     items: [

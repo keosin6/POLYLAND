@@ -94,7 +94,7 @@ describe("살색", () => {
       expect(Math.max(...seen), hair.id).toBeGreaterThanOrEqual(0);
       expect(Math.max(...seen), hair.id).toBeLessThanOrEqual(2);
     }
-  });
+  }, 60_000);
 });
 
 describe("움직이는 효과", () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DRAWN_SLOTS, ITEMS } from "@/modules/avatar/catalog";
+import { kindOf, KINDS } from "@/modules/avatar/kinds";
 import { BEFORE_LECTERN, beforeBay, beforeDoor, byPride, DOORS, LOBBY, PEDESTALS, wingOf, wingRoom } from "./library";
 import { OBSTACLES } from "./map";
 import { blocked } from "./movement";
@@ -32,6 +33,9 @@ describe("도감 서고", () => {
     expect(reaches(...room.exit)).toBe(true);
     expect(room.start.x).toBe(wing.bays[0]!.x);
     expect(wing.bay.h).toBeLessThan(5);
+  });
+  it("갈래로 나눈 전시실은 진열장이 열두 개를 넘지 않아 끝까지 걸을 만하다", () => {
+    for (const [slot, kinds] of Object.entries(KINDS)) for (const [kind] of kinds) expect(wingOf(slot as never, ITEMS.filter((i) => i.slot === slot && kindOf(i.id) === kind).length).bays.length, kind).toBeLessThanOrEqual(12);
   });
   it("아이템이 없어도 방이 있고, 모은 것과 귀한 것을 앞에 건다", () => {
     expect(wingOf("hat", 0).bays).toHaveLength(1);

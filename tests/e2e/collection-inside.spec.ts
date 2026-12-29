@@ -32,6 +32,11 @@ test("서고 안에서 전시실을 골라 걸쳐 보고 갈아입은 뒤, 홀�
   await expect(card.getByRole("button", { name: "닫기" })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await card.getByRole("button", { name: "닫기" }).click();
+  // 갈래마다 방이 따로 있다. 맨 끝 갈래를 골라도 그 단추가 화면 안에 있다.
+  await page.getByLabel("갈래").getByRole("link", { name: /별난 머리/ }).click();
+  await expect(page.getByRole("heading", { name: "별난 머리 전시실" })).toBeVisible();
+  await expect(page.locator('[data-room="collection-hair"][data-status="ready"]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel("갈래").getByRole("link", { name: /별난 머리/ })).toBeInViewport({ ratio: 1 });
   await page.getByRole("link", { name: "나가기", exact: true }).click();
   await expect(lobby).toBeVisible({ timeout: 30_000 });
   // 나만의 방이라 위치를 서버에 보내지 않는다.

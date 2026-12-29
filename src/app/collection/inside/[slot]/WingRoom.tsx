@@ -12,10 +12,16 @@ import { listView } from "@/ui/views";
 import styles from "@/world/inside.module.css";
 import { beforeBay, type WingSlot, wingOf, wingRoom } from "@/world/library";
 import { type Exhibit, RoomWorld } from "@/world/RoomWorld";
+import own from "./wing.module.css";
 
 export interface WingItem { id: string; owned: boolean; rarity: string; /** 얻은 날이나 얻는 방법 */ text: string; href: string | null }
 
-export function WingRoom({ slot, title, goods, worn }: { slot: WingSlot; title: string; goods: readonly WingItem[]; worn: readonly string[] }) {
+export interface WingKind { id: string; name: string; total: number; owned: number }
+
+/** 좁은 화면에서 지금 갈래의 단추가 가운데에 오게 한다. */
+const showCurrent = (nav: HTMLElement | null) => { const here = nav?.querySelector<HTMLElement>("[aria-current]"); if (nav && here) nav.scrollLeft = here.offsetLeft + here.offsetWidth / 2 - nav.clientWidth / 2; };
+
+export function WingRoom({ slot, title, kind, kinds, goods, worn }: { slot: WingSlot; title: string; /** 갈래로 나눈 전시실이면 지금 갈래와 모든 갈래 */ kind: string | undefined; kinds: readonly WingKind[]; goods: readonly WingItem[]; worn: readonly string[] }) {
   const [open, setOpen] = useState<string | null>(null), [picked, setPicked] = useState<string | null>(null), [turns, setTurns] = useState(0);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null), [pending, startTransition] = useTransition();
   const wing = wingOf(slot, goods.length), item = goods.find((g) => g.id === picked), trying = item ? wearItem(worn, item.id) : worn;
@@ -49,7 +55,10 @@ export function WingRoom({ slot, title, goods, worn }: { slot: WingSlot; title: 
             <button type="button" className={ui.secondary} onClick={() => visit(null)}>닫기</button>
           </div>
         </section>
-      ) : <p className={styles.hint}><strong>{goods.length}개 가운데 {count(goods)}개</strong>를 모았어요. <span className={styles.keys}>진열장 앞에서 Enter를 누르면 자세히 볼 수 있어요</span><span className={styles.touch}>이름표를 누르면 자세히 볼 수 있어요</span></p>}
+      ) : <>
+        {kinds.length > 0 && <nav ref={showCurrent} className={own.kinds} aria-label="갈래">{kinds.map((k) => <Link key={k.id} href={`/collection/inside/${slot}?kind=${k.id}`} aria-current={k.id === kind ? "page" : undefined}>{k.name}<small>{k.owned} / {k.total}</small></Link>)}</nav>}
+        <p className={styles.hint}><strong>{goods.length}개 가운데 {count(goods)}개</strong>를 모았어요. <span className={styles.keys}>진열장 앞에서 Enter를 누르면 자세히 볼 수 있어요</span><span className={styles.touch}>이름표를 누르면 자세히 볼 수 있어요</span></p>
+      </>}
     </RoomWorld>
   );
 }
