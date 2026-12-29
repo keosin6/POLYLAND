@@ -3,7 +3,7 @@ import { ART_NAMES, paintArt, type ArtName } from "@/modules/avatar/plateArt";
 import { onPlate, FAINT, playPlates, SOLID, TONES, type V3 } from "@/modules/avatar/plates";
 import type { Dressed } from "./particles";
 
-const CELL = 128, COLUMNS = 8, PAD = 2, MOST = 2600;
+const CELL = 128, COLUMNS = 8, PAD = 2, MOST = 4200;
 const VERTEX = `
 attribute vec4 shade; attribute vec2 grid; varying vec2 vUv; varying vec4 vShade; varying vec2 vGrid;
 void main() { vUv = uv; vShade = shade; vGrid = grid; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;

@@ -128,7 +128,8 @@ test("뽑기로 나온 아이템을 입고, 내역과 도감에서 확인한다"
   await page.goto("/shop/history");
   await expect(page.getByRole("listitem").filter({ hasText: `랜덤 상자: ${name}` })).toContainText("−300");
   await page.goto("/avatar");
-  await expect(page.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+  // 갈래 단추와 이름이 같은 머리(땋은 머리)도 있어, 등급이 적힌 아이템 단추로 찾는다.
+  await expect(page.getByRole("button", { name: new RegExp(`^${name} (고급|희귀|특급|신화)`) })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("뽑기 연출을 건너뛰어도 한 번만 빠지고, 이어서 또 뽑는다", async ({ page }) => {
