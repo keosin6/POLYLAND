@@ -33,3 +33,18 @@ test("단추를 누르면 소리가 나고, 끄면 다른 화면에서도 조용
   await expect(slider).toHaveValue("30");
   await expect.poll(() => notes(page)).toBeGreaterThan(0);
 });
+
+for (const [where, path] of [["광장", "/"], ["건물 안", "/shop/inside"]] as const) test(`${where}에서도 소리 창의 막대와 단추를 눌러 바꿀 수 있다`, async ({ page }) => {
+  await enterPlaza(page);
+  if (path !== "/") await page.goto(path);
+  await expect(page.locator('[data-status="ready"]').first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "소리", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "효과음" }), slider = panel.getByRole("slider"), box = (await slider.boundingBox())!;
+  await slider.click({ position: { x: box.width * 0.2, y: box.height / 2 } });
+  await expect.poll(async () => Number(await slider.inputValue())).toBeLessThan(35);
+  await panel.getByLabel("효과음 켜기").click();
+  await expect(slider).toBeDisabled();
+  await panel.getByRole("button", { name: "닫기" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "소리, 꺼져 있음" })).toBeVisible();
+});
