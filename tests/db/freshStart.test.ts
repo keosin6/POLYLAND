@@ -5,10 +5,11 @@ import type { Db } from "@/db";
 import { queryRows } from "@/db/rows";
 import { auditLogs, avatarEquips, duelResults, gameRuns, games, items, suggestions, userItems, users } from "@/db/schema";
 import { AdminError, grantPoints } from "@/modules/admin/admin";
-import { canReset, KEPT, previewReset, RESET_PHRASE, resetForOpening, WIPED } from "@/modules/admin/freshStart";
+import { KEPT, previewReset, RESET_PHRASE, resetForOpening, resetWindow, WIPED } from "@/modules/admin/freshStart";
 import { checkIn, getAttendance } from "@/modules/attendance/attendance";
 import { ITEMS } from "@/modules/avatar/catalog";
 import { DEFAULT_OPENING } from "@/modules/events/catalog";
+import { getEventSettings } from "@/modules/events/events";
 import { auditPoints } from "@/modules/points/audit";
 import { applyPoints, getBalance } from "@/modules/points/ledger";
 import { completeWelcome, getEquippedItems } from "@/modules/profile/profile";
@@ -51,8 +52,9 @@ it("시험 기간에 모은 것만 지우고, 회원은 처음 받은 차림으�
   await expect(resetForOpening(db, { ...admin, role: "moderator" }, YES, eve)).rejects.toThrow("관리자만");
   await expect(resetForOpening(db, admin, { ...YES, backup: null }, eve)).rejects.toThrow("백업");
   await expect(resetForOpening(db, admin, { ...YES, phrase: "초기화" }, eve)).rejects.toThrow(AdminError);
-  expect([await canReset(db, eve), await canReset(db, before)]).toEqual([true, false]);
-  await expect(resetForOpening(db, admin, YES, before)).rejects.toThrow("이미 시작");
+  const late = new Date(before.getTime() + 3 * 86_400_000);
+  expect([await resetWindow(db, eve), await resetWindow(db, before), await resetWindow(db, new Date(late.getTime() - 1)), await resetWindow(db, late)]).toEqual(["before", "after", "after", null]);
+  await expect(resetForOpening(db, admin, YES, late)).rejects.toThrow("사흘 안에 한 번만");
   expect(await getBalance(db, id)).toBeGreaterThan(0);
 
   expect(await resetForOpening(db, admin, YES, eve)).toMatchObject({ people: 1, runs: 1, items: 2 });
@@ -74,4 +76,21 @@ it("시험 기간에 모은 것만 지우고, 회원은 처음 받은 차림으�
   expect(await purchaseItem(db, id, hat.id, hat.price!)).toMatchObject({ ok: true });
   expect(await pgErrorCode(db.execute(sql`delete from point_transactions`))).toBe("23001");
   expect(await pgErrorCode(db.execute(sql`truncate point_transactions cascade`))).toBe("23001");
+});
+
+it("초기화를 잊고 개장했으면 사흘 안에 한 번 지울 수 있고, 개장일이 오늘로 옮겨져 축제를 처음부터 한다", async () => {
+  const { id } = await createUser(db), admin = { id: (await createUser(db)).id, role: "admin" as const }, next = new Date(before.getTime() + 86_400_000 + 600_000);
+  await completeWelcome(db, id, { hair: "hair.short-chestnut", outfit: "outfit.town", hat: true });
+  await grantPoints(db, admin, randomUUID(), id, 500, "시험용");
+  // 두 번 눌러도 한 번만 지운다.
+  const results = await Promise.allSettled([resetForOpening(db, admin, YES, next), resetForOpening(db, admin, YES, next)]);
+  expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+  expect(await getBalance(db, id)).toBe(0);
+  expect((await getEventSettings(db)).opening).toBe(new Date(Date.parse(DEFAULT_OPENING) + 86_400_000).toISOString().slice(0, 10));
+  // 이제 회원이 모은 것은 지울 수 없다.
+  await grantPoints(db, admin, randomUUID(), id, 700, "개장 뒤");
+  expect(await resetWindow(db, new Date(next.getTime() + 3_600_000))).toBeNull();
+  await expect(resetForOpening(db, admin, YES, new Date(next.getTime() + 3_600_000))).rejects.toThrow("한 번만");
+  expect(await getBalance(db, id)).toBe(700);
+  expect((await auditPoints(db)).problems).toEqual([]);
 });
