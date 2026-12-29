@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createFootsteps } from "@/world/footsteps";
-import { readChoice, sfx } from "./sound";
+import { effects, music, readChoice } from "./audio";
+import { sfx } from "./sound";
 import { SOUNDS, stair, type Note } from "./sounds";
 
 describe("효과음", () => {
@@ -23,8 +24,11 @@ describe("효과음", () => {
     expect(stair(-3)).toBe(1);
   });
   it("저장한 값이 이상하면 처음 값으로 돌아간다", () => {
-    expect(readChoice("off:35")).toEqual({ on: false, volume: 35 });
-    for (const bad of [null, "", "on", "on:", "on:900", "on:-1", "maybe:50", "on:abc"]) expect(readChoice(bad)).toEqual({ on: true, volume: 70 });
+    const first = effects.first;
+    expect(first).toEqual({ on: true, volume: 50 });
+    expect(music.first.volume).toBeLessThan(first.volume);
+    expect(readChoice("off:35", first)).toEqual({ on: false, volume: 35 });
+    for (const bad of [null, "", "on", "on:", "on:900", "on:-1", "maybe:50", "on:abc"]) expect(readChoice(bad, first)).toBe(first);
   });
   it("브라우저가 아니면 조용히 넘어간다", () => { expect(() => sfx("tap")).not.toThrow(); });
 });

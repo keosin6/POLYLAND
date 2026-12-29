@@ -7,6 +7,7 @@
 .panel h2 { font: 700 24px/1.3 var(--font-pixel); }
 .panel p { margin-top: 12px; font-size: 14px; color: var(--mist); }
 .panel input { accent-color: var(--lamp); }
+.dial + .dial { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .switch { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; }
 .switch input { width: 20px; height: 20px; }
 .volume { display: grid; gap: 4px; font-size: 16px; }

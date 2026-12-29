@@ -97,6 +97,18 @@ function noiseOf(ctx: BaseAudioContext) {
   return noise;
 }
 
+/** 바람 소리 한 번. 북과 하이햇에 쓴다. */
+export function bandNoise(ctx: BaseAudioContext, out: AudioNode, hz: number, at: number, length: number, gain: number) {
+  const source = ctx.createBufferSource(), band = ctx.createBiquadFilter(), level = ctx.createGain();
+  source.buffer = noiseOf(ctx);
+  band.type = "bandpass";
+  band.frequency.value = hz;
+  level.gain.setValueAtTime(gain, at);
+  level.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  source.connect(band).connect(level).connect(out);
+  source.start(at, Math.random() * 0.5, length + 0.02);
+}
+
 /** 소리를 모으는 곳. 날카로운 높은음을 깎고, 여러 소리가 겹쳐도 찢어지지 않게 누른다. */
 export function mixer(ctx: BaseAudioContext) {
   const volume = ctx.createGain(), soft = ctx.createBiquadFilter(), press = ctx.createDynamicsCompressor();
