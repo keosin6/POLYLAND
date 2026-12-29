@@ -5,19 +5,16 @@ import { stepOf, TUNES, unfold, type Beat, type Tune, type TuneName } from "./tu
 /** 이만큼 앞의 음까지 예약해 두고(초), 이만큼마다 다시 살핀다(ms). 화면이 잠깐 끊겨도 음악은 끊기지 않는다. */
 const AHEAD = 1.5, EVERY_MS = 400, FADE = 0.5;
 /** 고른 크기가 효과음과 비슷하게 들리도록 맞춘 값 */
-const LIFT = 1.6;
+const LIFT = 1.9;
 
 interface Stage { input: AudioNode; volume: GainNode; duck: GainNode }
-/** 음악을 모으는 곳. 높은음을 깎아 포근하게 하고, 살짝 울리게 한다. */
+/** 음악을 모으는 곳. 높은음을 깎아 포근하게 한다. 메아리는 앞 화음의 음이 다음 화음에 남아 음산하게 들려서 두지 않는다. */
 export function stage(ctx: BaseAudioContext, level: number): Stage {
-  const input = ctx.createGain(), warm = ctx.createBiquadFilter(), echo = ctx.createDelay(1), back = ctx.createGain(), duck = ctx.createGain(), volume = ctx.createGain();
+  const input = ctx.createGain(), warm = ctx.createBiquadFilter(), duck = ctx.createGain(), volume = ctx.createGain();
   warm.type = "lowpass";
-  warm.frequency.value = 1500;
+  warm.frequency.value = 1400;
   warm.Q.value = -3;
-  echo.delayTime.value = 0.32;
-  back.gain.value = 0.22;
   input.connect(warm).connect(duck).connect(volume).connect(ctx.destination);
-  warm.connect(echo).connect(back).connect(duck);
   volume.gain.value = level;
   return { input, volume, duck };
 }
@@ -39,16 +36,16 @@ function tone(ctx: BaseAudioContext, out: AudioNode, wave: OscillatorType, hz: n
 export function playBeat(ctx: BaseAudioContext, out: AudioNode, tune: Tune, { part, drum, hz, length }: Beat, at: number) {
   const step = stepOf(tune);
   if (part === "lead") {
-    const hold = length * step, main = tone(ctx, out, tune.lead, hz, at, hold + 0.35, tune.loud, 0.045);
-    // 길게 끄는 음은 끝에서 가늘게 떤다.
-    if (length >= 3) main.detune.setValueAtTime(0, at + 0.25);
-    if (length >= 3) for (let t = 0.35, up = true; t < hold; t += 0.09, up = !up) main.detune.linearRampToValueAtTime(up ? 5 : -5, at + t);
-    tone(ctx, out, "sine", hz * 2, at, Math.min(0.4, hold), tune.loud * 0.12, 0.03);
-  } else if (part === "arp") tone(ctx, out, "sine", hz, at, 0.6, 0.07, 0.025);
-  else if (part === "bass") tone(ctx, out, "triangle", hz, at, length * step + 0.15, 0.22, 0.03);
-  else if (drum === "k") { const s = tone(ctx, out, "sine", 105, at, 0.18, 0.2, 0.012); s.frequency.exponentialRampToValueAtTime(48, at + 0.14); }
-  else if (drum === "s") bandNoise(ctx, out, 800, at, 0.08, 0.1);
-  else bandNoise(ctx, out, 1800, at, 0.04, 0.05);
+    // 펠트 피아노처럼 두드리고 저절로 잦아든다. 떨림은 넣지 않는다. 위의 두 음은 금방 사라져 두드린 느낌만 남긴다.
+    const ring = Math.min(1.6, length * step + 0.3);
+    tone(ctx, out, tune.lead, hz, at, ring, tune.loud, 0.014);
+    tone(ctx, out, "sine", hz * 2, at, ring * 0.5, tune.loud * 0.13, 0.012);
+    tone(ctx, out, "sine", hz * 3, at, 0.16, tune.loud * 0.03, 0.01);
+  } else if (part === "arp") tone(ctx, out, "triangle", hz, at, 0.5, 0.055, 0.02);
+  else if (part === "bass") tone(ctx, out, "triangle", hz, at, Math.min(1.2, length * step + 0.1), 0.2, 0.02);
+  else if (drum === "k") { const s = tone(ctx, out, "sine", 105, at, 0.14, 0.12, 0.012); s.frequency.exponentialRampToValueAtTime(48, at + 0.14); }
+  else if (drum === "s") bandNoise(ctx, out, 800, at, 0.06, 0.06);
+  else bandNoise(ctx, out, 1800, at, 0.035, 0.03);
 }
 
 let wanted: TuneName | null = null, now: { name: TuneName; stage: Stage; beats: Beat[][]; at: number; next: number } | null = null, timer: ReturnType<typeof setInterval> | undefined;

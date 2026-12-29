@@ -1,6 +1,6 @@
 /**
  * 배경음악의 악보. 폴리랜드를 위해 새로 지은 짧은 곡들이고, 브라우저가 그 자리에서 연주한다.
- * 한 칸은 8분음표다. 가락에서 -는 앞의 음을 늘이고 .은 쉰다. 가락은 적힌 것보다 한 옥타브 낮게, 포근하게 울린다. 마디는 |로 나눈다.
+ * 한 칸은 8분음표다. 가락에서 -는 앞의 음을 늘이고 .은 쉰다. 마디는 |로 나눈다.
  */
 export interface Tune {
   bpm: number;
@@ -22,43 +22,44 @@ export interface Tune {
   swing?: number;
 }
 
+// 모두 밝은 장조이고, 힘주는 박자의 가락은 언제나 그 마디 화음의 음이다.
 export const TUNES = {
   // 등불이 켜지는 저녁 광장
   plaza: {
-    bpm: 84, steps: 8, lead: "triangle", loud: 0.2, arp: "0 2 1 3 2 3 1 2", bass: "0 . . 0 2 . . .", drums: "k . h . . . h .",
-    chords: "CM7 Am7 FM7 G Em7 Am7 Dm7 G FM7 G Em7 Am7 FM7 Em7 Dm7 G",
-    melody: `E5 - G5 - C6 - B5 G5 | A5 - - E5 G5 - E5 - | F5 - A5 - C6 - A5 F5 | G5 - - - D5 - . .
-      | G5 - B5 - D6 - B5 G5 | C6 - - A5 E5 - A5 - | F5 - E5 F5 A5 - F5 - | D5 - - - - - . .
-      | A5 - C6 - F6 - E6 C6 | D6 - - B5 G5 - - - | B5 - G5 - E5 - G5 B5 | C6 - - - A5 - . .
-      | A5 - G5 F5 C5 - F5 - | G5 - - E5 B4 - - - | D5 - F5 - A5 - C6 - | B5 - - - G5 - - -`,
+    bpm: 76, steps: 8, lead: "triangle", loud: 0.2, arp: ". 0 1 2 . 0 1 2", bass: "0 . . . 2 . . .", drums: ". . . . . . . .",
+    chords: "C G Am Em F C F G C G Am Em F G C C",
+    melody: `E5 - - D5 C5 - G4 - | D5 - - C5 B4 - G4 - | C5 - - B4 A4 - E5 - | G5 - - - E5 - . .
+      | A5 - G5 - F5 - C5 - | G5 - E5 - C5 - - - | A4 - C5 - F5 - E5 - | D5 - - - - - . .
+      | E5 - - D5 C5 - E5 - | G5 - - - D5 - G5 - | A5 - - G5 E5 - C5 - | B4 - - - E5 - . .
+      | F5 - E5 - C5 - A4 - | B4 - D5 - G5 - F5 - | E5 - - D5 C5 - - - | C5 - - - - - . .`,
   },
   // 건물 안: 오르골 같은 세 박자
   inside: {
-    bpm: 92, steps: 6, lead: "sine", loud: 0.26, arp: ". . 1 2 3 2", bass: "0 . . . . .", drums: ". . . . . .",
-    chords: "F Dm7 Bb C7 Am7 Dm7 Gm7 C7 Bb Am7 Gm7 F Bb A7 Dm7 C7",
-    melody: `C5 - F5 - A5 - | G5 - F5 - D5 - | D5 - F5 - Bb5 - | A5 - G5 - - - | E5 - A5 - C6 - | A5 - G5 - F5 - | G5 - Bb5 - A5 G5 | E5 - - - - -
-      | F5 - Bb5 - D6 - | C6 - - - A5 - | Bb5 - A5 - G5 - | A5 - - - F5 - | D5 - F5 - Bb5 - | A5 - G5 - E5 - | F5 - - - D5 - | E5 - G5 - . .`,
+    bpm: 88, steps: 6, lead: "sine", loud: 0.26, arp: ". . 1 . 2 .", bass: "0 . . . . .", drums: ". . . . . .",
+    chords: "F C Dm Bb F Bb C C F C Dm Bb F C F F",
+    melody: `A4 - C5 - F5 - | E5 - - - C5 - | D5 - F5 - A5 - | F5 - - - D5 - | C5 - F5 - A5 - | D5 - F5 - Bb5 - | G5 - - - E5 - | C5 - - - . .
+      | A5 - G5 - F5 - | G5 - E5 - C5 - | F5 - E5 - D5 - | D5 - - - F5 - | A5 - F5 - C5 - | E5 - G5 - E5 - | F5 - - - - - | A4 - C5 - . .`,
   },
   // 오락실: 통통 튀는 걸음
   arcade: {
-    bpm: 116, steps: 8, lead: "triangle", loud: 0.17, arp: "0 . 2 . 1 . 2 .", bass: "0 . 0 . 2 . 0 .", drums: "k . h . s . h .",
-    chords: "G D Em C G D C D Em Bm C G Em Bm C D",
-    melody: `D5 . G5 . B5 A5 G5 . | A5 . F#5 . D5 . E5 F#5 | G5 . E5 . B5 A5 G5 . | E5 - - . E5 F#5 G5 . | D5 . G5 . B5 . D6 . | A5 B5 A5 . F#5 . A5 . | G5 . E5 . C5 . E5 G5 | A5 - - - . . . .
-      | B5 . B5 A5 G5 . E5 . | F#5 . D5 . B4 . D5 . | E5 . G5 . C6 . B5 A5 | B5 - - . G5 . . . | E5 . G5 . B5 . E6 . | D6 . B5 . F#5 . B5 . | C6 B5 A5 G5 E5 . G5 . | F#5 - A5 - D6 . . .`,
+    bpm: 104, steps: 8, lead: "triangle", loud: 0.17, arp: ". . 1 . . . 2 .", bass: "0 . . . 2 . . .", drums: "k . h . k . h .",
+    chords: "G C G D G C D G Em C G D C D G G",
+    melody: `G5 . B4 . D5 . G5 . | E5 . G5 . E5 . C5 . | D5 . B4 . D5 . G5 . | F#5 - - . D5 . . . | G5 . B4 . D5 . G5 . | E5 . C5 . G5 . E5 . | D5 . F#5 . A5 . F#5 . | G5 - - - . . . .
+      | B5 . G5 . E5 . G5 . | C5 . E5 . G5 - - . | B5 . G5 . D5 . G5 . | A5 - - . F#5 . . . | G5 . E5 . C5 . E5 . | F#5 . D5 . A4 . D5 . | G5 . D5 . B4 . D5 . | G5 - - - . . . .`,
   },
-  // 도박장: 느긋하게 흔들리는 밤
+  // 도박장: 느긋하게 흔들리는 라운지
   casino: {
-    bpm: 104, steps: 8, swing: 0.3, lead: "triangle", loud: 0.19, arp: ". . . 2 . . 3 .", bass: "0 . 1 . 2 . 3 .", drums: "h . s h h . s h",
-    chords: "Am7 Am7 Dm7 Dm7 E7 E7 Am7 E7 FM7 Em7 Dm7 Am7 FM7 Dm7 E7 E7",
-    melody: `. . E5 A5 C6 - B5 A5 | E5 - - . . . . . | . . F5 A5 D6 - C6 A5 | F5 - - . . . E5 D5 | G#5 - - B5 E5 - D5 . | . . E5 G#5 B5 - D6 B5 | C6 - - A5 E5 - . . | . . . . B4 D5 E5 G#5
-      | A5 - - C6 . A5 F5 . | G5 - - B5 . G5 E5 . | F5 - - A5 . F5 D5 . | E5 - - - . . A5 B5 | C6 - - A5 F5 - C6 - | D6 - - A5 F5 - . . | B5 - G#5 - E5 - D5 - | B4 - - . . . . .`,
+    bpm: 92, steps: 8, swing: 0.3, lead: "triangle", loud: 0.19, arp: ". . 1 . . . 2 .", bass: "0 . . . 2 . . .", drums: "k . h . k . h h",
+    chords: "F Dm Bb C F Dm Bb C Bb F Bb F Gm C F F",
+    melody: `. . A4 C5 F5 - C5 A4 | D5 - - . A4 - . . | . . Bb4 D5 F5 - D5 Bb4 | E5 - - . C5 - . . | . . C5 F5 A5 - F5 C5 | F5 - - . D5 - . . | . . F5 D5 Bb4 - D5 F5 | G5 - - . E5 - . .
+      | F5 - - D5 Bb4 - D5 - | C5 - - A4 F5 - C5 - | D5 - - F5 Bb5 - F5 - | A5 - - F5 C5 - . . | . . G4 Bb4 D5 - G5 - | E5 - - G5 C5 - E5 - | F5 - - - C5 - A4 - | F5 - - - . . . .`,
   },
-  // 대결장과 윷놀이 마당: 다섯 음으로 부는 피리와 장구
+  // 대결장과 윷놀이 마당: 다섯 음으로 부르는 밝은 우리 가락
   yard: {
-    bpm: 108, steps: 6, lead: "triangle", loud: 0.2, arp: "0 . . 1 . 2", bass: "0 . . . . .", drums: "k . . s . s",
-    chords: "D5 D5 G5 A5 G5 G5 A5 D5 G5 G5 A5 G5 E5 G5 A5 D5",
-    melody: `D5 - - E5 - G5 | A5 - - - - G5 | A5 - B5 A5 - G5 | E5 - - - . . | G5 - - A5 - B5 | D6 - - B5 - A5 | G5 - A5 G5 - E5 | D5 - - - . .
-      | D6 - - B5 - A5 | B5 - - A5 - G5 | A5 - B5 A5 G5 E5 | G5 - - - . . | E5 - - G5 - A5 | B5 - A5 G5 - E5 | D5 - E5 G5 - E5 | D5 - - - . .`,
+    bpm: 100, steps: 6, lead: "triangle", loud: 0.2, arp: ". . 1 . . 2", bass: "0 . . 2 . .", drums: "k . . s . h",
+    chords: "G G C G Em G D G G C G Em C G D G",
+    melody: `D5 - - E5 - D5 | B4 - - - - G4 | E5 - - G5 - E5 | D5 - - - . . | B4 - - D5 - E5 | G5 - - E5 - D5 | D5 - - B4 - A4 | G4 - - - . .
+      | G5 - - A5 - B5 | G5 - - E5 - G5 | D5 - - B4 - D5 | E5 - - - . . | E5 - - G5 - E5 | D5 - - B4 - G4 | A4 - - B4 - A4 | G4 - - - . .`,
   },
 } satisfies Record<string, Tune>;
 export type TuneName = keyof typeof TUNES;
@@ -75,7 +76,7 @@ export function tuneFor(path: string): TuneName | null {
 }
 
 const KEYS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const QUALITIES: Record<string, readonly number[]> = { "": [0, 4, 7, 12], m: [0, 3, 7, 12], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], "7": [0, 4, 7, 10], "5": [0, 7, 12, 19] };
+const QUALITIES: Record<string, readonly number[]> = { "": [0, 4, 7], m: [0, 3, 7] };
 /** 음이름을 반음 번호로. A4가 69다. */
 export function pitchOf(note: string) {
   const m = /^([A-G])([#b]?)(\d)$/.exec(note);
@@ -100,7 +101,7 @@ export function unfold(tune: Tune): Beat[][] {
   const chords = cells(tune.chords), melody = tune.melody.split("|").flatMap(cells), arp = cells(tune.arp), bass = cells(tune.bass), drums = cells(tune.drums);
   return Array.from({ length: chords.length * tune.steps }, (_, i) => {
     const at = i % tune.steps, { root, tones } = chordOf(chords[Math.floor(i / tune.steps)]!), out: Beat[] = [], note = melody[i]!;
-    if (note !== "-" && note !== ".") { let length = 1; while (melody[i + length] === "-") length++; out.push({ part: "lead", hz: HZ(pitchOf(note) - 12), length }); }
+    if (note !== "-" && note !== ".") { let length = 1; while (melody[i + length] === "-") length++; out.push({ part: "lead", hz: HZ(pitchOf(note)), length }); }
     if (arp[at] !== ".") out.push({ part: "arp", hz: HZ(60 + (root > 7 ? root - 12 : root) + tones[Number(arp[at])]!), length: 2 });
     if (bass[at] !== ".") { let length = 1; while (bass[at + length] === ".") length++; out.push({ part: "bass", hz: HZ(36 + (root < 4 ? root + 12 : root) + tones[Number(bass[at])]!), length: Math.min(length, 4) }); }
     if (drums[at] !== ".") out.push({ part: "drum", drum: drums[at], hz: 0, length: 1 });
