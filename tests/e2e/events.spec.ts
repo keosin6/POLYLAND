@@ -42,3 +42,19 @@ test("이벤트: 출석해 채운 미션의 선물을 받고, 관리자는 이�
     await sql.end();
   }
 });
+
+test("첫 접속 선물: 광장에서 한 번 받고 바로 상자를 열러 간다", async ({ page }) => {
+  await withoutWebGL(page);
+  await enterPlaza(page);
+  await page.getByRole("button", { name: "2,000포인트 받기" }).click();
+  await expect(page.getByText("2,000포인트를 받았어요")).toBeVisible();
+  await expect(page.getByRole("link", { name: "2,000 포인트" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole("link", { name: "상자 열러 가기" }).click();
+  await expect(page.getByRole("region", { name: "단발 상자" }).getByRole("button", { name: "300포인트로 뽑기" })).toBeEnabled();
+  await page.goto("/shop/history");
+  await expect(page.getByRole("listitem").filter({ hasText: "첫 접속 선물" })).toContainText("+2,000");
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "2,000 포인트" })).toBeVisible();
+  await expect(page.getByText("첫 접속 선물")).toHaveCount(0);
+});

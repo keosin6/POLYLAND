@@ -22,6 +22,9 @@ describe("이벤트 목록", () => {
       if (m.metric === "attend") expect(m.target).toBeLessThanOrEqual(e.days);
       if (m.metric === "errands") expect(m.target).toBeLessThanOrEqual(e.days * 3);
     }
+    const total = e.missions.reduce((sum, m) => sum + m.points, 0);
+    expect(total).toBeGreaterThanOrEqual(1500);
+    expect(total).toBeLessThanOrEqual(3000);
     const last = e.missions.at(-1)!;
     expect([last.metric, last.target]).toEqual(["all", e.missions.length - 1]);
     expect(prizesOf(e)[0]).toBe(last.items![0]);

@@ -85,7 +85,7 @@ export default async function EventsPage() {
           <ul className={styles.past}>{past.map((e) => <li key={e.id}><strong>{e.title}</strong> <span>{eventDates(e)}</span> <b>{e.missions.filter((m) => m.done).length} / {e.missions.length} 완료</b></li>)}</ul>
         </section>
       )}
-      <p className={styles.links}><Link href="/missions">미션 보기</Link><Link href="/attendance">출석하러 가기</Link></p>
+      <p className={styles.links}><Link href="/gacha">상자 열러 가기</Link><Link href="/missions">미션 보기</Link><Link href="/attendance">출석하러 가기</Link></p>
     </SectionPage>
   );
 }

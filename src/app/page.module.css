@@ -39,3 +39,6 @@
 @keyframes beckon { 50% { box-shadow: inset 0 0 0 3px var(--brick); } }
 .plaza:has([data-coach]) .hint { display: none; }
 @media (prefers-reduced-motion: reduce) { .plaza:has([data-spot="attendance"]) [data-guide="attendance"], .plaza:has([data-spot="menu"]) [data-guide="menu"] nav { animation: none; box-shadow: inset 0 0 0 3px var(--brick); } }
+.gift { margin-left: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* 휴대폰에서는 두 줄로 나눠, 선물 단추가 오른쪽의 내 정보에 가리지 않게 한다. */
+@media (max-width: 720px) { .today .welcome { max-width: 40vw; white-space: normal; } .welcome button, .welcome a { display: block; margin-left: 0; padding-block: 3px; text-align: left; } }

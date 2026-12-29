@@ -7,6 +7,7 @@ import { checkIn } from "@/modules/attendance/attendance";
 import { ITEMS } from "@/modules/avatar/catalog";
 import { getDex } from "@/modules/collection/collection";
 import { claimEvent, EventError, getEvents, getEventSettings, settleEvents } from "@/modules/events/events";
+import { claimWelcomeGift, hasWelcomeGift, WELCOME_POINTS } from "@/modules/events/welcome";
 import { auditPoints } from "@/modules/points/audit";
 import { getPointHistory } from "@/modules/points/history";
 import { getBalance } from "@/modules/points/ledger";
@@ -39,12 +40,12 @@ it("기간 안에 한 일만 세고, 채운 만큼 한 번만 준다", async () 
   expect((await seollal(id, now)).ready).toBe(2);
   // 두 번 눌러도 한 번만 받는다.
   const both = await Promise.all([claimEvent(db, id, "seollal-2027", now), claimEvent(db, id, "seollal-2027", now)]);
-  expect(both.flat().map((c) => c.points).sort()).toEqual([150, 60]);
-  expect(await getBalance(db, id)).toBe(before + 210);
+  expect(both.flat().map((c) => c.points).sort()).toEqual([300, 500]);
+  expect(await getBalance(db, id)).toBe(before + 800);
   expect((await getPointHistory(db, id, 1))[0]).toMatchObject({ reason: "event", eventId: "seollal-2027" });
 
   await db.update(yutThrows).set({ throws: 40 }).where(and(eq(yutThrows.userId, id), eq(yutThrows.day, "2027-02-06")));
-  expect(await claimEvent(db, id, "seollal-2027", now)).toEqual([{ title: "윷 서른 번 던지기", points: 120, items: ["설날 윷꾼"] }]);
+  expect(await claimEvent(db, id, "seollal-2027", now)).toEqual([{ title: "윷 서른 번 던지기", points: 500, items: ["설날 윷꾼"] }]);
   expect(await db.select().from(userItems).where(and(eq(userItems.userId, id), eq(userItems.itemId, "title.yut-master")))).toMatchObject([{ source: "event" }]);
   expect((await seollal(id, now)).missions.at(-1)).toMatchObject({ progress: 3, target: 5, done: false });
   expect((await auditPoints(db)).problems).toEqual([]);
@@ -58,7 +59,7 @@ it("잊고 받지 않은 보상은 끝난 뒤에 저절로 들어오고, 다시 
   expect(await settleEvents(db, kst("2027-05-05"))).toBe(0);
   expect(await settleEvents(db, kst("2027-05-06", "04:17:00"))).toBe(1);
   expect(await settleEvents(db, kst("2027-05-07", "04:17:00"))).toBe(0);
-  expect(await db.select().from(eventRewards).where(eq(eventRewards.userId, id))).toMatchObject([{ eventId: "children-2027", missionId: "attend-1", points: 80 }]);
+  expect(await db.select().from(eventRewards).where(eq(eventRewards.userId, id))).toMatchObject([{ eventId: "children-2027", missionId: "attend-1", points: 400 }]);
   await expect(claimEvent(db, id, "children-2027", kst("2027-05-13"))).rejects.toThrow(EventError);
 });
 
@@ -78,6 +79,17 @@ it("관리자는 개장일을 옮기고 이벤트를 멈출 수 있고, 모두 �
   await setEventPaused(db, admin, "opening", false, "점검 끝");
   expect(await claimEvent(db, id, "opening", kst("2027-01-15"))).toEqual([{ title: "개장 축하 출석하기", points: 200, items: ["개장 공신"] }]);
   expect((await db.select({ a: auditLogs.action }).from(auditLogs).where(eq(auditLogs.actorId, id)).orderBy(auditLogs.id)).map((r) => r.a)).toEqual(["event.opening", "event.pause", "event.resume"]);
+});
+
+it("첫 접속 선물은 이벤트와 상관없이 한 번만 준다", async () => {
+  const { id } = await member("첫손님"), before = await getBalance(db, id);
+  expect(await hasWelcomeGift(db, id)).toBe(false);
+  const all = await Promise.all([claimWelcomeGift(db, id), claimWelcomeGift(db, id), claimWelcomeGift(db, id)]);
+  expect(all.filter(Boolean)).toHaveLength(1);
+  expect(await claimWelcomeGift(db, id)).toBe(false);
+  expect(await hasWelcomeGift(db, id)).toBe(true);
+  expect(await getBalance(db, id)).toBe(before + WELCOME_POINTS);
+  expect((await auditPoints(db)).problems).toEqual([]);
 });
 
 it("도감은 이벤트 기념품을 언제 받는지 알려 주고, 지금 받을 수 없으면 달성률에서 뺀다", async () => {

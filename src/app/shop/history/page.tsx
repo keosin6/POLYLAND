@@ -6,6 +6,7 @@ import { formatKst } from "@/lib/time";
 import { requireUser } from "@/modules/auth/session";
 import { casinoGame } from "@/modules/casino/config";
 import { findEvent } from "@/modules/events/catalog";
+import { WELCOME_ID } from "@/modules/events/welcome";
 import { getPointHistory, type PointEntry } from "@/modules/points/history";
 import { getBalance } from "@/modules/points/ledger";
 import { SectionPage } from "@/ui/SectionPage";
@@ -22,6 +23,7 @@ const titleOf = (entry: PointEntry) => {
   if (entry.missionTitle) return `미션: ${entry.missionTitle}`;
   if (entry.achievementTitle) return `업적: ${entry.achievementTitle}`;
   if (entry.grantMessage) return `운영실에서 받음: ${entry.grantMessage}`;
+  if (entry.eventId === WELCOME_ID) return "첫 접속 선물";
   if (entry.eventId) return `이벤트: ${findEvent(entry.eventId)?.title ?? "지난 이벤트"}`;
   if (entry.reason === "box") return `랜덤 상자: ${entry.itemName}`;
   if (entry.casinoGame) return `${entry.casinoGame === "duel" ? "1대1 대결" : (casinoGame(entry.casinoGame)?.title ?? "도박장")} ${entry.reason === "bet" ? "걸기" : "받기"}`;

@@ -9,6 +9,8 @@ import { getAttendance } from "@/modules/attendance/attendance";
 import { getNews } from "@/modules/notices/notices";
 import { getSuggestionNews } from "@/modules/suggestions/suggestions";
 import { getEvents } from "@/modules/events/events";
+import { hasWelcomeGift, WELCOME_POINTS } from "@/modules/events/welcome";
+import { WelcomeGift } from "./WelcomeGift";
 import { daysUntil } from "./events/labels";
 import { getMissions } from "@/modules/missions/missions";
 import { getFolk } from "@/modules/folk/folk";
@@ -24,7 +26,7 @@ import styles from "./page.module.css";
 export default async function PlazaPage() {
   const user = await requireUser();
   const db = getDb();
-  const [items, balance, suggested, [recent], missions, attendance, gathering, duels, folk, events, news, letters] = await Promise.all([
+  const [items, balance, suggested, [recent], missions, attendance, gathering, duels, folk, events, news, letters, gifted] = await Promise.all([
     getEquippedItems(db, user.id),
     getBalance(db, user.id),
     getSuggestedGame(db, user.id),
@@ -37,6 +39,7 @@ export default async function PlazaPage() {
     getEvents(db, user.id),
     getNews(db, user.id),
     getSuggestionNews(db, user.id, hasRole(user, "moderator")),
+    hasWelcomeGift(db, user.id),
   ]);
   const challenge = duels.find((d) => !d.playing && !d.mine);
   // 받을 보상이 있는 것, 진행 중인 것, 이레 안에 시작하는 것 순서로 하나만 알린다.
@@ -50,6 +53,7 @@ export default async function PlazaPage() {
         <div>
           <h1 className={styles.wordmark}>폴리랜드</h1>
           <ul className={styles.today}>
+            <WelcomeGift waiting={!gifted} points={WELCOME_POINTS} />
             {news.received > 0 && <li data-call>선물 <Link href="/notices">{news.received.toLocaleString("ko-KR")}포인트가 왔어요</Link></li>}
             {letters.replies > 0 && <li data-call>건의함 <Link href="/suggestions">답장이 왔어요</Link></li>}
             {news.notice && <li data-call={news.notice.unread || undefined}>공지 <Link href="/notices">{news.notice.title}</Link></li>}

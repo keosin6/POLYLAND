@@ -85,7 +85,7 @@ users ─┬─ sessions, accounts            로그인
 | 구매 | `purchase:<구매 id>` |
 | 랜덤 상자 | `box:<요청 id>` |
 | 출석 보상 | `attendance:<사용자>:<날짜>` |
-| 이벤트 보상 | `event:<사용자>:<이벤트>:<미션>` |
+| 이벤트 보상 | `event:<사용자>:<이벤트>:<미션>` (첫 접속 선물은 `event:<사용자>:welcome:first-visit`) |
 | 심부름 보상 | `errand:<사용자>:<날짜>:<칸>` |
 | 주민에게 선물 | `gift:<사용자>:<주민>:<날짜>` |
 | 도박장과 대결에서 걸기, 두 배 걸기, 받기 | `bet:<판>`, `bet:<판>:double`, `payout:<판>` |
