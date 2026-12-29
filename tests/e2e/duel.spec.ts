@@ -10,12 +10,13 @@ test("AI와 다섯 놀이를 한 수씩 둔다", async ({ page }, info) => {
   test.setTimeout(100_000);
   await enterPlaza(page);
   await page.goto("/arcade");
-  // 광장은 3D를 끄고 열어서 오류를 남긴다. 그 뒤부터 센다.
+  await page.getByLabel("주 메뉴").getByRole("link", { name: "대결장" }).click();
+  await page.getByRole("link", { name: "대결 목록으로 보기" }).click();
+  await expect(page).toHaveURL(/\/duel$/);
+  // 광장과 대결장 안은 3D를 끄고 열어서 오류를 남긴다. 그 뒤부터 센다.
   const problems: string[] = [];
   page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
   page.on("pageerror", (e) => problems.push(e.message));
-  await page.getByLabel("주 메뉴").getByRole("link", { name: "대결장" }).click();
-  await page.getByRole("link", { name: "대결 목록으로 보기" }).click();
   await expect(page.getByRole("listitem", { name: "장기" })).toBeVisible();
   await page.screenshot({ path: info.outputPath("lobby.png"), fullPage: true });
   for (const [game, first, second, label] of [["chess", /^e2 백 폰/, /^e4 빈칸/, "e4 백 폰"], ["janggi", /^5줄 7행 초의 졸/, /^5줄 6행/, "5줄 6행 초의 졸"], ["omok", /^8행 8열/, null, "8행 8열 흑돌"], ["othello", /둘 수 있음$/, null, "흑돌"]] as const) {
