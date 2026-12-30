@@ -56,3 +56,24 @@ test("운영실에서 올린 공지와 보낸 포인트가 회원의 광장에 �
     await sql.end();
   }
 });
+
+test("관리자만 광장에서 포인트 뿌리기를 보고, 저마다 받을 포인트를 미리 확인한다", async ({ page }) => {
+  const sql = postgres(DATABASE_URL, { max: 1 });
+  try {
+    const id = await enterPlaza(page), opener = page.getByRole("button", { name: "포인트 뿌리기" });
+    await expect(opener).toHaveCount(0);
+    await sql`update users set role = 'admin' where id = (select user_id from accounts where account_id = ${id})`;
+    await page.goto("/");
+    await opener.click();
+    const panel = page.getByRole("dialog", { name: "모두에게 포인트 뿌리기" });
+    await panel.getByLabel(/^포인트/).fill("500000");
+    await expect(panel.getByRole("button", { name: /^\d+명에게 500,000포인트씩 보내기$/ })).toBeEnabled();
+    await panel.getByLabel("나누는 방법").selectOption("split");
+    await expect(panel.getByRole("button", { name: /500,000포인트씩/ })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await panel.getByRole("button", { name: "그만두기" }).click();
+    await expect(panel).toHaveCount(0);
+  } finally {
+    await sql.end();
+  }
+});

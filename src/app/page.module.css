@@ -42,3 +42,7 @@
 .gift { margin-left: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* 휴대폰에서는 두 줄로 나눠, 선물 단추가 오른쪽의 내 정보에 가리지 않게 한다. */
 @media (max-width: 720px) { .today .welcome { max-width: 40vw; white-space: normal; } .welcome button, .welcome a { display: block; margin-left: 0; padding-block: 3px; text-align: left; } }
+.sprinkle { width: min(520px, calc(100vw - 24px)); margin: auto; padding: 18px 20px 22px; border: 0; color: var(--parchment); background: var(--ink-raised); clip-path: var(--pixel-corner); }
+.sprinkle::backdrop { background: rgb(14 10 30 / 0.6); }
+.sprinkle h2 { margin-bottom: 14px; font: 700 24px/1.3 var(--font-pixel); }
+.sprinkle form { width: 100%; padding: 0; }

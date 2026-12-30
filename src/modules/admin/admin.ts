@@ -204,22 +204,27 @@ export async function replySuggestion(db: Db, actor: Actor, id: string, raw: unk
 }
 
 /** 한 번에 보낼 수 있는 포인트. 잘못 적었을 때의 피해를 줄인다. */
-export const GRANT_MAX = { one: 5000, everyone: 1000 } as const;
+/** 한 번에 한 사람이 받을 수 있는 포인트. total은 모두 합쳐 나눌 때의 한도다. */
+export const GRANT_MAX = { one: 5000, everyone: 1_000_000, total: 10_000_000 } as const;
 
 /**
  * 포인트를 보낸다. to가 null이면 활동 중인 모든 회원에게 보낸다.
+ * split이면 적은 포인트를 받는 사람 수로 똑같이 나눈다(나머지는 버린다).
  * id가 같으면 한 번만 보내고, 한 사람이라도 실패하면 아무에게도 보내지 않는다.
  */
-export async function grantPoints(db: Db, actor: Actor, id: string, to: string | null, rawAmount: unknown, rawMessage: unknown): Promise<{ amount: number; people: number }> {
+export async function grantPoints(db: Db, actor: Actor, id: string, to: string | null, rawAmount: unknown, rawMessage: unknown, split = false): Promise<{ amount: number; people: number }> {
   if (!hasRole(actor, "admin")) throw new AdminError("관리자만 포인트를 보낼 수 있어요.");
-  const message = cleanReason(rawMessage, "함께 보낼 말을"), amount = typeof rawAmount === "string" && /^\d{1,6}$/.test(rawAmount.trim()) ? Number(rawAmount) : rawAmount;
-  const max = to ? GRANT_MAX.one : GRANT_MAX.everyone;
-  if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 1 || amount > max) throw new AdminError(`포인트를 1에서 ${max.toLocaleString("ko-KR")} 사이로 적어 주세요.`);
+  const message = cleanReason(rawMessage, "함께 보낼 말을"), written = typeof rawAmount === "string" && /^\d{1,8}$/.test(rawAmount.trim()) ? Number(rawAmount) : rawAmount;
+  const max = to ? GRANT_MAX.one : split ? GRANT_MAX.total : GRANT_MAX.everyone;
+  if (typeof written !== "number" || !Number.isInteger(written) || written < 1 || written > max) throw new AdminError(`포인트를 1에서 ${max.toLocaleString("ko-KR")} 사이로 적어 주세요.`);
   if (to && (await target(db, actor, to)).status !== "active") throw new AdminError("활동 중인 회원에게만 보낼 수 있어요.");
   return db.transaction(async (tx) => {
     // 여러 계정을 잠글 때는 언제나 회원 id 순서다. 대결이나 도박장과 서로 기다리지 않는다.
     const receivers = to ? [{ id: to }] : await tx.select({ id: users.id }).from(users).where(eq(users.status, "active")).orderBy(asc(users.id));
     if (!receivers.length) throw new AdminError("받을 회원이 없어요.");
+    const amount = split ? Math.floor(written / receivers.length) : written;
+    if (amount < 1) throw new AdminError(`${receivers.length}명에게 나누기에는 모자라요.`);
+    if (!to && amount > GRANT_MAX.everyone) throw new AdminError(`한 사람이 받을 수 있는 포인트는 ${GRANT_MAX.everyone.toLocaleString("ko-KR")}까지예요.`);
     const added = await tx.insert(pointGrants).values({ id, actorId: actor.id, everyone: !to, amount, people: receivers.length, message }).onConflictDoNothing().returning({ id: pointGrants.id });
     if (!added.length) throw new AdminError("이미 보낸 포인트예요.");
     for (const r of receivers) await applyPoints(tx, { userId: r.id, amount, reason: "admin_adjust", idempotencyKey: `grant:${id}:${r.id}` });

@@ -20,7 +20,8 @@
 .reason { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: min(100%, 420px); padding: 16px; background: var(--ink-raised); clip-path: var(--pixel-corner); }
 .reason input[type="text"] { width: 100%; min-width: 0; }
 .reason label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 14px; }
-.reason div { display: flex; gap: 8px; }
+.reason div { display: flex; flex-wrap: wrap; gap: 8px; }
+.reason button { line-height: 1.35; }
 .reason small { font-size: 13px; color: var(--mist); }
 .done { font-size: 15px; color: #c6d99b; }
 .log li { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 4px 16px; padding: 14px 0; border-top: 1px solid #343d60; }

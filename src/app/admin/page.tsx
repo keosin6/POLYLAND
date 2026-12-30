@@ -20,7 +20,7 @@ import { getSuggestions, KINDS, REPLY_MAX } from "@/modules/suggestions/suggesti
 import { SectionPage } from "@/ui/SectionPage";
 import ui from "@/ui/controls.module.css";
 import styles from "./admin.module.css";
-import { GrantForm, NoticeForm, ReplyForm, ResetForm } from "./SendForms";
+import { EveryoneForm, GrantForm, NoticeForm, ReplyForm, ResetForm } from "./SendForms";
 import { ReasonForm } from "./ReasonForm";
 
 export const metadata: Metadata = { title: "운영실" };
@@ -148,7 +148,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <section className={styles.member} aria-label="모두에게 보내기">
             <h3>모두에게 보내기</h3>
             <p className={styles.note}>활동 중인 {people}명이 한꺼번에 받아요. 한 사람에게만 보내려면 위에서 찾아 주세요.</p>
-            <GrantForm target="everyone" title="모두에게 포인트 보내기" max={GRANT_MAX.everyone} note={`${people}명이 저마다 이만큼 받아요. 보낸 뒤에는 되돌릴 수 없어요.`} />
+            <EveryoneForm people={people} each={GRANT_MAX.everyone} total={GRANT_MAX.total} />
           </section>
         )}
       </>

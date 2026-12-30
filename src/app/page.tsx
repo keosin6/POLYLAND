@@ -10,6 +10,8 @@ import { getNews } from "@/modules/notices/notices";
 import { getSuggestionNews } from "@/modules/suggestions/suggestions";
 import { getEvents } from "@/modules/events/events";
 import { hasWelcomeGift, WELCOME_POINTS } from "@/modules/events/welcome";
+import { countActive, GRANT_MAX } from "@/modules/admin/admin";
+import { Sprinkle } from "./Sprinkle";
 import { WelcomeGift } from "./WelcomeGift";
 import { daysUntil } from "./events/labels";
 import { getMissions } from "@/modules/missions/missions";
@@ -26,7 +28,7 @@ import styles from "./page.module.css";
 export default async function PlazaPage() {
   const user = await requireUser();
   const db = getDb();
-  const [items, balance, suggested, [recent], missions, attendance, gathering, duels, folk, events, news, letters, gifted] = await Promise.all([
+  const [items, balance, suggested, [recent], missions, attendance, gathering, duels, folk, events, news, letters, gifted, people] = await Promise.all([
     getEquippedItems(db, user.id),
     getBalance(db, user.id),
     getSuggestedGame(db, user.id),
@@ -40,6 +42,7 @@ export default async function PlazaPage() {
     getNews(db, user.id),
     getSuggestionNews(db, user.id, hasRole(user, "moderator")),
     hasWelcomeGift(db, user.id),
+    hasRole(user, "admin") ? countActive(db) : 0,
   ]);
   const challenge = duels.find((d) => !d.playing && !d.mine);
   // 받을 보상이 있는 것, 진행 중인 것, 이레 안에 시작하는 것 순서로 하나만 알린다.
@@ -65,6 +68,7 @@ export default async function PlazaPage() {
             {recentGame && <li>최근 기록 <Link href={`/arcade/${recentGame.id}`}>{recentGame.title} {formatScore(recentGame, recent.score)}</Link></li>}
             {daily.length > 0 && <li>오늘의 미션 <Link href="/missions">{daily.filter((m) => m.done).length} / {daily.length} 완료</Link></li>}
             {hasRole(user, "moderator") && <li data-call={letters.waiting > 0 || undefined}><Link href="/admin">운영실</Link>{letters.waiting > 0 && <Link href="/admin?tab=suggestions">새 건의 {letters.waiting}개</Link>}</li>}
+            {people > 0 && <Sprinkle people={people} each={GRANT_MAX.everyone} total={GRANT_MAX.total} />}
             <li><Link href="/guide">처음 안내</Link><Link href="/suggestions">건의함</Link></li>
           </ul>
         </div>

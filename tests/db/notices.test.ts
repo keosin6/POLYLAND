@@ -89,5 +89,14 @@ describe("포인트 보내기", () => {
     expect(await grantPoints(db, admin, id, null, "50", "개장 선물")).toEqual({ amount: 50, people: active });
     expect([await getBalance(db, member.id), await getBalance(db, admin.id), await getBalance(db, gone.id)]).toEqual([before + 50, 50, 0]);
     expect((await auditPoints(db)).problems).toEqual([]);
+
+    // 모두 합쳐 나누기: 나머지는 버리고, 사람 수보다 적으면 보내지 않는다.
+    const now = await getBalance(db, member.id), total = active * 1000 + 1;
+    expect(await grantPoints(db, admin, randomUUID(), null, String(total), "함께 나눠요", true)).toEqual({ amount: 1000, people: active });
+    expect(await getBalance(db, member.id)).toBe(now + 1000);
+    await expect(grantPoints(db, admin, randomUUID(), null, String(active - 1), "함께 나눠요", true)).rejects.toThrow("모자라요");
+    expect(await grantPoints(db, admin, randomUUID(), null, "500000", "모두 고생하셨어요")).toEqual({ amount: 500_000, people: active });
+    expect(await getBalance(db, member.id)).toBe(now + 501_000);
+    expect((await auditPoints(db)).problems).toEqual([]);
   });
 });

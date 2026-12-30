@@ -53,6 +53,27 @@ export function GrantForm({ target, title, max, note }: { target: string; title:
   );
 }
 
+const n = (value: number) => value.toLocaleString("ko-KR");
+
+/** 모두에게 뿌리는 칸. 되돌릴 수 없으니 저마다 얼마를 받는지 단추에 그대로 적는다. */
+export function EveryoneSheet({ people, each, total, onDone, onClose }: { people: number; each: number; total: number; onDone: (message: string) => void; onClose: () => void }) {
+  const [amount, setAmount] = useState(""), [split, setSplit] = useState(false);
+  const written = Math.floor(Number(amount)) || 0, share = split ? Math.floor(written / people) : written, max = split ? total : each;
+  return (
+    <Sheet action="grant" target="everyone" submit={share > 0 ? `${people}명에게 ${n(share)}포인트씩 보내기` : "보내기"} note={`${share > 0 ? `모두 합쳐 ${n(share * people)}포인트예요. ` : ""}지금 접속하지 않은 회원까지 모두 바로 받고, 되돌릴 수 없어요.`} onDone={onDone} onClose={onClose}>
+      <label><span>나누는 방법</span><select name="way" value={split ? "split" : "each"} onChange={(e) => setSplit(e.target.value === "split")}><option value="each">저마다 이만큼 받기</option><option value="split">모두 합쳐 이만큼, 똑같이 나누기</option></select></label>
+      <label><span>포인트 (최대 {n(max)})</span><input type="number" name="amount" required min={1} max={max} step={1} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></label>
+      <label><span>함께 보낼 말</span><input type="text" name="reason" required minLength={2} maxLength={200} autoComplete="off" placeholder="예: 모두 고생 많으셨어요" /></label>
+    </Sheet>
+  );
+}
+
+export function EveryoneForm(props: { people: number; each: number; total: number }) {
+  const sheet = useSheet();
+  if (!sheet.open) return <Opener label="모두에게 포인트 보내기" done={sheet.done} onOpen={sheet.start} />;
+  return <EveryoneSheet {...props} onDone={sheet.finish} onClose={sheet.close} />;
+}
+
 /** 건의에 답장한다. 이미 보낸 답장이 있으면 고쳐 보낸다. */
 export function ReplyForm({ target, name, max, before }: { target: string; name: string; max: number; before: string | null }) {
   const sheet = useSheet();

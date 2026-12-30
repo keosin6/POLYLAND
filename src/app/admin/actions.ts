@@ -51,7 +51,7 @@ export async function manage(_: AdminResult, form: FormData): Promise<AdminResul
         return "공지를 올렸어요. 광장에서 바로 보여요.";
       }
       if (target !== "everyone" && !UUID.test(target)) throw new AdminError("받을 회원을 찾을 수 없어요.");
-      const { amount, people } = await grantPoints(db, actor, id, target === "everyone" ? null : target, form.get("amount"), reason);
+      const { amount, people } = await grantPoints(db, actor, id, target === "everyone" ? null : target, form.get("amount"), reason, target === "everyone" && form.get("way") === "split");
       return target === "everyone" ? `${people}명에게 ${amount.toLocaleString("ko-KR")}포인트씩 보냈어요.` : `${amount.toLocaleString("ko-KR")}포인트를 보냈어요.`;
     }
     if (!UUID.test(target)) throw new AdminError("대상을 찾을 수 없어요.");
